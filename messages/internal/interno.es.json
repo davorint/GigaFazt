@@ -147,6 +147,11 @@
           "calculadora": {
             "name": "Calculadoras y simuladores",
             "desc": "Ráfagas, comparar planes, cola compartida, hora pico y la calculadora de ráfaga."
+          },
+          "wireguard": {
+            "name": "WireGuard",
+            "desc": "El tablero de cada router: uso de CPU, memoria, disco y temperatura, tráfico por carrier (6 meses), su lugar en el túnel WireGuard y su usuario y contraseña.",
+            "metaTitle": "WireGuard · GigaFazt interno"
           }
         }
       }

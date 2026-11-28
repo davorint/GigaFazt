@@ -11,6 +11,7 @@ import { decodePayment, type Payment } from "../payments/model"
 import { sync } from "../sync/server"
 import { newId } from "../survey/id"
 import { dropStaleParts, queueDailyBackup } from "./backups-server"
+import { hardwareRetention, recordHardware } from "./hardware-server"
 import { recordHealth, sweepSilent } from "./monitor-server"
 import { MAX_ACTIONS, SUSPENDED_PROFILE, pollOf, resendMinutes, type PollMinutes, actionLine, desiredUsers, diffRouter, parseReport, safe, unmanagedUsers, type Action, type ActionKind, type Desired, type Diff, type Unmanaged } from "./routers"
 
@@ -60,7 +61,7 @@ export async function updateRouter(id: string, p: Partial<Pick<Router, "name" | 
 
 export async function deleteRouter(id: string) {
   const pool = getPool()
-  for (const t of ["router_actions", "router_users", "router_metrics", "router_rest", "router_backups", "router_backup_parts", "router_tunnels"]) await pool.query(`delete from ${t} where router_id = $1`, [id])
+  for (const t of ["router_actions", "router_users", "router_metrics", "router_rest", "router_backups", "router_backup_parts", "router_tunnels", "router_hw", "router_hw_hourly", "router_ifaces", "router_if_5m", "router_if_hourly"]) await pool.query(`delete from ${t} where router_id = $1`, [id])
   // Its open outage ends with it (else its building's clients would see the banner for good); history stays.
   await pool.query(`update outages set ended_at = now() where router_id = $1 and ended_at is null`, [id])
   await pool.query(`delete from routers where id = $1`, [id])
@@ -220,6 +221,8 @@ export async function agentVisit(r: Router, body: string): Promise<string> {
   // Phase 4: sessions online, carrier and ONT pings, outages; a failure here never stops the router's actions.
   try {
     await recordHealth({ id: r.id, name: r.name, siteId: r.siteId }, bucket, full.length ? full.filter((s) => s.active).length : null, report.gateways, report.onts)
+    // Equipos de Telecom → WireGuard: hardware, carrier interface counters, tunnel handshake.
+    await recordHardware(r.id, bucket, report)
     await sweepSilent()
     // Phase 7: the daily configuration copy (an action the router does at this report or the next).
     await queueDailyBackup(r.id)
@@ -312,6 +315,8 @@ export async function trafficRetention(): Promise<{ hourly: number; deleted5m: n
   await pool.query(`delete from router_metrics where bucket < now() - interval '35 days'`)
   // Phase 7: pieces of a configuration copy that never finished.
   await dropStaleParts()
+  // Router hardware and carrier traffic: rolled hourly, 5-minute rows 14 days, hourly 183 days.
+  await hardwareRetention()
   return { hourly: moved.rowCount ?? 0, deleted5m: d5.rowCount ?? 0, deletedHourly: dh.rowCount ?? 0, deletedActions: da.rowCount ?? 0 }
 }
 

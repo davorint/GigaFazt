@@ -1,7 +1,7 @@
 /** The WireGuard tunnel on the server (phase 11; rules and scripts in lib/wispdavor/tunnel.ts). Server code only. */
 import "server-only"
 import { getPool } from "../db/client"
-import { EMPTY_SETTINGS, decodeSettings, forwardPorts, nextNumber, peerIp, routerScript, validKey, vpsScript, type Peer, type TunnelSettings } from "./tunnel"
+import { EMPTY_SETTINGS, decodeSettings, forwardPorts, nextNumber, peerIp, routerScript, serverScript, validKey, type Peer, type TunnelSettings } from "./tunnel"
 
 const KEY = "tunel"
 
@@ -97,7 +97,7 @@ export async function routeThroughTunnel(routerId: string, on: boolean, by: stri
 }
 
 export async function vpsSetup(): Promise<string> {
-  return vpsScript(await getTunnel(), (await peers()).filter((p) => p.inTunnel))
+  return serverScript(await getTunnel(), (await peers()).filter((p) => p.inTunnel))
 }
 
 export { peerIp }

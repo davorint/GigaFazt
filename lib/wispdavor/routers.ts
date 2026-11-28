@@ -13,6 +13,7 @@
  *   d;actionId;ok|err                      the result of an action received earlier
  *   g;ip;sent;received;avgRtt              a carrier gateway's ping (phase 4, lib/wispdavor/monitor.ts)
  *   o;user;sent;received;avgRtt            a connected client's ONT ping (phase 4, a slice per visit)
+ *   r;… / i;… / w;…                        hardware, carrier interface counters, tunnel handshake (lib/wispdavor/hardware.ts)
  * Action lines back: "id,kind,user,arg1,arg2,arg3,arg4" (commas: the router splits them with :toarray, so values are
  * checked to never contain one). Kinds: profile (set the secret's profile and drop the session), create, disable,
  * enable, hsprofile (hotspot user profile with a rate limit), voucher, unvoucher.
@@ -25,6 +26,7 @@
 import type { Client } from "../clients/model"
 import { ledger, type Payment } from "../payments/model"
 import { BACKUP_CHUNK } from "./backups"
+import { AGENT_HW_LINES, MAX_IFACES, parseHw, parseIf, type HwReading, type IfReading } from "./hardware"
 import { ONT_SLICE, parsePing, type GatewayPing, type OntPing } from "./monitor"
 
 export const SUSPENDED_PROFILE = "DSX-suspendido"
@@ -55,7 +57,7 @@ export const safe = (s: string) => SAFE.test(s)
 /** stateOnly: from a report too big for traffic ("S;user;profile;disabled"): connection and counters are left as they were. */
 export type Secret = { user: string; profile: string; disabled: boolean; active: boolean; rx: number; tx: number; stateOnly?: boolean }
 export type HotspotUse = { name: string; uptime: string; bytes: number }
-export type Report = { secrets: Secret[]; hotspot: HotspotUse[]; done: { id: number; ok: boolean }[]; gateways: GatewayPing[]; onts: OntPing[] }
+export type Report = { secrets: Secret[]; hotspot: HotspotUse[]; done: { id: number; ok: boolean }[]; gateways: GatewayPing[]; onts: OntPing[]; hw: HwReading | null; ifaces: IfReading[]; handshake: string | null }
 
 const num = (s: string) => {
   const n = Number(s)
@@ -64,13 +66,18 @@ const num = (s: string) => {
 
 /** The router's report, line by line; anything malformed is skipped. */
 export function parseReport(text: string): Report {
-  const out: Report = { secrets: [], hotspot: [], done: [], gateways: [], onts: [] }
+  const out: Report = { secrets: [], hotspot: [], done: [], gateways: [], onts: [], hw: null, ifaces: [], handshake: null }
   for (const raw of text.split(/\r?\n/).slice(0, 20000)) {
     const f = raw.split(";")
     if (f[0] === "s" && f.length >= 7 && f[1]) out.secrets.push({ user: f[1].slice(0, 64), profile: f[2].slice(0, 64), disabled: f[3] === "true" || f[3] === "yes", active: f[4] === "1", rx: num(f[5]), tx: num(f[6]) })
     else if (f[0] === "S" && f.length >= 4 && f[1]) out.secrets.push({ user: f[1].slice(0, 64), profile: f[2].slice(0, 64), disabled: f[3] === "true" || f[3] === "yes", active: false, rx: 0, tx: 0, stateOnly: true })
     else if (f[0] === "h" && f.length >= 4 && f[1]) out.hotspot.push({ name: f[1].slice(0, 64), uptime: f[2].slice(0, 32), bytes: num(f[3]) })
     else if (f[0] === "d" && f.length >= 3 && /^\d+$/.test(f[1])) out.done.push({ id: Number(f[1]), ok: f[2] === "ok" })
+    else if (f[0] === "r" && f.length >= 6) out.hw = parseHw(f) ?? out.hw
+    else if (f[0] === "i" && f.length >= 5) {
+      const i = parseIf(f)
+      if (i && out.ifaces.length < MAX_IFACES && !out.ifaces.some((x) => x.name === i.name)) out.ifaces.push(i)
+    } else if (f[0] === "w" && f.length >= 2) out.handshake = f[1].trim().slice(0, 32) || null
     else if ((f[0] === "g" || f[0] === "o") && f.length >= 5 && f[1]) {
       const ping = parsePing(f[2], f[3], f[4])
       if (!ping) continue
@@ -234,6 +241,7 @@ export function agentScript(o: { url: string; routerId: string; key: string; pol
     "  }",
     "}",
     ":set out ($out . $gl)",
+    ...AGENT_HW_LINES,
     `# Phase 4: the connected clients' ONTs (their PPPoE address), ${ONT_SLICE} per visit in turn, 2 pings each.`,
     ":global wdOi",
     ':if ([:typeof $wdOi] != "num") do={ :set wdOi 0 }',
@@ -261,7 +269,7 @@ export function agentScript(o: { url: string; routerId: string; key: string; pol
     "# fetch sends at most 64 KB (MikroTik docs): a bigger report goes without traffic, which is the part that can wait.",
     ":if ([:len $out] > 60000) do={",
     '  :log warning "wispdavor: reporte grande, se manda sin trafico"',
-    "  :set out ($wdDone . $gl . $hl)",
+    "  :set out ($wdDone . $gl . $hl . $xl)",
     '  :foreach s in=[/ppp secret find where (service="pppoe" or service="any")] do={',
     '    :do { :set out ($out . "S;" . [/ppp secret get $s name] . ";" . [/ppp secret get $s profile] . ";" . [/ppp secret get $s disabled] . "\\n") } on-error={}',
     "  }",

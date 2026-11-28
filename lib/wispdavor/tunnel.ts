@@ -17,8 +17,11 @@ export const WG_IFACE = "wg-gigafazt"
 /** Routers in the tunnel: .2 to .254. */
 export const MAX_PEERS = 253
 
-export type TunnelSettings = { host: string; publicKey: string; port: number }
-export const EMPTY_SETTINGS: TunnelSettings = { host: "", publicKey: "", port: WG_PORT }
+/** What the server runs (owner, 2026-11-28: the server at Vultr is a RouterOS CHR): its script follows. */
+export const SERVER_KINDS = ["linux", "routeros"] as const
+export type ServerKind = (typeof SERVER_KINDS)[number]
+export type TunnelSettings = { host: string; publicKey: string; port: number; server: ServerKind }
+export const EMPTY_SETTINGS: TunnelSettings = { host: "", publicKey: "", port: WG_PORT, server: "linux" }
 
 export type Peer = { routerId: string; name: string; n: number; publicKey: string; restPort: number; apiPort: number }
 
@@ -35,7 +38,8 @@ export function decodeSettings(v: unknown): TunnelSettings {
   const host = typeof o.host === "string" && validHost(o.host.trim().toLowerCase()) ? o.host.trim().toLowerCase() : ""
   const publicKey = typeof o.publicKey === "string" && validKey(o.publicKey) ? o.publicKey.trim() : ""
   const port = typeof o.port === "number" && Number.isInteger(o.port) && o.port >= 1 && o.port <= 65535 ? o.port : WG_PORT
-  return { host, publicKey, port }
+  const server: ServerKind = o.server === "routeros" ? "routeros" : "linux"
+  return { host, publicKey, port, server }
 }
 
 /** The lowest free number for a new router in the tunnel (null = full). */
@@ -115,3 +119,47 @@ export function vpsScript(s: TunnelSettings, peers: Peer[]): string {
   ]
   return lines.join("\n")
 }
+
+/** A peer's name in a RouterOS comment: letters, digits, spaces and . _ - only. */
+const label = (s: string) => s.replace(/[^\w .-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40)
+
+/**
+ * The server's side when it runs RouterOS 7 (a CHR): WireGuard listening on the tunnel port (it makes its own private
+ * key), every router as a peer, and dst-nat of each router's two public ports to its REST / API inside the tunnel
+ * (masqueraded, so the router sees 10.77.0.1, which its firewall rule lets in). Can be pasted again: what WispDavor
+ * made is removed and made again; nothing else is touched. Last line prints the server's public key.
+ */
+export function routerosServerScript(s: TunnelSettings, peers: Peer[]): string {
+  const keyed = peers.filter((p) => validKey(p.publicKey))
+  const from = BASE_PORT
+  const to = BASE_PORT + 2 * MAX_PEERS + 1
+  const filter = (rule: string) =>
+    `:if ([:len [/ip firewall filter find]] > 0) do={ /ip firewall filter add ${rule} place-before=0 } else={ /ip firewall filter add ${rule} }`
+  return [
+    "# WispDavor: servidor del túnel en RouterOS 7 (CHR). Pega todo en la terminal; se puede volver a pegar (rehace lo de WispDavor).",
+    `:if ([:len [/interface wireguard find where name=${WG_IFACE}]] = 0) do={ /interface wireguard add name=${WG_IFACE} listen-port=${s.port} comment="WispDavor servidor" }`,
+    `/interface wireguard set [find where name=${WG_IFACE}] listen-port=${s.port}`,
+    `:if ([:len [/ip address find where interface=${WG_IFACE}]] = 0) do={ /ip address add address=${VPS_TUNNEL_IP}/24 interface=${WG_IFACE} comment="WispDavor" }`,
+    `/interface wireguard peers remove [find where interface=${WG_IFACE} and comment~"^WispDavor"]`,
+    ...keyed.map((p) => `/interface wireguard peers add interface=${WG_IFACE} public-key=${q(p.publicKey)} allowed-address=${peerIp(p.n)}/32 comment=${q(`WispDavor: ${label(p.name)}`)}`),
+    '/ip firewall nat remove [find where comment~"^WispDavor tunel"]',
+    ...keyed.flatMap((p) => {
+      const f = forwardPorts(p.n)
+      return [
+        `/ip firewall nat add chain=dstnat dst-address-type=local protocol=tcp dst-port=${f.rest} action=dst-nat to-addresses=${peerIp(p.n)} to-ports=${p.restPort} comment=${q(`WispDavor tunel: ${label(p.name)} REST`)}`,
+        `/ip firewall nat add chain=dstnat dst-address-type=local protocol=tcp dst-port=${f.api} action=dst-nat to-addresses=${peerIp(p.n)} to-ports=${p.apiPort} comment=${q(`WispDavor tunel: ${label(p.name)} API`)}`,
+      ]
+    }),
+    `/ip firewall nat add chain=srcnat out-interface=${WG_IFACE} action=masquerade comment="WispDavor tunel: masquerade"`,
+    "# With filter rules on the server (a CHR starts with none), the tunnel port and the forwarded ports are let in first.",
+    '/ip firewall filter remove [find where comment~"^WispDavor tunel"]',
+    filter(`chain=input protocol=udp dst-port=${s.port} action=accept comment="WispDavor tunel: WireGuard"`),
+    // Forwarded TCP (after dst-nat its port is the router's own): only what our dst-nat rules sent into the tunnel.
+    filter(`chain=forward out-interface=${WG_IFACE} protocol=tcp connection-nat-state=dstnat action=accept comment="WispDavor tunel: puertos ${from}-${to}"`),
+    "# Copia esta llave pública y pégala en WispDavor → Túnel (paso 1):",
+    `:put [/interface wireguard get [find name=${WG_IFACE}] public-key]`,
+  ].join("\n")
+}
+
+/** The server's script for what it runs. */
+export const serverScript = (s: TunnelSettings, peers: Peer[]) => (s.server === "routeros" ? routerosServerScript(s, peers) : vpsScript(s, peers))

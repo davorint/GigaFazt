@@ -788,10 +788,88 @@ export const routerTunnels = pgTable(
     /** The router's own REST / API ports inside the tunnel (what the VPS forwards to). */
     restPort: integer("rest_port").notNull().default(443),
     apiPort: integer("api_port").notNull().default(8729),
+    /** The router's last handshake with the server as it printed it (Equipos de Telecom → WireGuard) and when it said so. */
+    lastHandshake: text("last_handshake").notNull().default(""),
+    handshakeAt: timestamp("handshake_at", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     updatedBy: text("updated_by").notNull().default(""),
   },
   (t) => [uniqueIndex("router_tunnels_n_idx").on(t.n)]
+)
+
+// ── Equipos de Telecom → WireGuard: router hardware and carrier traffic (lib/wispdavor/hardware.ts) ──────────────
+/** Hardware per router and 5-minute bucket, kept 14 days. Memory and disk in bytes, uptime in seconds. */
+export const routerHw = pgTable(
+  "router_hw",
+  {
+    routerId: text("router_id").notNull(),
+    bucket: timestamp("bucket", { withTimezone: true }).notNull(),
+    cpu: integer("cpu").notNull(),
+    memUsed: bigint("mem_used", { mode: "number" }).notNull(),
+    memTotal: bigint("mem_total", { mode: "number" }).notNull(),
+    hddUsed: bigint("hdd_used", { mode: "number" }).notNull(),
+    hddTotal: bigint("hdd_total", { mode: "number" }).notNull(),
+    uptime: bigint("uptime", { mode: "number" }),
+    temp: doublePrecision("temp"),
+    volt: doublePrecision("volt"),
+  },
+  (t) => [uniqueIndex("router_hw_pk").on(t.routerId, t.bucket), index("router_hw_bucket_idx").on(t.bucket)]
+)
+/** Hourly hardware (from the 5-minute rows), kept 183 days. */
+export const routerHwHourly = pgTable(
+  "router_hw_hourly",
+  {
+    routerId: text("router_id").notNull(),
+    hour: timestamp("hour", { withTimezone: true }).notNull(),
+    cpuAvg: doublePrecision("cpu_avg").notNull(),
+    cpuMax: integer("cpu_max").notNull(),
+    memUsed: bigint("mem_used", { mode: "number" }).notNull(),
+    memTotal: bigint("mem_total", { mode: "number" }).notNull(),
+    hddUsed: bigint("hdd_used", { mode: "number" }).notNull(),
+    hddTotal: bigint("hdd_total", { mode: "number" }).notNull(),
+    tempMax: doublePrecision("temp_max"),
+    voltMin: doublePrecision("volt_min"),
+  },
+  (t) => [uniqueIndex("router_hw_hourly_pk").on(t.routerId, t.hour), index("router_hw_hourly_hour_idx").on(t.hour)]
+)
+/** Each reported interface's last byte counters (for the growth between reports) and whether it was running. */
+export const routerIfaces = pgTable(
+  "router_ifaces",
+  {
+    routerId: text("router_id").notNull(),
+    name: text("name").notNull(),
+    rxLast: bigint("rx_last", { mode: "number" }).notNull().default(0),
+    txLast: bigint("tx_last", { mode: "number" }).notNull().default(0),
+    running: boolean("running").notNull().default(false),
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("router_ifaces_pk").on(t.routerId, t.name)]
+)
+/** Bytes per interface and 5-minute bucket (rx = into the router), kept 14 days. */
+export const routerIf5m = pgTable(
+  "router_if_5m",
+  {
+    routerId: text("router_id").notNull(),
+    name: text("name").notNull(),
+    bucket: timestamp("bucket", { withTimezone: true }).notNull(),
+    rx: bigint("rx", { mode: "number" }).notNull().default(0),
+    tx: bigint("tx", { mode: "number" }).notNull().default(0),
+  },
+  (t) => [uniqueIndex("router_if_5m_pk").on(t.routerId, t.name, t.bucket), index("router_if_5m_bucket_idx").on(t.bucket)]
+)
+/** Hourly bytes per interface plus its busiest 5 minutes each way (bytes), kept 183 days. */
+export const routerIfHourly = pgTable(
+  "router_if_hourly",
+  {
+    routerId: text("router_id").notNull(),
+    name: text("name").notNull(),
+    hour: timestamp("hour", { withTimezone: true }).notNull(),
+    rx: bigint("rx", { mode: "number" }).notNull().default(0),
+    tx: bigint("tx", { mode: "number" }).notNull().default(0),
+    rxPeak: bigint("rx_peak", { mode: "number" }).notNull().default(0),
+    txPeak: bigint("tx_peak", { mode: "number" }).notNull().default(0),
+  },
+  (t) => [uniqueIndex("router_if_hourly_pk").on(t.routerId, t.name, t.hour), index("router_if_hourly_hour_idx").on(t.hour)]
 )
 
 /** Copies of a router's configuration (/export over REST), the last 20 per router. */

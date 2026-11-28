@@ -186,7 +186,7 @@ describe("Agent script robustness (2026-11-21 review)", () => {
     expect(s).toContain(":do { :set gs [:tostr [/ip route get $g gateway]] } on-error={}")
   })
   it("a report rebuilt without traffic still carries the gateway and voucher lines", () => {
-    expect(s).toContain(":set out ($wdDone . $gl . $hl)")
+    expect(s).toContain(":set out ($wdDone . $gl . $hl . $xl)")
   })
   it("an action line never has an empty field in the middle", () => {
     expect(actionLine({ id: 9, kind: "voucher", user: "abc12345", arg1: "WD-x", arg2: "", arg3: "60m", arg4: "0" })).toBeNull()

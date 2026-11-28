@@ -6,7 +6,7 @@ import { CopyButton } from "@/components/mikrotik/CopyButton"
 import { TextField } from "@/components/mikrotik/TextField"
 import { SMALL } from "@/components/finance/FinParts"
 import { readState } from "@/lib/sync/state"
-import { BASE_PORT, MAX_PEERS, forwardPorts, peerIp, validHost, validKey, type Peer, type TunnelSettings } from "@/lib/wispdavor/tunnel"
+import { BASE_PORT, MAX_PEERS, SERVER_KINDS, forwardPorts, peerIp, validHost, validKey, type Peer, type ServerKind, type TunnelSettings } from "@/lib/wispdavor/tunnel"
 
 type Row = Peer & { inTunnel: boolean; usingTunnel: boolean }
 type Data = { settings: TunnelSettings; peers: Row[]; vps: string; canChange: boolean }
@@ -23,6 +23,7 @@ export function TunnelApp() {
   const [d, setD] = useState<Data | null>(null)
   const [host, setHost] = useState("")
   const [pub, setPub] = useState("")
+  const [server, setServer] = useState<ServerKind>("linux")
   const [msg, setMsg] = useState("")
   const [scripts, setScripts] = useState<Record<string, string>>({})
   const [keys, setKeys] = useState<Record<string, string>>({})
@@ -34,6 +35,7 @@ export function TunnelApp() {
       setD(b)
       setHost(b.settings.host)
       setPub(b.settings.publicKey)
+      setServer(b.settings.server)
     } catch {
       setMsg(t("offline"))
     }
@@ -78,6 +80,22 @@ export function TunnelApp() {
           {t("step1")}
         </h2>
         <p className="text-xs text-zinc-400">{t("step1Hint")}</p>
+        <div role="radiogroup" aria-label={t("server")} className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-zinc-300">{t("server")}</span>
+          {SERVER_KINDS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={server === k}
+              disabled={!can}
+              onClick={() => setServer(k)}
+              className={`min-h-11 rounded-lg px-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 ${server === k ? "bg-white text-zinc-950" : "border border-white/15 text-zinc-200 hover:text-foreground"}`}
+            >
+              {t(`servers.${k}`)}
+            </button>
+          ))}
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField label={t("host")} value={host} onChange={setHost} hint={hostOk ? t("hostHint") : t("errors.host")} />
           <TextField label={t("publicKey")} value={pub} onChange={setPub} hint={pubOk ? t("publicKeyHint") : t("errors.bad-key")} />
@@ -88,7 +106,7 @@ export function TunnelApp() {
           onClick={() => {
             const keyChanged = !!d.settings.publicKey && pub.trim() !== d.settings.publicKey
             const hostChanged = !!d.settings.host && host.trim().toLowerCase() !== d.settings.host
-            void post({ action: "settings", settings: { host: host.trim().toLowerCase(), publicKey: pub.trim(), port: d.settings.port } }).then(async (b) => {
+            void post({ action: "settings", settings: { host: host.trim().toLowerCase(), publicKey: pub.trim(), port: d.settings.port, server } }).then(async (b) => {
               if (!b) return
               await load()
               // The routers' scripts carry the server's address and key: changed, they must be pasted again.
@@ -105,7 +123,7 @@ export function TunnelApp() {
         <h2 id="tn-2" className="text-lg font-light text-foreground">
           {t("step2")}
         </h2>
-        <p className="text-xs text-zinc-400">{t("step2Hint", { udp: d.settings.port, from: BASE_PORT, to: BASE_PORT + 2 * MAX_PEERS + 1 })}</p>
+        <p className="text-xs text-zinc-400">{t(d.settings.server === "routeros" ? "step2HintRouteros" : "step2Hint", { udp: d.settings.port, from: BASE_PORT, to: BASE_PORT + 2 * MAX_PEERS + 1 })}</p>
         <pre tabIndex={0} aria-label={t("step2")} className={PRE}>
           {d.vps}
         </pre>
