@@ -221,13 +221,18 @@ export async function agentVisit(r: Router, body: string): Promise<string> {
   // Phase 4: sessions online, carrier and ONT pings, outages; a failure here never stops the router's actions.
   try {
     await recordHealth({ id: r.id, name: r.name, siteId: r.siteId }, bucket, full.length ? full.filter((s) => s.active).length : null, report.gateways, report.onts)
-    // Equipos de Telecom → WireGuard: hardware, carrier interface counters, tunnel handshake.
-    await recordHardware(r.id, bucket, report)
     await sweepSilent()
     // Phase 7: the daily configuration copy (an action the router does at this report or the next).
     await queueDailyBackup(r.id)
   } catch (e) {
     console.error("[routers] monitoring failed", e instanceof Error ? e.message.slice(0, 200) : "")
+  }
+  // Equipos de Telecom → WireGuard: hardware, carrier interface counters, tunnel handshake (apart: a monitoring
+  // failure doesn't lose them, and theirs never stops the router's actions).
+  try {
+    await recordHardware(r.id, bucket, report)
+  } catch (e) {
+    console.error("[routers] hardware failed", e instanceof Error ? e.message.slice(0, 200) : "")
   }
   for (const h of report.hotspot) await pool.query(`update vouchers set uptime = $2, bytes = $3, status = case when $3 > 0 and status <> 'removed' then 'used' else status end where code = $1 and router_id = $4`, [h.name, h.uptime, h.bytes, r.id])
 

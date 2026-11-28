@@ -23,6 +23,7 @@
     "none": "—",
     "hw": {
       "title": "Hardware",
+      "readAt": "Lectura de {when}",
       "cpu": "CPU",
       "cpuAvg": "promedio",
       "cpuMax": "máximo",

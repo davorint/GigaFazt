@@ -80,14 +80,13 @@ export function TunnelApp() {
           {t("step1")}
         </h2>
         <p className="text-xs text-zinc-400">{t("step1Hint")}</p>
-        <div role="radiogroup" aria-label={t("server")} className="flex flex-wrap items-center gap-2 text-sm">
+        <div role="group" aria-label={t("server")} className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-zinc-300">{t("server")}</span>
           {SERVER_KINDS.map((k) => (
             <button
               key={k}
               type="button"
-              role="radio"
-              aria-checked={server === k}
+              aria-pressed={server === k}
               disabled={!can}
               onClick={() => setServer(k)}
               className={`min-h-11 rounded-lg px-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 ${server === k ? "bg-white text-zinc-950" : "border border-white/15 text-zinc-200 hover:text-foreground"}`}

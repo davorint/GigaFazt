@@ -154,8 +154,10 @@ export function routerosServerScript(s: TunnelSettings, peers: Peer[]): string {
     "# With filter rules on the server (a CHR starts with none), the tunnel port and the forwarded ports are let in first.",
     '/ip firewall filter remove [find where comment~"^WispDavor tunel"]',
     filter(`chain=input protocol=udp dst-port=${s.port} action=accept comment="WispDavor tunel: WireGuard"`),
-    // Forwarded TCP (after dst-nat its port is the router's own): only what our dst-nat rules sent into the tunnel.
+    // Forwarded TCP (after dst-nat its port is the router's own): what our dst-nat rules sent into the tunnel, and the
+    // router's answers coming back out of it.
     filter(`chain=forward out-interface=${WG_IFACE} protocol=tcp connection-nat-state=dstnat action=accept comment="WispDavor tunel: puertos ${from}-${to}"`),
+    filter(`chain=forward in-interface=${WG_IFACE} protocol=tcp connection-nat-state=dstnat action=accept comment="WispDavor tunel: respuestas"`),
     "# Copia esta llave pública y pégala en WispDavor → Túnel (paso 1):",
     `:put [/interface wireguard get [find name=${WG_IFACE}] public-key]`,
   ].join("\n")

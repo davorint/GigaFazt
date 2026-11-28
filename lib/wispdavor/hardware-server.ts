@@ -55,22 +55,22 @@ export async function recordHardware(routerId: string, bucket: Date, report: Pic
 }
 
 /**
- * Daily: the finished hours of the last 2 days rolled from the 5-minute rows (recomputed, so running it twice changes
- * nothing), then 5-minute rows older than 14 days and hourly older than 183 days go.
+ * Daily: every finished hour still held in 5-minute rows (13 days) rolled again (recomputed, so a run that failed or
+ * ran twice leaves no gap and counts nothing twice), then 5-minute rows older than 14 days and hourly older than 183 days go.
  */
 export async function hardwareRetention(): Promise<void> {
   const pool = getPool()
   await pool.query(
     `insert into router_hw_hourly (router_id, hour, cpu_avg, cpu_max, mem_used, mem_total, hdd_used, hdd_total, temp_max, volt_min)
        select router_id, date_trunc('hour', bucket), avg(cpu), max(cpu), avg(mem_used)::bigint, max(mem_total), max(hdd_used), max(hdd_total), max(temp), min(volt)
-         from router_hw where bucket >= date_trunc('hour', now()) - interval '48 hours' and bucket < date_trunc('hour', now()) group by 1, 2
+         from router_hw where bucket >= date_trunc('hour', now()) - interval '${KEEP_5M_DAYS - 1} days' and bucket < date_trunc('hour', now()) group by 1, 2
      on conflict (router_id, hour) do update set cpu_avg = excluded.cpu_avg, cpu_max = excluded.cpu_max, mem_used = excluded.mem_used, mem_total = excluded.mem_total,
        hdd_used = excluded.hdd_used, hdd_total = excluded.hdd_total, temp_max = excluded.temp_max, volt_min = excluded.volt_min`
   )
   await pool.query(
     `insert into router_if_hourly (router_id, name, hour, rx, tx, rx_peak, tx_peak)
        select router_id, name, date_trunc('hour', bucket), sum(rx), sum(tx), max(rx), max(tx)
-         from router_if_5m where bucket >= date_trunc('hour', now()) - interval '48 hours' and bucket < date_trunc('hour', now()) group by 1, 2, 3
+         from router_if_5m where bucket >= date_trunc('hour', now()) - interval '${KEEP_5M_DAYS - 1} days' and bucket < date_trunc('hour', now()) group by 1, 2, 3
      on conflict (router_id, name, hour) do update set rx = excluded.rx, tx = excluded.tx, rx_peak = excluded.rx_peak, tx_peak = excluded.tx_peak`
   )
   await pool.query(`delete from router_hw where bucket < now() - interval '${KEEP_5M_DAYS} days'`)

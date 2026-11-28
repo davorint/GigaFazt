@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-/** A chart's text equivalent: the rows only render once opened (6 months hourly is thousands of them). */
+/** A chart's text equivalent, newest first: the rows only render once opened (6 months hourly is thousands of them). */
 export function SeriesTable({ summary, head, rows }: { summary: string; head: string[]; rows: () => string[][] }) {
   const [open, setOpen] = useState(false)
   return (
@@ -21,7 +21,7 @@ export function SeriesTable({ summary, head, rows }: { summary: string; head: st
               </tr>
             </thead>
             <tbody className="text-zinc-200">
-              {rows().map((r, i) => (
+              {rows().reverse().map((r, i) => (
                 <tr key={i} className="border-t border-white/5">
                   {r.map((c, j) => (
                     <td key={j} className="px-3 py-1.5 whitespace-nowrap">

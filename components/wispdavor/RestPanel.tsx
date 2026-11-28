@@ -12,7 +12,7 @@ import type { RestView } from "@/lib/wispdavor/rest-server"
 const headers = () => ({ "content-type": "application/json", "x-interno-nombre": encodeURIComponent(readState().name) })
 
 /** A router's REST connection (owner, 2026-11-21): address, users, certificate, and the "Solo lectura" switch. */
-export function RestPanel({ routerId }: { routerId: string }) {
+export function RestPanel({ routerId, onSaved }: { routerId: string; onSaved?: () => void }) {
   const t = useTranslations("wispdavor.rest")
   const [view, setView] = useState<RestView | null>(null)
   const [keySet, setKeySet] = useState(true)
@@ -62,6 +62,7 @@ export function RestPanel({ routerId }: { routerId: string }) {
     if (ok) {
       setMsg(t("saved"))
       await load()
+      onSaved?.()
     }
   }
   const setReadOnly = async (readOnly: boolean) => {

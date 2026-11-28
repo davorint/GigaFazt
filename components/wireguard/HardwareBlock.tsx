@@ -30,9 +30,12 @@ export function HardwareBlock({ view, range }: { view: WgView; range: Range }) {
     : []
   return (
     <section aria-labelledby="wg-hw" className="surface grid gap-4 rounded-2xl p-5">
-      <h2 id="wg-hw" className="text-lg font-medium text-foreground">
-        {t("hw.title")}
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="wg-hw" className="text-lg font-medium text-foreground">
+          {t("hw.title")}
+        </h2>
+        {l && <p className="font-mono text-xs text-zinc-400">{t("hw.readAt", { when: when(l.t) })}</p>}
+      </div>
       {!l ? (
         <p className="text-sm text-zinc-300">{t("noData")}</p>
       ) : (

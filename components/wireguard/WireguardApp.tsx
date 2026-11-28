@@ -36,18 +36,18 @@ const write = (k: string, v: string) => {
  */
 export function WireguardApp() {
   const t = useTranslations("wireguard")
-  const [id, setId] = useState("")
-  const [range, setRange] = useState<Range>("24h")
+  // The remembered router and range (nothing on the server: the first render only says "Cargando…" either way).
+  const [id, setId] = useState(() => (typeof window === "undefined" ? "" : read(KEY)))
+  const [range, setRange] = useState<Range>(() => {
+    const r = typeof window === "undefined" ? "" : read(KEY_RANGE)
+    return (RANGES as readonly string[]).includes(r) ? (r as Range) : "24h"
+  })
+  // Bumped when the access settings are saved: the live reading starts over with them.
+  const [restRev, setRestRev] = useState(0)
   const [view, setView] = useState<(WgView & { saver?: boolean }) | null>(null)
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
   const seq = useRef(0)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the remembered router and range, read once after mount
-    setId(read(KEY))
-    const r = read(KEY_RANGE)
-    if ((RANGES as readonly string[]).includes(r)) setRange(r as Range)
-  }, [])
   const load = useCallback(async (router: string, rango: Range) => {
     const mine = ++seq.current
     setBusy(true)
@@ -98,7 +98,7 @@ export function WireguardApp() {
   const online = isOnline(r.lastSeenAt, pollOf(r.pollMinutes))
   return (
     <div className="mt-6 grid gap-6">
-      <div className="surface sticky top-2 z-10 grid gap-3 rounded-2xl p-4 sm:grid-cols-[1fr_auto] sm:items-end">
+      <div className="surface grid gap-3 lg:sticky lg:top-2 lg:z-10 rounded-2xl p-4 sm:grid-cols-[1fr_auto] sm:items-end">
         <label className="grid gap-1 text-sm">
           <span className="text-zinc-300">{t("router")}</span>
           <select value={r.id} onChange={(e) => choose(e.target.value)} className="min-h-11 rounded-lg border border-white/15 bg-zinc-900 px-3 text-base text-foreground">
@@ -142,14 +142,14 @@ export function WireguardApp() {
       </div>
       <HardwareBlock view={view} range={range} />
       <CarriersBlock view={view} range={range} />
-      <LiveBlock key={`live-${r.id}`} routerId={r.id} saver={saver} />
+      <LiveBlock key={`live-${r.id}-${restRev}`} routerId={r.id} saver={saver} />
       <TunnelBlock tunnel={view.tunnel} />
       <section aria-labelledby="wg-access" className="surface grid gap-3 rounded-2xl p-5">
         <h2 id="wg-access" className="text-lg font-medium text-foreground">
           {t("access.title")}
         </h2>
         <p className="text-sm leading-relaxed text-zinc-300">{t("access.lead")}</p>
-        <RestPanel key={`rest-${r.id}`} routerId={r.id} />
+        <RestPanel key={`rest-${r.id}`} routerId={r.id} onSaved={() => setRestRev((n) => n + 1)} />
       </section>
     </div>
   )
