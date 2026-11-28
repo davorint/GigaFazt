@@ -9,7 +9,7 @@ type Data = { entries: Entry[]; people: string[]; more: boolean }
 /** Rows shown at a time. */
 const PAGE = 100
 const DAYS = [1, 7, 30, 90]
-const KINDS = [...SYNC_KINDS, "router", "whatsapp"]
+const KINDS = [...SYNC_KINDS, "router", "whatsapp", "lectura", "video"]
 const SELECT = "h-10 rounded-lg border border-white/10 bg-zinc-950 px-3 text-sm text-zinc-100"
 const TONE: Record<string, string> = { new: "text-emerald-300", delete: "text-red-300", conflict: "text-amber-200" }
 const when = (iso: string) => new Date(iso).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })

@@ -13,6 +13,7 @@ const GROUPS = [
       ["/interno/admin/despliegues", "despliegues"],
       ["/interno/admin/agenda", "agenda"],
       ["/interno/tecnico", "tecnico"],
+      ["/interno/instalaciones", "instalaciones"],
       ["/interno/admin/clientes", "clientes"],
       ["/interno/admin/reportes_clientes", "reportes_clientes"],
       ["/interno/herramientas", "herramientas"],

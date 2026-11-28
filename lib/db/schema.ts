@@ -322,6 +322,90 @@ export const projects = pgTable(
 )
 export const projectVersions = versions("project_versions", "project_id")
 
+// ── Instalaciones (/interno/instalaciones) ──────────────────────────────────
+
+/** Installation jobs (synced kind "instalaciones"; lib/installs/model.ts). */
+export const installations = pgTable(
+  "installations",
+  {
+    id: text("id").primaryKey(),
+    /** departamento | torre | capacidad */
+    type: text("type").notNull().default("departamento"),
+    siteId: text("site_id").notNull().default(""),
+    status: text("status").notNull().default("abierta"),
+    day: date("day"),
+    data: jsonb("data").notNull(),
+    ...shared(),
+  },
+  (t) => [index("installations_rev_idx").on(t.rev), index("installations_site_idx").on(t.siteId)]
+)
+export const installationVersions = versions("installation_versions", "installation_id")
+
+/**
+ * Light readings of the installations (owner, 2026-11-28: evidence and record, the installer accountable). Only ever
+ * inserted (POST /api/interno/instalaciones/lectura): no code updates or deletes a row; a correction is a new row
+ * naming the one it replaces (`replaces_id`). The id comes from the phone, so a reading sent twice is kept once.
+ */
+export const installReadings = pgTable(
+  "install_readings",
+  {
+    id: text("id").primaryKey(),
+    installationId: text("installation_id").notNull(),
+    siteId: text("site_id").notNull(),
+    nodeId: text("node_id").notNull(),
+    output: integer("output").notNull(),
+    /** salida (at the element) | extremo (far end of the drop) */
+    at: text("at").notNull().default("salida"),
+    /** dBm as typed (null = not measured: `omitted` with its reason). */
+    dbm: doublePrecision("dbm"),
+    wavelength: integer("wavelength").notNull().default(1490),
+    /** What the tree expected when it was received (dBm), and the verdict then: bien | revisar | omitido. */
+    expected: doublePrecision("expected"),
+    status: text("status").notNull(),
+    reason: text("reason").notNull().default(""),
+    replacesId: text("replaces_id").notNull().default(""),
+    /** The meter photo (field_files, ref_kind "lectura"). */
+    photoId: text("photo_id").notNull().default(""),
+    /** The phone's time when measured, and the server's when it arrived (they differ when it waited without signal). */
+    measuredAt: timestamp("measured_at", { withTimezone: true }).notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+    lat: doublePrecision("lat"),
+    lng: doublePrecision("lng"),
+    /** Who sent it: the team member's name and id ("" with the shared password). */
+    member: text("member").notNull().default(""),
+    memberId: text("member_id").notNull().default(""),
+  },
+  (t) => [index("install_readings_installation_idx").on(t.installationId), index("install_readings_site_idx").on(t.siteId, t.nodeId)]
+)
+
+/**
+ * Body-cam videos (owner, 2026-11-28): one or more files per installer per day, uploaded from the phone straight to
+ * Cloudflare R2 (multipart, the server only signs). Kept forever; only an admin deletes one, and the row stays with
+ * who and when.
+ */
+export const installVideos = pgTable(
+  "install_videos",
+  {
+    id: text("id").primaryKey(),
+    member: text("member").notNull().default(""),
+    memberId: text("member_id").notNull().default(""),
+    day: date("day").notNull(),
+    installationIds: jsonb("installation_ids").notNull().default([]),
+    r2Key: text("r2_key").notNull(),
+    uploadId: text("upload_id").notNull().default(""),
+    name: text("name").notNull().default(""),
+    mime: text("mime").notNull().default("video/mp4"),
+    size: bigint("size", { mode: "number" }).notNull(),
+    /** subiendo | listo */
+    status: text("status").notNull().default("subiendo"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    deletedBy: text("deleted_by").notNull().default(""),
+  },
+  (t) => [index("install_videos_day_idx").on(t.day)]
+)
+
 // ── Saved MikroTik deployments ──────────────────────────────────────────────
 
 export const deployments = pgTable(

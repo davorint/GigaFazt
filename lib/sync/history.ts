@@ -48,5 +48,8 @@ export async function fullBackup() {
   }
   out.deployments = (await pool.query(`select id, name, data, updated_at from deployments where deleted_at is null order by created_at`)).rows
   out.leads = (await pool.query(`select * from leads order by created_at`)).rows
+  // Instalaciones: every light reading (photos stay in the file store) and the videos' list (the files stay in R2).
+  out.install_readings = (await pool.query(`select * from install_readings order by received_at`)).rows
+  out.install_videos = (await pool.query(`select id, member, day, installation_ids, r2_key, name, size, status, created_at, deleted_at, deleted_by from install_videos order by created_at`)).rows
   return out
 }

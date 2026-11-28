@@ -9,7 +9,8 @@ import { blobOn } from "../contracts/storage"
 import { getPool } from "../db/client"
 import type { FieldFileKind, JobRef } from "./model"
 
-export async function saveFieldFile(f: { id: string; ref: JobRef; kind: FieldFileKind; name: string; mime: string; bytes: Buffer; by: string }) {
+/** `ref`: the job (agenda / reporte) or, for Instalaciones, the reading ("lectura": its photo can't be removed). */
+export async function saveFieldFile(f: { id: string; ref: JobRef | { kind: "lectura"; id: string }; kind: FieldFileKind; name: string; mime: string; bytes: Buffer; by: string }) {
   let path = ""
   if (blobOn()) {
     path = `campo/${f.ref.kind}/${f.ref.id}/${f.id}`
@@ -30,6 +31,10 @@ export async function readFieldFile(id: string): Promise<{ name: string; mime: s
   return { name: f.name, mime: f.mime, size: b.blob.size, body: b.stream }
 }
 
-export async function removeFieldFile(id: string) {
-  await getPool().query(`update field_files set deleted_at = now() where id = $1 and deleted_at is null`, [id])
+/** Marks it removed; a reading's photo (Instalaciones: evidence) is never removed → false. */
+export async function removeFieldFile(id: string): Promise<boolean> {
+  const ref = (await getPool().query<{ ref_kind: string }>(`select ref_kind from field_files where id = $1`, [id])).rows[0]?.ref_kind
+  if (ref === "lectura") return false
+  await getPool().query(`update field_files set deleted_at = now() where id = $1 and deleted_at is null and ref_kind <> 'lectura'`, [id])
+  return true
 }

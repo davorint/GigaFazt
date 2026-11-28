@@ -7,6 +7,7 @@ import { decodePayment } from "../payments/model"
 import { decodeRoll } from "../rolls/model"
 import { buyLabel, decodeToolBuy } from "../toolbuys/model"
 import { decodeProject, projectLabel } from "../projects/model"
+import { decodeInstallation, installLabel } from "../installs/model"
 import { decodeAppointment } from "../agenda/model"
 import { decodePayable } from "../finance/payables"
 import { decodeReceivable } from "../finance/receivables"
@@ -75,6 +76,10 @@ export function recordLabel(kind: SyncKind, data: unknown): string {
     case "proyectos": {
       const p = decodeProject(data)
       return p ? `${projectLabel(p)} · ${p.kind === "kit" ? "kit" : p.status} · ${p.lines.length} líneas` : "—"
+    }
+    case "instalaciones": {
+      const j = decodeInstallation(data)
+      return j ? `${installLabel(j)} · ${j.status}` : "—"
     }
     case "contratos": {
       const c = decodeContract(data)

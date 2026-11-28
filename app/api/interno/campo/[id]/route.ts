@@ -8,7 +8,7 @@ const ID = /^[\w-]{6,64}$/
 
 /**
  * GET /api/interno/campo/<id>: a field photo or signature (phase 5), shown in the browser (?descargar=1 saves it instead).
- * DELETE /api/interno/campo/<id>: takes it out (marked deleted in the table, not erased).
+ * DELETE /api/interno/campo/<id>: takes it out (marked deleted in the table, not erased); never a reading's photo (403).
  * Signed in only; never cached.
  */
 export async function GET(request: NextRequest, { params }: RouteContext<"/api/interno/campo/[id]">) {
@@ -43,7 +43,8 @@ export async function DELETE(request: NextRequest, { params }: RouteContext<"/ap
   const { id } = await params
   if (!ID.test(id)) return json({ error: "not-found" }, 404)
   try {
-    await removeFieldFile(id)
+    // A light reading's photo (Instalaciones) is evidence: it stays.
+    if (!(await removeFieldFile(id))) return json({ error: "evidence" }, 403)
     return json({ ok: true })
   } catch (e) {
     return json({ error: "server", detail: e instanceof Error ? e.message.slice(0, 160) : "error" }, 500)

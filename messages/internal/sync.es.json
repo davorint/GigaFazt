@@ -62,7 +62,8 @@
         "porpagar": "Cuentas por pagar",
         "porcobrar": "Cuentas por cobrar",
         "contratos": "Contratos",
-        "proyectos": "Nuevos proyectos"
+        "proyectos": "Nuevos proyectos",
+        "instalaciones": "Instalaciones"
       }
     },
     "rejected": {
@@ -94,7 +95,8 @@
         "porpagar": "Cuenta por pagar",
         "porcobrar": "Cuenta por cobrar",
         "contratos": "Contrato",
-        "proyectos": "Kit o proyecto"
+        "proyectos": "Kit o proyecto",
+        "instalaciones": "Instalación"
       }
     },
     "signinHint": "Tu sesión ya no es válida (te dieron de baja, o ya hay cuentas del equipo y entraste con la contraseña compartida). Lo que cambiaste queda guardado en este teléfono.",

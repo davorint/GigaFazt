@@ -10,6 +10,7 @@ import { AccessBlock } from "./AccessBlock"
 import { AgreementBlock } from "./AgreementBlock"
 import { AtSiteBlock } from "./AtSiteBlock"
 import { GeneralBlock } from "./GeneralBlock"
+import { OpticalBlock } from "./OpticalBlock"
 import { RoomsBlock } from "./RoomsBlock"
 import { SheetHeader } from "./SheetHeader"
 import { SiteClientsBlock } from "./SiteClientsBlock"
@@ -38,6 +39,7 @@ export function SiteSheet({ t, s, sites, clients, surveys, onBack }: { t: T; s: 
       <GeneralBlock t={t} s={s} up={up} stats={stats} />
       <TowersBlock t={t} s={s} up={up} stats={stats} />
       <RoomsBlock t={t} s={s} up={up} clients={clients} />
+      <OpticalBlock t={t} s={s} up={up} />
       <div className="grid items-start gap-4 md:grid-cols-2">
         <AgreementBlock t={t} s={s} up={up} />
         <AccessBlock t={t} s={s} up={up} clients={clients} />

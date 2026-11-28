@@ -17,6 +17,8 @@
  */
 import { stateOf } from "../survey/places"
 import { newId } from "../survey/id"
+import { DEFAULT_OPTICS, decodeOptics, type Optics } from "../survey/design"
+import { decodeNodes, type OpticalNode } from "../optical/model"
 
 export const EQUIPMENT_KINDS = ["router", "olt", "switch", "ups", "otro"] as const
 export type EquipmentKind = (typeof EQUIPMENT_KINDS)[number]
@@ -117,6 +119,10 @@ export type Site = {
   rentIncreasePct: number | null
   agreementNotes: string
   rooms: Room[]
+  /** The optical network (owner, 2026-11-28): one tree per PON port, lib/optical. */
+  optical: OpticalNode[]
+  /** Power and losses for the expected light (copied from the survey when it came from one; else planning values). */
+  optics: Optics
   notes: string
   createdAt: string
   updatedAt: string
@@ -167,6 +173,8 @@ export function newSite(p: Partial<Site> = {}): Site {
     rentIncreasePct: null,
     agreementNotes: "",
     rooms: [newRoom({ name: "Cuarto principal" })],
+    optical: [],
+    optics: DEFAULT_OPTICS,
     notes: "",
     createdAt: now,
     updatedAt: now,
@@ -267,6 +275,8 @@ export function decodeSite(v: unknown): Site | null {
       const olts = new Set(r.equipment.filter((e) => e.kind === "olt").map((e) => e.id))
       return { ...r, ports: r.ports.map((p) => ({ ...p, towerId: towerIds.has(p.towerId) ? p.towerId : "", oltId: olts.has(p.oltId) ? p.oltId : "" })) }
     }),
+    optical: decodeNodes(v.optical),
+    optics: decodeOptics(v.optics),
     notes: str(v.notes, 4000),
     createdAt: iso(v.createdAt),
     updatedAt: iso(v.updatedAt),
@@ -315,7 +325,7 @@ export function setFloors(t: Tower, floors: number | null): Tower {
 }
 
 /** The sheet's blocks, in page order (each one an anchor). */
-export const SHEET_SECTIONS = ["general", "torres", "cuartos", "acuerdo", "acceso", "clientes", "levantamiento", "sitio"] as const
+export const SHEET_SECTIONS = ["general", "torres", "cuartos", "red", "acuerdo", "acceso", "clientes", "levantamiento", "sitio"] as const
 export type SheetSection = (typeof SHEET_SECTIONS)[number]
 export type MissingField = { key: string; section: SheetSection }
 

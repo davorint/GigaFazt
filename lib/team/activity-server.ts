@@ -1,7 +1,8 @@
 /**
  * The activity log (phase 14, owner 2026-11-22: "do all"): who changed what, for admins. It isn't a new record of its
  * own: every synced record already keeps each version with who saved it and when (the *_versions tables), so the log
- * reads those, plus router actions (staff and automatic) and WhatsApp sends. Server code only.
+ * reads those, plus router actions (staff and automatic), WhatsApp sends, Instalaciones' light readings and body-cam
+ * videos (uploads and deletions, owner 2026-11-28). Server code only.
  */
 import "server-only"
 import wisp from "@/messages/internal/wispdavor.es.json"
@@ -10,7 +11,7 @@ import { recordLabel } from "../sync/labels"
 import { SYNC_KINDS, type SyncKind } from "../sync/protocol"
 import { SPECS } from "../sync/server"
 
-export type ActivityKind = SyncKind | "router" | "whatsapp"
+export type ActivityKind = SyncKind | "router" | "whatsapp" | "lectura" | "video"
 export type Entry = { at: string; who: string; kind: ActivityKind; ref: string; what: "new" | "edit" | "delete" | "conflict" | "action" | "send"; label: string; detail: string }
 
 export const ACTIVITY_DAYS = [1, 7, 30, 90] as const
@@ -23,7 +24,8 @@ export async function activity(f: { days: number; who: string; kind: string }): 
   const pool = getPool()
   const days = (ACTIVITY_DAYS as readonly number[]).includes(f.days) ? f.days : 7
   const who = f.who.trim()
-  const kinds: ActivityKind[] = f.kind && ([...SYNC_KINDS, "router", "whatsapp"] as string[]).includes(f.kind) ? [f.kind as ActivityKind] : [...SYNC_KINDS, "router", "whatsapp"]
+  const all: ActivityKind[] = [...SYNC_KINDS, "router", "whatsapp", "lectura", "video"]
+  const kinds: ActivityKind[] = f.kind && (all as string[]).includes(f.kind) ? [f.kind as ActivityKind] : all
   const out: Entry[] = []
   // The exact person (a deletion is saved as "<name> (borrado)").
   const whoSql = (col: string, i: number) => (who ? ` and (${col} = $${i} or ${col} = $${i} || ' (borrado)')` : "")
@@ -52,6 +54,29 @@ export async function activity(f: { days: number; who: string; kind: string }): 
       for (const r of rows) out.push({ at: r.sent_at.toISOString(), who: r.sent_by, kind: "whatsapp", ref: r.client_id, what: "send", label: r.name ?? r.client_id, detail: `${r.template} · ${r.status === "sent" ? "enviado" : r.status === "error" ? "falló" : r.status}` })
       continue
     }
+    if (k === "lectura") {
+      const rows = (
+        await pool.query(
+          `select received_at, member, installation_id, dbm, status, replaces_id from install_readings
+            where received_at > now() - make_interval(days => $1)${whoSql("member", 2)} order by received_at desc limit ${LIMIT}`,
+          args([days])
+        )
+      ).rows as { received_at: Date; member: string; installation_id: string; dbm: number | null; status: string; replaces_id: string }[]
+      for (const r of rows)
+        out.push({ at: r.received_at.toISOString(), who: r.member, kind: "lectura", ref: r.installation_id, what: "new", label: r.dbm === null ? "no medido" : `${r.dbm} dBm`, detail: [r.status, r.replaces_id ? "corrección" : ""].filter(Boolean).join(" · ") })
+      continue
+    }
+    if (k === "video") {
+      const rows = (
+        await pool.query(
+          `select coalesce(deleted_at, done_at, created_at) as at, case when deleted_at is null then member else deleted_by end as who, id, name, size, deleted_at is not null as gone from install_videos
+            where coalesce(deleted_at, done_at, created_at) > now() - make_interval(days => $1) and (status = 'listo' or deleted_at is not null)${who ? ` and (case when deleted_at is null then member else deleted_by end) = $2` : ""} order by 1 desc limit ${LIMIT}`,
+          args([days])
+        )
+      ).rows as { at: Date; who: string; id: string; name: string; size: string; gone: boolean }[]
+      for (const r of rows) out.push({ at: r.at.toISOString(), who: r.who, kind: "video", ref: r.id, what: r.gone ? "delete" : "new", label: r.name, detail: `${Math.round(Number(r.size) / 1024 ** 2)} MB` })
+      continue
+    }
     const s = SPECS[k]
     const rows = (
       await pool.query(
@@ -78,6 +103,7 @@ export async function activity(f: { days: number; who: string; kind: string }): 
     `select distinct saved_by as who from client_versions where saved_at > now() - interval '90 days'
      union select distinct saved_by from payment_versions where saved_at > now() - interval '90 days'
      union select distinct created_by from router_actions where created_at > now() - interval '90 days'
+     union select distinct member from install_readings where received_at > now() - interval '90 days'
      union select name from team_members where active`
   )).rows as { who: string }[])
     .map((r) => r.who.replace(/ \(borrado\)$/, "").trim())

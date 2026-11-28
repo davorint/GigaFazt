@@ -20,6 +20,10 @@
         "name": "Nuevos proyectos",
         "desc": "Todo el equipo que necesita un despliegue nuevo: el kit mínimo de cada técnico, el router, la OLT y la fibra, con precios, tiendas y lo que falta comprar."
       },
+      "instalaciones": {
+        "name": "Instalaciones",
+        "desc": "Cada conexión de una instalación nueva (departamento, torre o más capacidad) con la foto del medidor y su lectura en dBm, y el video del día de la cámara."
+      },
       "tecnico": {
         "name": "Técnico",
         "desc": "Tus instalaciones y visitas del día: llegada, fotos, material usado, firma del cliente y terminar."

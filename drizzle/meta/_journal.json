@@ -211,6 +211,13 @@
       "when": 1795898844651,
       "tag": "0029_router_hardware",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795905502004,
+      "tag": "0030_instalaciones",
+      "breakpoints": true
     }
   ]
 }

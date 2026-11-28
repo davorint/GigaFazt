@@ -62,7 +62,7 @@
     },
     "roleHints": {
       "oficina": "Todo, menos la actividad del equipo y administrar cuentas (cada quien sí cambia su propia contraseña).",
-      "tecnico": "Trabajo de campo: Agenda, Técnico, clientes (con sus pagos, solo para ver), reportes, despliegues, materiales, herramientas, nuevos proyectos, equipos de telecom y la red. Sin cuentas por pagar o cobrar, contratos ni WhatsApp.",
+      "tecnico": "Trabajo de campo: Agenda, Técnico, Instalaciones (lecturas de luz y videos), clientes (con sus pagos, solo para ver), reportes, despliegues, materiales, herramientas, nuevos proyectos, equipos de telecom y la red. Sin cuentas por pagar o cobrar, contratos ni WhatsApp.",
       "cobranza": "Cobranza: clientes, pagos, cuentas por cobrar, reportes, Agenda, Alta y las páginas de cobro de WispDavor. Sin inventario, Números, cuentas por pagar, contratos ni control de la red."
     },
     "roleChanged": "{name} ahora es {role}.",
@@ -114,8 +114,11 @@
         "porcobrar": "cuenta por cobrar",
         "contratos": "contrato",
         "proyectos": "kit o proyecto",
+        "instalaciones": "instalación",
         "router": "router",
-        "whatsapp": "WhatsApp"
+        "whatsapp": "WhatsApp",
+        "lectura": "lectura de luz",
+        "video": "video de cámara"
       },
       "whatMany": "{what} {n} {kind}",
       "labels": "{list}{more, plural, =0 {} one { y # más} other { y # más}}",
@@ -139,8 +142,11 @@
         "porcobrar": "cuentas por cobrar",
         "contratos": "contratos",
         "proyectos": "kits y proyectos",
+        "instalaciones": "instalaciones",
         "router": "acciones en routers",
-        "whatsapp": "mensajes de WhatsApp"
+        "whatsapp": "mensajes de WhatsApp",
+        "lectura": "lecturas de luz",
+        "video": "videos de cámara"
       }
     }
   }

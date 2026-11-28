@@ -22,7 +22,7 @@ export const decodeRole = (v: unknown): Role => (ROLES as readonly unknown[]).in
 /** Who is asking: an admin reaches everything; otherwise its role decides. */
 export type Access = { admin: boolean; role: Role }
 
-const TECH_KINDS: SyncKind[] = ["surveys", "materials", "providers", "clients", "sites", "tools", "stock", "units", "reports", "notes", "rolls", "toolbuys", "agenda", "proyectos"]
+const TECH_KINDS: SyncKind[] = ["surveys", "materials", "providers", "clients", "sites", "tools", "stock", "units", "reports", "notes", "rolls", "toolbuys", "agenda", "proyectos", "instalaciones"]
 const COBRANZA_KINDS: SyncKind[] = ["clients", "sites", "reports", "payments", "notes", "agenda", "porcobrar"]
 
 /** Kinds a role reads but doesn't change (técnico: payments, so Clientes shows real balances, not everyone owing). */
@@ -41,14 +41,15 @@ export function kindWritable(a: Access, kind: SyncKind): boolean {
 }
 
 /** Server areas beyond the synced records. */
-export type Area = "whatsapp" | "payments" | "portal" | "files" | "backup" | "weekly" | "team" | "activity"
+/** installs: Instalaciones' readings and body-cam videos (técnico and oficina). */
+export type Area = "whatsapp" | "payments" | "portal" | "files" | "backup" | "weekly" | "team" | "activity" | "installs"
 
 export function areaAllowed(a: Access, area: Area): boolean {
   if (a.admin) return true
   if (area === "team" || area === "activity") return false
   if (a.role === "oficina") return true
   if (a.role === "cobranza") return area === "whatsapp" || area === "payments" || area === "portal"
-  return false
+  return area === "installs"
 }
 
 /** Admin-only pages (Usuarios y accesos opens for everyone: each person changes their own password there). */
@@ -61,6 +62,7 @@ const PAGES: Record<Exclude<Role, "oficina">, string[]> = {
     "/interno/admin/despliegues",
     "/interno/admin/agenda",
     "/interno/tecnico",
+    "/interno/instalaciones",
     "/interno/admin/clientes",
     "/interno/admin/reportes_clientes",
     "/interno/herramientas",

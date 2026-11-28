@@ -143,7 +143,6 @@ export function RoomsBlock({ t, s, up, clients }: { t: T; s: Site; up: Up; clien
                     <InlineField kind="text" label={t("rooms.ports.port")} value={p.port} onSave={(port) => setPo(p.id, { port })} hint={t("rooms.ports.portHint")} max={20} />
                     {olts.length > 1 && <InlineField kind="pick" label={t("rooms.ports.olt")} value={p.oltId} options={[{ value: "", label: "—" }, ...olts.map((o, j) => ({ value: o.id, label: o.model || `OLT ${j + 1}` }))]} onSave={(oltId) => setPo(p.id, { oltId })} />}
                     <InlineField kind="pick" label={t("rooms.ports.tower")} value={p.towerId} options={[{ value: "", label: t("rooms.ports.noTower") }, ...s.towers.map((x, j) => ({ value: x.id, label: towerLabel(x, j) }))]} onSave={(towerId) => setPo(p.id, { towerId })} />
-                    <InlineField kind="text" label={t("rooms.ports.splitters")} value={p.splitters} onSave={(splitters) => setPo(p.id, { splitters })} hint={t("rooms.ports.splittersHint")} max={200} />
                     <InlineField kind="area" label={t("rooms.ports.notes")} value={p.notes} onSave={(notes) => setPo(p.id, { notes })} max={2000} className="col-span-full" />
                   </div>
                   <p className={NOTE} title={t("rooms.ports.clientsHint")}>

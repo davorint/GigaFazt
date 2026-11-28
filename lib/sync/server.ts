@@ -30,6 +30,7 @@ import { decodeNote } from "../notes/model"
 import { decodeRoll } from "../rolls/model"
 import { buyLabel, decodeToolBuy } from "../toolbuys/model"
 import { decodeProject } from "../projects/model"
+import { decodeInstallation } from "../installs/model"
 import { decodeAppointment } from "../agenda/model"
 import { decodePayable } from "../finance/payables"
 import { decodeReceivable } from "../finance/receivables"
@@ -249,6 +250,17 @@ export const SPECS: Record<SyncKind, KindSpec> = {
       if (!p) return null
       const d = { ...p, id }
       return { data: d, cols: { kind: d.kind, name: d.name.slice(0, 200), status: d.status } }
+    },
+  },
+  instalaciones: {
+    table: "installations",
+    versions: "installation_versions",
+    fk: "installation_id",
+    read: (id, data) => {
+      const j = decodeInstallation(data)
+      if (!j) return null
+      const d = { ...j, id }
+      return { data: d, cols: { type: d.type, site_id: d.siteId, status: d.status, day: d.date || null } }
     },
   },
 }
