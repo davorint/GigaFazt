@@ -289,7 +289,7 @@
       "connector": "Conector",
       "fixed": "Conectores fijos por camino",
       "fixedHint": "Panel de la OLT, salida de la caja, ONT.",
-      "sources": "Pérdidas: splitters PLC de la tabla de la OLT (lib/olt-kb), taps FBT de las hojas de datos del levantamiento; fibra a 0.35 dB/km donde se anotan los metros. La luz esperada es una estimación.",
+      "sources": "Pérdidas: splitters PLC de la tabla de Equipos de Telecom → OLT Huawei, taps FBT de las hojas de datos que usa el levantamiento; fibra a 0.35 dB/km donde se anotan los metros. La luz esperada es una estimación.",
       "port": "Puerto {port} · {room} · alimenta {tower}",
       "portShort": "Puerto {port}",
       "oldNotes": "Notas anteriores de splitters: {text}",
@@ -334,7 +334,7 @@
       "remove": "Quitar",
       "confirmRemove": "¿Quitar {name}{below, plural, =0 {} one { y el elemento de abajo} other { y los # elementos de abajo}}?",
       "removeUnknown": "Sin señal no se puede revisar si tiene lecturas; si las tiene, mejor retíralo.",
-      "measured": "{n, plural, one {# lectura} other {# lecturas}}: se retira, no se quita.",
+      "measured": "{n, plural, one {# lectura aquí o debajo} other {# lecturas aquí o debajo}}: se retira, no se quita.",
       "edit": "Editar",
       "orphans": "{n, plural, one {# elemento sin conexión (lo que lo alimentaba ya no está)} other {# elementos sin conexión (lo que los alimentaba ya no está)}}",
       "attach": "Conectar al puerto"

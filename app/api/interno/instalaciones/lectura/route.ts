@@ -4,7 +4,7 @@ import { hasDatabase } from "@/lib/db/client"
 import { MAX_FIELD_BYTES } from "@/lib/field/model"
 import { saveFieldFile } from "@/lib/field/storage"
 import { WAVELENGTHS } from "@/lib/installs/reading"
-import { addReading } from "@/lib/installs/server"
+import { addReading, BadReading, replacesOk } from "@/lib/installs/server"
 import { editorOf, json, requireArea, requireInterno, whoIs } from "@/lib/internal-api"
 import { newId } from "@/lib/survey/id"
 
@@ -58,6 +58,8 @@ export async function POST(request: NextRequest) {
   // The phone's clock: kept as said unless it's in the future or absurd (the server's time is kept beside it).
   const t = Date.parse(measured)
   const measuredAt = Number.isFinite(t) && t <= Date.now() + 5 * 60_000 && t > Date.now() - 400 * 86_400_000 ? new Date(t).toISOString() : new Date().toISOString()
+  // Checked before the photo is kept, so a refused correction leaves nothing behind.
+  if (replacesId && !(await replacesOk({ replacesId, installationId, nodeId, output, at }).catch(() => false))) return json({ error: "replaces" }, 400)
   let photoId = ""
   if (!omitted) {
     if (!(photo instanceof File) || photo.size === 0) return json({ error: "photo" }, 400)
@@ -94,6 +96,7 @@ export async function POST(request: NextRequest) {
     })
     return json({ ok: true, reading, duplicate })
   } catch (e) {
+    if (e instanceof BadReading) return json({ error: e.message }, 400)
     return json({ error: "server", detail: e instanceof Error ? e.message.slice(0, 160) : "error" }, 500)
   }
 }

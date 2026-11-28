@@ -106,6 +106,7 @@ export function ReadingForm({ job, point, name, replaces, limits, onDone, onCanc
                 className="sr-only"
                 onChange={async (e) => {
                   const f = e.target.files?.[0]
+                  e.target.value = ""
                   if (!f) return
                   const b = await shrink(f)
                   setPhoto(b)

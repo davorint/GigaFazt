@@ -58,7 +58,12 @@ export function OpticalBlock({ t, s, up }: { t: T; s: Site; up: Up }) {
   const counts = useReadingCounts(s.id)
   const admin = useIsAdmin()
   const kinds = Object.fromEntries(NODE_KINDS.map((k) => [k, t(`red.kinds.${k}`)])) as Record<NodeKind, string>
-  const setNode = (n: OpticalNode) => up({ optical: s.optical.map((x) => (x.id === n.id ? n : x)) })
+  // An element with fewer outputs (kind or splitter changed) drops the apartments of the outputs it no longer has.
+  const setNode = (n: OpticalNode) => {
+    const outs = outputsOf(n)
+    const apartments = Object.fromEntries(Object.entries(n.apartments).filter(([o]) => Number(o) <= outs))
+    up({ optical: s.optical.map((x) => (x.id === n.id ? { ...n, apartments } : x)) })
+  }
   const add = (n: OpticalNode) => up({ optical: [...s.optical, n] })
   const places = [
     { value: "", label: t("red.noPlace") },

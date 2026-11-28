@@ -26,7 +26,9 @@ export function LimitsPanel() {
       .catch(() => undefined)
   }, [])
   const save = async () => {
-    const body = { min: Number(draft.min.replace("−", "-")), max: Number(draft.max.replace("−", "-")), tolerance: Number(draft.tolerance) }
+    const n = (v: string) => (v.trim() ? Number(v.trim().replace("−", "-").replace(",", ".")) : NaN)
+    const body = { min: n(draft.min), max: n(draft.max), tolerance: n(draft.tolerance) }
+    if (![body.min, body.max, body.tolerance].every(Number.isFinite) || body.min < -40 || body.max > 10 || body.min >= body.max || body.tolerance < 0 || body.tolerance > 10) return setMsg(t("bad"))
     const r = await fetch("/api/interno/instalaciones/lecturas", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null)
     const b = r?.ok ? ((await r.json()) as { limits: Limits }) : null
     if (b) {

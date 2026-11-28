@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { hasDatabase } from "@/lib/db/client"
 import { getLimits, listReadings, readingCounts, setLimits } from "@/lib/installs/server"
 import { decodeLimits } from "@/lib/installs/reading"
-import { canChangeRouters, editorOf, json, requireInterno } from "@/lib/internal-api"
+import { canChangeRouters, editorOf, json, requireArea, requireInterno } from "@/lib/internal-api"
 
 const ID = /^[\w-]{6,64}$/
 
@@ -12,7 +12,7 @@ const ID = /^[\w-]{6,64}$/
  * POST { min, max, tolerance }: the limits (admins, or the shared password while no account exists).
  */
 export async function GET(request: NextRequest) {
-  const denied = await requireInterno(request)
+  const denied = (await requireInterno(request)) ?? (await requireArea(request, "installs"))
   if (denied) return denied
   if (!hasDatabase()) return json({ error: "no-database" }, 503)
   const q = request.nextUrl.searchParams

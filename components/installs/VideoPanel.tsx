@@ -32,6 +32,8 @@ export function VideoPanel({ jobs }: { jobs: Installation[] }) {
   const [asking, setAsking] = useState("")
   const [watching, setWatching] = useState<{ id: string; url: string } | null>(null)
   const abort = useRef<AbortController | null>(null)
+  // "Cancelar" drops the upload; "Pausar" (or no signal) keeps it to go on later.
+  const cancelling = useRef(false)
 
   const load = useCallback(async () => {
     const r = await fetch(`${API}?dia=${day}`, { cache: "no-store" }).catch(() => null)
@@ -51,21 +53,25 @@ export function VideoPanel({ jobs }: { jobs: Installation[] }) {
 
   const run = async (u: PendingUpload) => {
     abort.current = new AbortController()
+    cancelling.current = false
+    let pct = 0
     try {
-      await runUpload(u, (sent) => setProgress({ name: u.name, pct: Math.floor((sent / u.size) * 100) }), abort.current.signal)
+      await runUpload(u, (sent) => setProgress({ name: u.name, pct: (pct = Math.floor((sent / u.size) * 100)) }), abort.current.signal)
       setMsg(t("done"))
     } catch {
-      setMsg(t("paused", { name: u.name, pct: progress?.pct ?? 0 }))
+      if (cancelling.current) {
+        await cancelUpload(u)
+        setMsg(t("cancelled", { name: u.name }))
+      } else setMsg(t("paused", { name: u.name, pct }))
     } finally {
       setProgress(null)
       setPaused(await waitingUploads())
       void load()
     }
   }
-  const pick = async (files: FileList | null) => {
-    if (!files) return
+  const pick = async (files: File[]) => {
     const today = jobs.filter((j) => j.date === day).map((j) => j.id)
-    for (const f of Array.from(files)) {
+    for (const f of files) {
       if (f.size > MAX) {
         setMsg(t("tooBig", { name: f.name }))
         continue
@@ -108,7 +114,19 @@ export function VideoPanel({ jobs }: { jobs: Installation[] }) {
           <div className="grid gap-1">
             <label className={`${BTN} cursor-pointer ${progress ? "pointer-events-none opacity-40" : ""}`}>
               {t("pick")}
-              <input type="file" accept="video/*" multiple disabled={!!progress || on === null} className="sr-only" onChange={(e) => void pick(e.target.files)} />
+              <input
+                type="file"
+                accept="video/*"
+                multiple
+                disabled={!!progress || on === null}
+                className="sr-only"
+                onChange={(e) => {
+                  const files = e.target.files ? Array.from(e.target.files) : []
+                  // Cleared so the same file can be picked again (after a cancel or a failure).
+                  e.target.value = ""
+                  void pick(files)
+                }}
+              />
             </label>
             <p className="text-xs text-zinc-400">{t("pickHint")}</p>
           </div>
@@ -116,9 +134,21 @@ export function VideoPanel({ jobs }: { jobs: Installation[] }) {
             <div role="status" className="grid gap-1">
               <p className="text-sm text-zinc-200">{t("uploading", { name: progress.name, pct: progress.pct })}</p>
               <progress max={100} value={progress.pct} className="h-2 w-full max-w-md accent-white" aria-label={progress.name} />
-              <button type="button" className={BTN} onClick={() => abort.current?.abort()}>
-                {t("cancel")}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={BTN} onClick={() => abort.current?.abort()}>
+                  {t("pause")}
+                </button>
+                <button
+                  type="button"
+                  className={BTN}
+                  onClick={() => {
+                    cancelling.current = true
+                    abort.current?.abort()
+                  }}
+                >
+                  {t("cancel")}
+                </button>
+              </div>
             </div>
           )}
           {!progress &&

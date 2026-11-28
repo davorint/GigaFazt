@@ -32,6 +32,16 @@ export async function expectedNow(siteId: string, nodeId: string, output: number
   return s ? expectedAt(s, nodeId, output, at) : null
 }
 
+/** A correction names a reading of the same job and point (or none). */
+export async function replacesOk(r: Pick<Reading, "replacesId" | "installationId" | "nodeId" | "output" | "at">): Promise<boolean> {
+  if (!r.replacesId) return true
+  const old = await readingById(r.replacesId)
+  return !!old && old.installationId === r.installationId && old.nodeId === r.nodeId && old.output === r.output && old.at === r.at
+}
+
+/** A reading the server won't keep (answered 400 with its code). */
+export class BadReading extends Error {}
+
 export type NewReading = Omit<Reading, "expected" | "status" | "receivedAt"> & { memberId: string }
 
 /** Keeps a reading once (the phone's id: a resend answers the stored one) with its verdict; never changes one. */
@@ -39,6 +49,7 @@ export async function addReading(r: NewReading): Promise<{ reading: Reading; dup
   const pool = getPool()
   const had = await readingById(r.id)
   if (had) return { reading: had, duplicate: true }
+  if (!(await replacesOk(r))) throw new BadReading("replaces")
   const expected = await expectedNow(r.siteId, r.nodeId, r.output, r.at)
   const status: ReadingStatus = readingStatus(r.dbm, expected, await getLimits())
   await pool.query(

@@ -55,5 +55,7 @@ export function siteFromSurvey(s: Survey, labels: FromSurveyLabels): Site {
     powerPayer: POWER[s.commercial.powerPaidBy],
     agreementNotes: s.commercial.notes,
     rooms: [room],
+    // The survey's power and losses, for the light expected in the Red óptica.
+    optics: s.optics,
   })
 }

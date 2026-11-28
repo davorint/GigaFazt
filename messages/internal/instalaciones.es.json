@@ -131,7 +131,8 @@
       "tolerance": "Tolerancia",
       "save": "Guardar límites",
       "saved": "Límites guardados.",
-      "admins": "Solo administradores cambian los límites."
+      "admins": "Solo administradores cambian los límites.",
+      "bad": "Revisa los números: el mínimo debe ser menor que el máximo (dBm) y la tolerancia entre 0 y 10 dB."
     },
     "kinds": { "plc": "Splitter PLC", "fbt": "Tap FBT", "caja": "Caja", "cierre": "Cierre de empalme", "panel": "Panel", "roseta": "Roseta" },
     "video": {
@@ -145,6 +146,8 @@
       "paused": "{name}: en pausa ({pct} %). Sigue al volver la señal.",
       "resume": "Continuar",
       "cancel": "Cancelar subida",
+      "pause": "Pausar",
+      "cancelled": "Subida de {name} cancelada.",
       "done": "Subido.",
       "failed": "No se pudo subir {name}.",
       "none": "Sin videos este día.",
