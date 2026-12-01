@@ -85,7 +85,7 @@ export function LiveBlock({ routerId, saver }: { routerId: string; saver: boolea
             ).map(([k, v]) => (
               <div key={k} className="rounded-xl border border-white/10 p-3">
                 <dt className="text-xs text-zinc-400">{k}</dt>
-                <dd className="mt-1 font-mono text-sm break-words text-foreground">{v}</dd>
+                <dd className="mt-1 font-mono text-sm wrap-anywhere text-foreground">{v}</dd>
               </div>
             ))}
           </dl>

@@ -21,7 +21,7 @@ type RouterRow = { id: string; name: string; siteId: string; pppoe: boolean }
 type Step = { key: string; state: "ok" | "skip" | "fail"; detail?: string }
 type Done = { steps: Step[]; clientId: string; olt: string; password: string; user: string; portal: string; welcome: string; phone: string }
 
-const INPUT = "h-10 w-full rounded-lg border border-white/10 bg-zinc-950 px-3 text-sm text-zinc-100"
+const INPUT = "h-10 w-full rounded-lg border border-white/10 bg-zinc-950 px-3 text-sm text-zinc-100 outline-none focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 [color-scheme:dark]"
 const headers = () => ({ "content-type": "application/json", "x-interno-nombre": encodeURIComponent(readState().name) })
 const dayLabel = (d: string, time: string) =>
   `${new Date(`${d}T12:00:00`).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}${time ? ` a las ${time}` : ""}`

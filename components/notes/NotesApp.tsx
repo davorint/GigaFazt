@@ -224,10 +224,10 @@ function NoteCard({ t, n }: { t: T; n: Note }) {
             {n.pinned && !done && (
               <span className="absolute -top-2 right-3 rounded-full bg-zinc-900 px-2 py-0.5 font-mono text-[11px] tracking-wide text-white uppercase">{t("pinned")}</span>
             )}
-            <h3 id={`${id}-t`} className={`text-base leading-snug font-semibold break-words ${done ? "line-through decoration-zinc-900/50" : ""} ${n.title ? "" : "sr-only"}`}>
+            <h3 id={`${id}-t`} className={`text-base leading-snug font-semibold wrap-anywhere ${done ? "line-through decoration-zinc-900/50" : ""} ${n.title ? "" : "sr-only"}`}>
               {n.title || t("untitled")}
             </h3>
-            {n.body && <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{n.body}</p>}
+            {n.body && <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">{n.body}</p>}
             {n.linkKind && (
               <a href={linkHref(n.linkKind, n.linkId)} className="w-fit rounded-full border border-zinc-900/25 px-2.5 py-1 text-xs font-medium text-zinc-900 hover:bg-black/10 focus-visible:ring-3 focus-visible:ring-zinc-900/60 focus-visible:outline-none">
                 {t(`link.kinds.${n.linkKind}`)}: {labelOf(n.linkKind, n.linkId) ?? t("link.gone")} →

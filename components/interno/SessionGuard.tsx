@@ -24,6 +24,7 @@ export function SessionGuard() {
   useEffect(() => {
     if (window.location.pathname.startsWith(LOGIN_PATH) || !navigator.onLine) return
     let alive = true
+    let observer: MutationObserver | null = null
     fetchMe()
       .then((r) => {
         if (!alive) return
@@ -35,17 +36,34 @@ export function SessionGuard() {
         const access = r.access
         if (!access || !alive) return
         setBlocked(!pageAllowed(access, window.location.pathname))
-        for (const a of document.querySelectorAll<HTMLAnchorElement>("a[data-nav]")) {
-          if (!pageAllowed(access, a.pathname)) (a.closest("li") ?? a).setAttribute("hidden", "")
+        const hide = () => {
+          for (const a of document.querySelectorAll<HTMLAnchorElement>("a[data-nav]")) {
+            if (!pageAllowed(access, a.pathname)) (a.closest("li") ?? a).setAttribute("hidden", "")
+          }
+          // Buttons for something the role can't do (the full backup, the files zip): hidden, not a refusal later.
+          for (const el of document.querySelectorAll<HTMLElement>("[data-area]")) {
+            if (!areaAllowed(access, el.dataset.area as Area)) el.setAttribute("hidden", "")
+          }
         }
-        // Buttons for something the role can't do (the full backup, the files zip): hidden, not a refusal later.
-        for (const el of document.querySelectorAll<HTMLElement>("[data-area]")) {
-          if (!areaAllowed(access, el.dataset.area as Area)) el.setAttribute("hidden", "")
+        hide()
+        // Links drawn later (a hub's cards appear once its data loads) are hidden too.
+        if (!access.admin) {
+          let queued = false
+          observer = new MutationObserver(() => {
+            if (queued) return
+            queued = true
+            requestAnimationFrame(() => {
+              queued = false
+              hide()
+            })
+          })
+          observer.observe(document.body, { childList: true, subtree: true })
         }
       })
       .catch(() => undefined)
     return () => {
       alive = false
+      observer?.disconnect()
     }
   }, [])
   if (!blocked) return null

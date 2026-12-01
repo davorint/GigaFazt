@@ -72,7 +72,7 @@ function Piece({ seg, label }: { seg: CliSegment; label: string }) {
           {cli && <Checkbox id={id} checked={done} onCheckedChange={(on) => cli.setDone(seg.id, on === true)} aria-label={t("doneLabel", { label: title })} />}
           <label htmlFor={id} className="min-w-0">
             <span className="font-mono text-xs text-zinc-400">{title}</span>
-            {seg.menus.length > 0 && <span className="ml-2 font-mono text-xs break-words text-zinc-200">{seg.menus.join(" · ")}</span>}
+            {seg.menus.length > 0 && <span className="ml-2 font-mono text-xs wrap-anywhere text-zinc-200">{seg.menus.join(" · ")}</span>}
           </label>
         </div>
         {seg.lines.length > 0 && <CopyButton text={text} label={tc("copy")} done={tc("copied")} />}

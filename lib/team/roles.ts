@@ -5,7 +5,8 @@
  *
  * - oficina: everything except managing accounts and the activity log (the default; what everyone had before).
  * - tecnico: field work: agenda, Técnico, clients, reports, deployments, stock, tools, telecom guides, network pages.
- *   Payments read only (balances in Clientes); no accounts payable/receivable, contracts or WhatsApp sending.
+ *   No payments at all (owner 2026-12-01: "his job is only to install"), no accounts payable/receivable, contracts or
+ *   WhatsApp sending.
  * - cobranza: collections: clients, payments, receivables, reports, agenda, Alta and WispDavor's money pages.
  *   No stock, tools, payables, contracts or network control.
  *
@@ -25,8 +26,8 @@ export type Access = { admin: boolean; role: Role }
 const TECH_KINDS: SyncKind[] = ["surveys", "materials", "providers", "clients", "sites", "tools", "stock", "units", "reports", "notes", "rolls", "toolbuys", "agenda", "proyectos", "instalaciones"]
 const COBRANZA_KINDS: SyncKind[] = ["clients", "sites", "reports", "payments", "notes", "agenda", "porcobrar"]
 
-/** Kinds a role reads but doesn't change (técnico: payments, so Clientes shows real balances, not everyone owing). */
-const READ_ONLY: Record<Exclude<Role, "oficina">, SyncKind[]> = { tecnico: ["payments"], cobranza: [] }
+/** Kinds a role reads but doesn't change (none now: técnico used to read payments; owner 2026-12-01: not at all). */
+const READ_ONLY: Record<Exclude<Role, "oficina">, SyncKind[]> = { tecnico: [], cobranza: [] }
 
 /** The kinds of records a session may sync (read; see kindWritable for changes). */
 export function kindAllowed(a: Access, kind: SyncKind): boolean {

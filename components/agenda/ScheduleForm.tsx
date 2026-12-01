@@ -11,7 +11,7 @@ import { readState } from "@/lib/sync/state"
 
 const PRIMARY = "h-10 w-fit rounded-full bg-white px-4 text-sm font-medium text-zinc-950 hover:bg-zinc-200 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 const SMALL = "inline-flex min-h-9 w-fit items-center rounded-full border border-white/15 px-3 text-xs text-zinc-100 hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-const INPUT = "h-10 rounded-md border border-input bg-white/[0.03] px-2.5 font-mono text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm [color-scheme:dark]"
+const INPUT = "h-10 rounded-md border border-input bg-white/[0.03] px-2.5 font-mono text-base text-foreground outline-none focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 md:text-sm [color-scheme:dark]"
 
 /** The technicians to suggest: everyone already in the agenda or assigned a report, and this phone's name. */
 export function useTechnicians(): string[] {

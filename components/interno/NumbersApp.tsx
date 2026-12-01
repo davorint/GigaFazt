@@ -177,7 +177,7 @@ export function NumbersApp() {
                 {bySite.map((s) => (
                   <tr key={s.id} className="border-b border-white/5 last:border-0">
                     <td className="px-3 py-2 text-zinc-100">
-                      <a href={`/interno/admin/despliegues?d=${s.id}`} className="underline decoration-white/30 underline-offset-4 hover:decoration-white">
+                      <a href={`/interno/admin/despliegues?d=${s.id}`} className="inline-flex min-h-9 items-center underline decoration-white/30 underline-offset-4 hover:decoration-white">
                         {s.name}
                       </a>
                       {s.unpricedLinks > 0 && <span className="ml-2 text-xs text-amber-200">{t("unpriced", { n: s.unpricedLinks })}</span>}

@@ -15,7 +15,8 @@ describe("Phase 14: roles", () => {
     expect(kindAllowed(admin, "payments")).toBe(true)
     expect(kindAllowed(oficina, "contratos")).toBe(true)
     expect(kindAllowed(tecnico, "stock")).toBe(true)
-    expect(kindAllowed(tecnico, "payments")).toBe(true)
+    // Owner 2026-12-01: a técnico sees no payments at all.
+    expect(kindAllowed(tecnico, "payments")).toBe(false)
     expect(kindWritable(tecnico, "payments")).toBe(false)
     expect(kindWritable(tecnico, "stock")).toBe(true)
     expect(kindAllowed(tecnico, "porpagar")).toBe(false)

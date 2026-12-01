@@ -36,6 +36,7 @@ export default async function EquiposTelecomPage({ params }: PageProps<"/[locale
             <li key={p}>
               <a
                 href={`/interno/equipos-telecom/${p}`}
+                data-nav
                 className="surface group grid h-full gap-2 rounded-2xl p-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-6"
               >
                 <span className="text-lg font-medium text-foreground">{t.pages[p].name}</span>

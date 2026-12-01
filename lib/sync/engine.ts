@@ -44,6 +44,8 @@ import { contractsStore } from "../contracts/store"
 import { applyRemoteSurveys, surveysSnapshot } from "../survey/store"
 import { MAX_CHANGES, REV_OVERLAP, SYNC_KINDS, kindsToSync, type Change, type SyncKind, type SyncResponse } from "./protocol"
 import { dirtyTotal, markChanged, onSyncChange, pendingCount, readState, updateState } from "./state"
+import { kindAllowed } from "../team/roles"
+import { rememberedAccess } from "../team/access-cache"
 
 type Adapter = {
   /** The local record to send, or undefined when it's gone. */
@@ -196,6 +198,18 @@ export const syncServerSnapshot = () => SERVER_STATUS
 /** A starter item nobody touched: the same fixed id and values in every browser, so there is nothing to upload. */
 const untouchedStarter = (it: Item) => it.id.startsWith("starter-") && !it.offers.length && it.minStock === null && !it.notes
 
+/** This phone's copy of a kind its role doesn't reach: removed (what the role may not see doesn't stay on the phone). */
+function dropKind(kind: SyncKind) {
+  const a = ADAPTERS[kind]
+  const ids = a.ids()
+  if (ids.length) a.apply([], ids)
+  if (!Object.keys(readState().meta[kind]).length && !readState().rev[kind]) return
+  updateState((st) => {
+    st.meta[kind] = {}
+    st.rev[kind] = 0
+  })
+}
+
 async function syncKind(kind: SyncKind, name: string): Promise<void> {
   const a = ADAPTERS[kind]
   for (let round = 0; round < 20; round++) {
@@ -215,8 +229,10 @@ async function syncKind(kind: SyncKind, name: string): Promise<void> {
     })
     if (res.status === 503) throw Object.assign(new Error("no-database"), { code: "no-database" })
     if (res.status === 401) throw Object.assign(new Error("unauthorized"), { code: "unauthorized" })
-    // Phase 14: this person's role doesn't reach this kind of record: nothing to sync, not an error.
-    if (res.status === 403) return
+    // Phase 14: this person's role doesn't reach this kind of record: nothing to sync, not an error. A copy this phone
+    // kept from before (another role, or one that used to reach it, like payments for técnicos until 2026-12-01) is
+    // removed from it: what the role may not see doesn't stay on the phone.
+    if (res.status === 403) return dropKind(kind)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const body = (await res.json()) as SyncResponse
 
@@ -362,7 +378,12 @@ export async function syncNow(mode: "full" | "check" = "full"): Promise<void> {
   running = true
   setStatus({ phase: "syncing", error: "", rejected: [] })
   const work = async () => {
-    const kinds = mode === "full" ? SYNC_KINDS : await changedKinds(readState())
+    // Kinds this role can't reach (lib/team/roles.ts, as this phone was last told): not asked for (each would be one
+    // refused request every full sync), and a copy kept from before is dropped here.
+    const access = rememberedAccess()
+    const reach = (k: SyncKind) => !access || kindAllowed(access, k)
+    for (const k of SYNC_KINDS.filter((x) => !reach(x))) dropKind(k)
+    const kinds = (mode === "full" ? SYNC_KINDS : await changedKinds(readState())).filter(reach)
     for (const k of kinds) await syncKind(k, s.name)
   }
   try {

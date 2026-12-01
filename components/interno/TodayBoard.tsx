@@ -7,7 +7,7 @@ import { localToday } from "@/lib/clients/from-lead"
 import { clientsServerSnapshot, clientsSnapshot, subscribeClients } from "@/lib/clients/store"
 import { searchAll, SEARCH_KINDS, type Hit } from "@/lib/interno/search"
 import { contractsStore } from "@/lib/contracts/store"
-import { SERIOUS, allClear, todaySummary } from "@/lib/interno/today"
+import { SERIOUS, todaySummary } from "@/lib/interno/today"
 import { mxn } from "@/lib/materials/catalog"
 import { catalogServerSnapshot, catalogSnapshot, subscribeCatalog } from "@/lib/materials/store"
 import { notesStore } from "@/lib/notes/store"
@@ -21,6 +21,9 @@ import { subscribeSurveys, surveysServerSnapshot, surveysSnapshot } from "@/lib/
 import { subscribeSync, syncServerSnapshot, syncSnapshot } from "@/lib/sync/engine"
 import { subscribeTools, toolsServerSnapshot, toolsSnapshot } from "@/lib/tools/store"
 import { DownloadFiles } from "./DownloadFiles"
+import { useAccess } from "@/lib/team/me-client"
+import { kindAllowed } from "@/lib/team/roles"
+import type { SyncKind } from "@/lib/sync/protocol"
 
 const A = "/interno/admin"
 const LINK = "text-sm text-zinc-100 underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none rounded"
@@ -96,6 +99,7 @@ export function TodayBoard() {
   const t = useTranslations("interno.today")
   const d = useData()
   const sync = useSyncExternalStore(subscribeSync, syncSnapshot, syncServerSnapshot)
+  const access = useAccess()
   const [q, setQ] = useState("")
   const searchId = useId()
   if (!d.loaded) return null
@@ -118,20 +122,25 @@ export function TodayBoard() {
       {more > 0 && <li className="text-xs text-zinc-400">{t("more", { n: more })}</li>}
     </ul>
   )
-  const quiet = [
-    [t("reports.title"), s.reports.open],
-    [t("payments.title"), s.payments.late.length],
-    [t("tools.title"), s.tools.length],
-    [t("stock.title"), s.lowStock.length],
-    [t("notes.title"), s.pinned.length],
-    [t("bills.title"), s.bills.length],
-    [t("charges.title"), s.charges.length],
-    [t("complements.title"), s.complements.length],
-    [t("agreements.title"), s.agreements.length],
-    [t("contracts.title"), s.contracts.length],
-  ]
-    .filter(([, n]) => !n)
-    .map(([label]) => String(label))
+  // What this role sees (técnico: no payments, owner 2026-12-01; no accounts or contracts either): the rest isn't shown,
+  // not even as "En orden".
+  const can = (k: SyncKind) => !!access && kindAllowed(access, k)
+  const shown = { reports: true, payments: can("payments"), tools: can("tools"), stock: can("stock"), notes: true, bills: can("porpagar"), charges: can("porcobrar"), complements: can("porcobrar") || can("porpagar"), agreements: can("contratos"), contracts: can("contratos") }
+  const cards = (
+    [
+      ["reports", t("reports.title"), s.reports.open],
+      ["payments", t("payments.title"), s.payments.late.length],
+      ["tools", t("tools.title"), s.tools.length],
+      ["stock", t("stock.title"), s.lowStock.length],
+      ["notes", t("notes.title"), s.pinned.length],
+      ["bills", t("bills.title"), s.bills.length],
+      ["charges", t("charges.title"), s.charges.length],
+      ["complements", t("complements.title"), s.complements.length],
+      ["agreements", t("agreements.title"), s.agreements.length],
+      ["contracts", t("contracts.title"), s.contracts.length],
+    ] as const
+  ).filter(([k]) => shown[k])
+  const quiet = cards.filter(([, , n]) => !n).map(([, label]) => label)
   const serious = s.tools.filter((x) => x.alerts.some((a) => SERIOUS.includes(a))).length
   return (
     <div className="mt-8 grid gap-8">
@@ -177,7 +186,7 @@ export function TodayBoard() {
         </h2>
         <SendDigest />
         <p className="text-xs text-zinc-400">{sync.lastOk ? t("asOf", { date: new Date(sync.lastOk).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) : t("notSynced")}</p>
-        {allClear(s) ? (
+        {quiet.length === cards.length ? (
           <p className="rounded-xl border border-emerald-400/30 p-4 text-sm text-emerald-200">{t("allClear")}</p>
         ) : (
           <>
@@ -189,50 +198,50 @@ export function TodayBoard() {
                 s.reports.fresh.length - 4
               )}
             </Card>
-            <Card title={t("payments.title")} href={`${A}/clientes?tab=payments`} open={t("open")} count={s.payments.late.length} tone={s.payments.late.length ? "amber" : "ok"}>
+            <Card title={t("payments.title")} href={`${A}/clientes?tab=payments`} open={t("open")} count={shown.payments ? s.payments.late.length : 0} tone={s.payments.late.length ? "amber" : "ok"}>
               {s.payments.late.length > 0 && <p className="text-xs text-zinc-300">{t("payments.line", { amount: mxn(s.payments.lateAmount) })}</p>}
               {list(
                 s.payments.late.slice(0, 4).map((c) => ({ key: c.id, text: `${c.label} · ${mxn(c.owed)}`, href: `${A}/clientes?c=${c.id}` })),
                 s.payments.late.length - 4
               )}
             </Card>
-            <Card title={t("tools.title")} href={`/interno/herramientas/en-existencia?show=atencion`} open={t("open")} count={s.tools.length} tone={serious ? "red" : s.tools.length ? "amber" : "ok"}>
+            <Card title={t("tools.title")} href={`/interno/herramientas/en-existencia?show=atencion`} open={t("open")} count={shown.tools ? s.tools.length : 0} tone={serious ? "red" : s.tools.length ? "amber" : "ok"}>
               {list(
                 s.tools.slice(0, 4).map((x) => ({ key: x.id, text: `${x.label} · ${x.alerts.map((a) => t(`tools.alerts.${a}`)).join(", ")}`, href: `/interno/herramientas/en-existencia?h=${x.id}` })),
                 s.tools.length - 4
               )}
             </Card>
-            <Card title={t("stock.title")} href={`/interno/materiales/en-existencia?t=existencias`} open={t("open")} count={s.lowStock.length} tone={s.lowStock.length ? "amber" : "ok"}>
+            <Card title={t("stock.title")} href={`/interno/materiales/en-existencia?t=existencias`} open={t("open")} count={shown.stock ? s.lowStock.length : 0} tone={s.lowStock.length ? "amber" : "ok"}>
               {list(
                 s.lowStock.slice(0, 4).map((x) => ({ key: x.id, text: t("stock.line", { name: x.name, has: x.has, min: x.min, unit: x.unit }) })),
                 s.lowStock.length - 4
               )}
             </Card>
-            <Card title={t("bills.title")} href={`${A}/cuentas-por-pagar`} open={t("open")} count={s.bills.length} tone={s.bills.some((b) => b.late) ? "red" : s.bills.length ? "amber" : "ok"}>
+            <Card title={t("bills.title")} href={`${A}/cuentas-por-pagar`} open={t("open")} count={shown.bills ? s.bills.length : 0} tone={s.bills.some((b) => b.late) ? "red" : s.bills.length ? "amber" : "ok"}>
               {list(
                 s.bills.slice(0, 4).map((b) => ({ key: b.id, text: t(b.late ? "bills.late" : "bills.soon", { label: b.label, amount: mxn(b.balance), date: b.due }), href: `${A}/cuentas-por-pagar?p=${b.id}` })),
                 s.bills.length - 4
               )}
             </Card>
-            <Card title={t("charges.title")} href={`${A}/cuentas-por-cobrar`} open={t("open")} count={s.charges.length} tone={s.charges.length ? "amber" : "ok"}>
+            <Card title={t("charges.title")} href={`${A}/cuentas-por-cobrar`} open={t("open")} count={shown.charges ? s.charges.length : 0} tone={s.charges.length ? "amber" : "ok"}>
               {list(
                 s.charges.slice(0, 4).map((c) => ({ key: c.id, text: t("charges.line", { label: c.label, amount: mxn(c.balance), date: c.due }), href: `${A}/cuentas-por-cobrar?c=${c.id}` })),
                 s.charges.length - 4
               )}
             </Card>
-            <Card title={t("complements.title")} href={`${A}/cuentas-por-cobrar`} open={t("open")} count={s.complements.length} tone={s.complements.some((c) => c.deadline < today) ? "red" : s.complements.length ? "amber" : "ok"}>
+            <Card title={t("complements.title")} href={`${A}/cuentas-por-cobrar`} open={t("open")} count={shown.complements ? s.complements.length : 0} tone={s.complements.some((c) => c.deadline < today) ? "red" : s.complements.length ? "amber" : "ok"}>
               {list(
                 s.complements.slice(0, 4).map((c) => ({ key: `${c.side}-${c.id}`, text: t(`complements.${c.side}`, { label: c.label, date: c.deadline }), href: `${A}/${c.side === "cobrar" ? "cuentas-por-cobrar?c=" : "cuentas-por-pagar?p="}${c.id}` })),
                 s.complements.length - 4
               )}
             </Card>
-            <Card title={t("agreements.title")} href={`${A}/legal/contratos?vista=edificios`} open={t("open")} count={s.agreements.length} tone={s.agreements.some((a) => a.ended) ? "red" : s.agreements.length ? "amber" : "ok"}>
+            <Card title={t("agreements.title")} href={`${A}/legal/contratos?vista=edificios`} open={t("open")} count={shown.agreements ? s.agreements.length : 0} tone={s.agreements.some((a) => a.ended) ? "red" : s.agreements.length ? "amber" : "ok"}>
               {list(
                 s.agreements.slice(0, 4).map((a) => ({ key: a.id, text: t(a.ended ? "agreements.ended" : "agreements.soon", { label: a.label, date: a.end }), href: `${A}/despliegues?d=${a.id}#acuerdo` })),
                 s.agreements.length - 4
               )}
             </Card>
-            <Card title={t("contracts.title")} href={`${A}/legal/contratos`} open={t("open")} count={s.contracts.length} tone={s.contracts.some((c) => c.ended) ? "red" : s.contracts.length ? "amber" : "ok"}>
+            <Card title={t("contracts.title")} href={`${A}/legal/contratos`} open={t("open")} count={shown.contracts ? s.contracts.length : 0} tone={s.contracts.some((c) => c.ended) ? "red" : s.contracts.length ? "amber" : "ok"}>
               {list(
                 s.contracts.slice(0, 4).map((c) => ({ key: c.id, text: t(c.ended ? "contracts.ended" : "contracts.soon", { label: c.label, date: c.end }), href: `${A}/legal/contratos?k=${c.id}` })),
                 s.contracts.length - 4

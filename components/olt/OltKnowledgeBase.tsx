@@ -424,7 +424,7 @@ export function OltKnowledgeBase() {
                 {t(`sources.kind.${s.kind}`)}
                 {s.date ? ` · ${s.date}` : ""}
               </span>
-              <a href={s.url} rel="noreferrer noopener" target="_blank" className="block py-1 text-sm break-words text-zinc-100 underline decoration-white/30 underline-offset-4 hover:decoration-white">
+              <a href={s.url} rel="noreferrer noopener" target="_blank" className="block py-1 text-sm wrap-anywhere text-zinc-100 underline decoration-white/30 underline-offset-4 hover:decoration-white">
                 {s.title}
               </a>
             </li>

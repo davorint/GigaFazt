@@ -11,7 +11,9 @@ export const metadata: Metadata = { manifest: "/manifest-interno.webmanifest" }
 export default function InternoLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      {children}
+      {/* A word longer than the line (an address, an email, a name typed without spaces) breaks instead of widening the
+          page past the phone's screen; only when it doesn't fit, and never in tables or code. `contents`: no box of its own. */}
+      <div className="contents [overflow-wrap:anywhere] [&_code]:[overflow-wrap:normal] [&_pre]:[overflow-wrap:normal] [&_table]:[overflow-wrap:normal]">{children}</div>
       <OfflineApp />
       <SessionGuard />
     </>

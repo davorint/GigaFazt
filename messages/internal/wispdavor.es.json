@@ -47,7 +47,7 @@
       },
       "mapa": {
         "name": "Mapa de clientes",
-        "desc": "Cada despliegue en el mapa con sus clientes: al corriente, atrasados y suspendidos."
+        "desc": "Cada despliegue en el mapa con sus clientes y cómo están."
       },
       "pagos": {
         "name": "Pagos en línea",
@@ -231,6 +231,7 @@
     },
     "mapa": {
       "lead": "Cada despliegue en el punto de su levantamiento, con sus clientes. Verde: todos al corriente; ámbar: con atrasados; rojo: con suspendidos.",
+      "leadNoPay": "Cada despliegue en el punto de su levantamiento, con sus clientes. Verde: en servicio; rojo: con suspendidos.",
       "noPoint": "Sin ubicación (falta en su levantamiento)",
       "clients": "{n, plural, one {# cliente} other {# clientes}}",
       "late": "{n, plural, one {# atrasado} other {# atrasados}}",

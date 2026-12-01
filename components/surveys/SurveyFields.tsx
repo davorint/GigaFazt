@@ -80,7 +80,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
       <label htmlFor={id} className="font-mono text-xs text-zinc-300">
         {label}
       </label>
-      <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className="h-10 rounded-md border border-input bg-white/[0.03] px-2.5 font-mono text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm [color-scheme:dark]" />
+      <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className="h-10 rounded-md border border-input bg-white/[0.03] px-2.5 font-mono text-base text-foreground outline-none focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 md:text-sm [color-scheme:dark]" />
     </div>
   )
 }

@@ -45,6 +45,7 @@ import { mxn } from "@/lib/materials/catalog"
 import { ImportPanel } from "./ImportPanel"
 import { LeadsPanel } from "./LeadsPanel"
 import { ClientBilling, PaymentsPanel } from "./PaymentsPanel"
+import { useSees } from "@/lib/team/me-client"
 import { ClientHistory } from "./ClientHistory"
 
 type T = ReturnType<typeof useTranslations>
@@ -87,7 +88,10 @@ export function ClientsApp() {
   // The tab is in the URL (?tab=payments, also the link from the "today" screen on /interno).
   const search = useSyncExternalStore(subscribeTabUrl, () => window.location.search, () => "")
   const raw = new URLSearchParams(search).get("tab") ?? ""
-  const tab: Tab = (TABS as readonly string[]).includes(raw) ? (raw as Tab) : "clients"
+  // A técnico sees no payments (owner 2026-12-01): no Cobranza tab, and its link opens the client list.
+  const pays = useSees("payments")
+  const tabs = TABS.filter((k) => k !== "payments" || pays)
+  const tab: Tab = (tabs as readonly string[]).includes(raw) ? (raw as Tab) : "clients"
   const setTab = (k: Tab) => {
     const p = new URLSearchParams(window.location.search)
     if (k === "clients") p.delete("tab")
@@ -105,7 +109,7 @@ export function ClientsApp() {
   return (
     <div className="mt-6 grid gap-5">
       <div role="tablist" aria-label={t("title")} className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/[0.02] p-1 sm:flex sm:w-fit">
-        {TABS.map((k) => (
+        {tabs.map((k) => (
           <button
             key={k}
             type="button"
@@ -121,7 +125,7 @@ export function ClientsApp() {
         ))}
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="min-w-0">
-        {tab === "clients" && <ClientList t={t} openId={openId} setOpenId={setOpenId} />}
+        {tab === "clients" && <ClientList t={t} openId={openId} setOpenId={setOpenId} pays={pays} />}
         {tab === "payments" && <PaymentsPanel onClient={show} />}
         {tab === "leads" && <LeadsPanel onClient={show} />}
         {tab === "import" && <ImportPanel />}
@@ -130,7 +134,7 @@ export function ClientsApp() {
   )
 }
 
-function ClientList({ t, openId, setOpenId }: { t: T; openId: string | null; setOpenId: (id: string | null) => void }) {
+function ClientList({ t, openId, setOpenId, pays }: { t: T; openId: string | null; setOpenId: (id: string | null) => void; pays: boolean }) {
   const store = useSyncExternalStore(subscribeClients, clientsSnapshot, clientsServerSnapshot)
   const [q, setQ] = useState("")
   const [kind, setKind] = useState<ClientKind | "">("")
@@ -217,7 +221,7 @@ function ClientList({ t, openId, setOpenId }: { t: T; openId: string | null; set
       <ul className="grid gap-2">
         {shown.map((c) => (
           <li key={c.id}>
-            <Row t={t} c={c} open={openId === c.id} onToggle={() => setOpenId(openId === c.id ? null : c.id)} />
+            <Row t={t} c={c} open={openId === c.id} onToggle={() => setOpenId(openId === c.id ? null : c.id)} pays={pays} />
           </li>
         ))}
       </ul>
@@ -239,7 +243,7 @@ function matchesLight(c: Client, f: "" | "mala" | "sin") {
   return c.services.some((s) => s.type === "internet" && s.status !== "cancelado" && s.rxDbm === null)
 }
 
-function Row({ t, c, open, onToggle }: { t: T; c: Client; open: boolean; onToggle: () => void }) {
+function Row({ t, c, open, onToggle, pays }: { t: T; c: Client; open: boolean; onToggle: () => void; pays: boolean }) {
   const where = clientPlace(c, useSyncExternalStore(subscribeSites, sitesSnapshot, sitesServerSnapshot).list)
   const status = clientStatus(c)
   const light = clientLight(c)
@@ -258,7 +262,7 @@ function Row({ t, c, open, onToggle }: { t: T; c: Client; open: boolean; onToggl
           <span className="text-xs text-zinc-400">{t(`kinds.${c.kind}`)}</span>
         </span>
       </button>
-      {open && <Editor t={t} c={c} />}
+      {open && <Editor t={t} c={c} pays={pays} />}
     </div>
   )
 }
@@ -319,7 +323,7 @@ function Duplicates({ t, c }: { t: T; c: Client }) {
   )
 }
 
-function Editor({ t, c }: { t: T; c: Client }) {
+function Editor({ t, c, pays }: { t: T; c: Client; pays: boolean }) {
   const up = (p: Partial<Client>) => saveClient({ ...c, ...p })
   const text = (f: "phone" | "whatsapp" | "email" | "tower" | "apartment") => (
     <TextField label={t(`fields.${f}`)} value={c[f]} onChange={(v) => up({ [f]: v })} type={f === "phone" || f === "whatsapp" ? "tel" : f === "email" ? "email" : "text"} />
@@ -394,11 +398,15 @@ function Editor({ t, c }: { t: T; c: Client }) {
       </fieldset>
 
       <fieldset className="grid gap-3">
-        <legend className="mb-1 text-sm font-medium text-foreground">{t("list.groups.billing")}</legend>
-        <div className={GRID}>
-          <PickField label={t("fields.payMethod")} value={c.payMethod} onChange={(payMethod) => up({ payMethod })} options={PAY_METHODS.map((m) => ({ value: m, label: t(`methods.${m || "none"}`) }))} />
-        </div>
-        <ClientBilling t={t} c={c} onChange={up} />
+        <legend className="mb-1 text-sm font-medium text-foreground">{pays ? t("list.groups.billing") : t("fields.notes")}</legend>
+        {pays && (
+          <>
+            <div className={GRID}>
+              <PickField label={t("fields.payMethod")} value={c.payMethod} onChange={(payMethod) => up({ payMethod })} options={PAY_METHODS.map((m) => ({ value: m, label: t(`methods.${m || "none"}`) }))} />
+            </div>
+            <ClientBilling t={t} c={c} onChange={up} />
+          </>
+        )}
         <AreaField label={t("fields.notes")} value={c.notes} onChange={(v) => up({ notes: v })} />
       </fieldset>
       <ClientHistory c={c} />

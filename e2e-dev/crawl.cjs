@@ -3,7 +3,8 @@
 // unnamed buttons/links/fields, duplicate ids, small tap targets on the phone, "Sin acceso" where an admin should get in.
 // Read-only: it only opens pages. Output: one line per page with what it found, then a summary; screenshots in SP/shots
 // (removed with SP when run.mjs ends: set KEEP_SHOTS to a folder to copy them there). Not in the default run (slow):
-// `ONLY=crawl.cjs npm run e2e:dev`; PAGES=/interno/a,/interno/b and WIDTHS=390 narrow it, ALLTOOLS=1 opens all 49 DavorOLT tools.
+// `ONLY=crawl.cjs npm run e2e:dev`; PAGES=/interno/a,/interno/b and WIDTHS=390 narrow it, ALLTOOLS=1 opens all 49 DavorOLT tools,
+// SHARD=k/n splits the pages, SEED=file.json fills this browser with records.
 const { createRequire } = require("node:module")
 const req = createRequire(require("node:path").join(__dirname, "..", "package.json"))
 const { chromium } = req("playwright")
@@ -30,7 +31,9 @@ const pages = () => {
 
 ;(async () => {
   for (let i = 0; i < 60; i++) { try { await fetch(BASE + "/es"); break } catch { await new Promise((r) => setTimeout(r, 1000)) } }
-  const list = process.env.PAGES ? process.env.PAGES.split(",") : pages()
+  // SHARD=k/n: every n-th page from the k-th (several copies in parallel).
+  const [k, n] = (process.env.SHARD || "0/1").split("/").map(Number)
+  const list = (process.env.PAGES ? process.env.PAGES.split(",") : pages()).filter((_, i) => i % n === k)
   const shots = path.join(SP, "shots")
   fs.mkdirSync(shots, { recursive: true })
   const browser = await chromium.launch()
@@ -38,7 +41,10 @@ const pages = () => {
   for (const width of (process.env.WIDTHS || "390,1440").split(",").map(Number)) {
     const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, deviceScaleFactor: 1 })
     await ctx.addCookies([{ name: "gf_interno", value: cookie, domain: "localhost", path: "/" }])
-    await ctx.addInitScript(() => { try { localStorage.setItem("gigafazt-sync", JSON.stringify({ name: "Prueba WD" })) } catch {} })
+    // SEED=<json of localStorage key → list>: records put in this browser only (sync writes are then blocked, so none reach the database).
+    const seed = process.env.SEED ? JSON.parse(fs.readFileSync(process.env.SEED, "utf8")) : null
+    await ctx.addInitScript((seed) => { try { localStorage.setItem("gigafazt-sync", JSON.stringify({ name: "Prueba WD" })); for (const [k, list] of Object.entries(seed ?? {})) localStorage.setItem(k, JSON.stringify({ v: 1, list })) } catch {} }, seed)
+    if (seed) await ctx.route("**/api/**", (route) => { const r = route.request(); if (r.method() === "GET") return route.continue(); if (r.url().endsWith("/api/interno/sync")) return route.continue({ postData: JSON.stringify({ ...JSON.parse(r.postData() || "{}"), changes: [] }) }); return route.abort() })
     for (const p of list) {
       const page = await ctx.newPage()
       const errs = [], bad = []
@@ -85,7 +91,7 @@ const pages = () => {
         const text = document.body.innerText
         return {
           overflow, wide: wide.slice(0, 6), unnamed: unnamed.slice(0, 6), fields: fields.slice(0, 6), dup: dup.slice(0, 6), small: small.slice(0, 8),
-          noAccess: /Sin acceso/.test(text), raw: (text.match(/\b[a-z]+(\.[a-zA-Z0-9]+){2,}\b/g) || []).filter((s) => !/\.(com|mx|net|org|io|app|dev|js|ts|tsx|json|pdf|rsc)\b/.test(s)).slice(0, 6),
+          noAccess: /Sin acceso/.test(text), raw: (text.match(/\b[a-z]+(\.[a-zA-Z0-9]+){2,}\b/g) || []).filter((s) => !/\.(com|mx|net|org|io|app|dev|js|ts|tsx|json|pdf|rsc)\b/.test(s) && !/\.\d+$/.test(s)).slice(0, 6),
           placeholders: (text.match(/(?<!\{)\{[a-zA-Z]+\}(?!\})|undefined|NaN|\[object Object\]|Invalid Date/g) || []).slice(0, 6), h1: document.querySelectorAll("h1").length, title: document.title,
         }
       }, width < 600).catch((e) => ({ evalError: e.message }))

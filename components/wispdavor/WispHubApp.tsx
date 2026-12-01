@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl"
 import { Tile } from "@/components/finance/FinParts"
 import { localToday } from "@/lib/clients/from-lead"
 import { ledger } from "@/lib/payments/model"
+import { useSees } from "@/lib/team/me-client"
 import { cutLists } from "@/lib/wispdavor/cortes"
 import { WISPDAVOR_PAGES } from "@/lib/wispdavor/pages"
 import { waNumber } from "@/lib/wispdavor/whatsapp"
@@ -25,6 +26,7 @@ const EXISTING: [string, string][] = [
 export function WispHubApp() {
   const t = useTranslations("wispdavor")
   const d = useWispData()
+  const pays = useSees("payments")
   if (!d.loaded) return null
   const today = localToday()
   const withService = d.clients.filter((c) => c.services.some((s) => s.status !== "cancelado"))
@@ -38,9 +40,14 @@ export function WispHubApp() {
       {!d.clients.length && <p className="text-sm text-amber-200">{t("noData")}</p>}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <Tile label={t("tiles.active")} value={n(withService.length)} />
-        <Tile label={t("tiles.late")} value={n(late.length)} tone={late.length ? "text-red-300" : ""} />
-        <Tile label={t("tiles.cut")} value={n(cuts.cut.length)} tone={cuts.cut.length ? "text-amber-200" : ""} />
-        <Tile label={t("tiles.restore")} value={n(cuts.restore.length)} tone={cuts.restore.length ? "text-emerald-300" : ""} />
+        {/* Payments' figures only for who sees payments (a técnico doesn't, owner 2026-12-01). */}
+        {pays && (
+          <>
+            <Tile label={t("tiles.late")} value={n(late.length)} tone={late.length ? "text-red-300" : ""} />
+            <Tile label={t("tiles.cut")} value={n(cuts.cut.length)} tone={cuts.cut.length ? "text-amber-200" : ""} />
+            <Tile label={t("tiles.restore")} value={n(cuts.restore.length)} tone={cuts.restore.length ? "text-emerald-300" : ""} />
+          </>
+        )}
         <Tile label={t("tiles.noPhone")} value={n(noPhone.length)} />
       </div>
       <section aria-labelledby="wd-modules" className="grid gap-3">
@@ -66,7 +73,7 @@ export function WispHubApp() {
         <ul className="flex flex-wrap gap-2">
           {EXISTING.map(([k, href]) => (
             <li key={k}>
-              <a href={href} className="inline-flex min-h-9 items-center rounded-full border border-white/15 px-3 text-sm text-zinc-200 hover:bg-white/5">
+              <a href={href} data-nav className="inline-flex min-h-9 items-center rounded-full border border-white/15 px-3 text-sm text-zinc-200 hover:bg-white/5">
                 {t(`existing.links.${k}`)}
               </a>
             </li>

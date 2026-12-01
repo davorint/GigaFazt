@@ -66,7 +66,7 @@ export function FunnelApp() {
                 .sort((a, b) => Number(a.outcome !== "debe") - Number(b.outcome !== "debe") || (a.days ?? 999) - (b.days ?? 999))
                 .map((r) => (
                   <li key={r.clientId} className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-white/10 p-3 text-sm">
-                    <a href={`/interno/admin/clientes?c=${r.clientId}`} className="text-zinc-100 underline decoration-white/20 underline-offset-4 hover:decoration-white">
+                    <a href={`/interno/admin/clientes?c=${r.clientId}`} className="inline-flex min-h-9 items-center text-zinc-100 underline decoration-white/20 underline-offset-4 hover:decoration-white">
                       {name(r.clientId)}
                     </a>
                     <span className={`font-mono text-xs ${r.outcome === "debe" ? "text-red-300" : r.outcome === "baja" ? "text-zinc-400" : "text-emerald-300"}`}>
