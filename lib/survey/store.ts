@@ -3,6 +3,7 @@
  * Postgres database exists. A small external store for useSyncExternalStore; other tabs follow through the storage
  * event. If the browser blocks storage, the page works for the visit and says so (`persisted: false`).
  */
+import { noteStorageFull } from "../sync/storage-full"
 import { decodeSurvey, mergeSurveys, type Survey } from "./model"
 import { markChanged } from "../sync/state"
 
@@ -30,6 +31,7 @@ function write(list: Survey[]) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify({ v: 1, list }))
   } catch {
+    noteStorageFull()
     persisted = false
   }
   current = { loaded: true, persisted, list }

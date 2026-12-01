@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState, useSyncExternalStore, type ReactNode } from "react"
+import { useDeferredValue, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { Input } from "@/components/ui/input"
 import { localToday } from "@/lib/clients/from-lead"
@@ -101,11 +101,20 @@ export function TodayBoard() {
   const sync = useSyncExternalStore(subscribeSync, syncSnapshot, syncServerSnapshot)
   const access = useAccess()
   const [q, setQ] = useState("")
+  // The search follows the typing a beat behind, and "Hoy" is worked out only when the records change: with a thousand
+  // clients each keystroke used to recompute every balance (review 2026-12-01).
+  const query = useDeferredValue(q)
   const searchId = useId()
-  if (!d.loaded) return null
-  const today = localToday()
-  const s = todaySummary(d, today)
-  const hits = searchAll(d, q)
+  const { loaded, clients, sites, tools, providers, items, surveys, reports, payments, moves, units, notes, payables, receivables, contracts } = d
+  // Read only in the browser (never while the page is prerendered: the date would be the build's).
+  const today = loaded ? localToday() : ""
+  const summary = useMemo(
+    () => !loaded ? null : todaySummary({ clients, sites, tools, providers, items, reports, payments, moves, units, notes, payables, receivables, contracts }, today),
+    [loaded, clients, sites, tools, providers, items, reports, payments, moves, units, notes, payables, receivables, contracts, today]
+  )
+  const hits = useMemo(() => searchAll({ clients, sites, tools, providers, items, surveys, reports, notes, units }, query), [clients, sites, tools, providers, items, surveys, reports, notes, units, query])
+  if (!loaded || !summary) return null
+  const s = summary
   const list = (xs: { key: string; text: string; href?: string }[], more: number) => (
     <ul className="grid gap-1">
       {xs.map((x) => (

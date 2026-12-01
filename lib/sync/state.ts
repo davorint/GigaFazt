@@ -7,6 +7,7 @@
  * Records this browser had before syncing existed have no entry here and aren't sent until "Subir lo de este
  * navegador" (`adoptLocal`), so a phone never pushes old data by surprise.
  */
+import { noteStorageFull } from "./storage-full"
 import type { SyncKind } from "./protocol"
 import { SYNC_KINDS } from "./protocol"
 
@@ -69,6 +70,7 @@ export function writeState(s: SyncState) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(s))
   } catch {
+    noteStorageFull()
     // Storage blocked: the stores already say so; sync just won't remember between visits.
   }
   emit()

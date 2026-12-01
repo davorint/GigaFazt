@@ -54,6 +54,7 @@
       "otro": "Otro"
     },
     "list": {
+      "showMore": "Mostrar {n} más ({left} sin mostrar)",
       "add": "Agregar cliente",
       "search": "Buscar",
       "searchHint": "Nombre, teléfono, edificio, departamento, contacto, plan, usuario PPPoE o serie del ONT.",

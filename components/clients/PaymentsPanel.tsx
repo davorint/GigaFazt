@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState, useSyncExternalStore } from "react"
+import { useDeferredValue, useId, useMemo, useState, useSyncExternalStore } from "react"
 import { useTranslations } from "next-intl"
 import { NumberField } from "@/components/mikrotik/NumberField"
 import { TextField } from "@/components/mikrotik/TextField"
@@ -26,6 +26,9 @@ const TONE: Record<PayStatus, string> = {
   "al-corriente": "border-emerald-400/30 text-emerald-200",
   "sin-cobro": "border-white/15 text-zinc-400",
 }
+/** Rows drawn at a time. */
+const PAGE = 100
+const BY_NAME = new Intl.Collator("es")
 const RANK: Record<PayStatus, number> = { atrasado: 0, "por-vencer": 1, "al-corriente": 2, "sin-cobro": 3 }
 const fold = (s: string) =>
   s
@@ -316,19 +319,77 @@ export function PaymentsPanel({ onClient }: { onClient: (id: string) => void }) 
   const [msg, setMsg] = useState("")
   const [copied, setCopied] = useState("")
   const [walk, setWalk] = useState<string[] | null>(null)
-  if (!clients.loaded) return null
-  const today = localToday()
+  // The list follows the search a beat behind the typing (the field never waits for a thousand rows).
+  const query = useDeferredValue(q)
+  const [page, setPage] = useState({ sig: "", n: PAGE })
   const list = clients.list
-  const st = collectionStats(list, payments, today)
-  const rows = list
-    .map((c) => ({ c, l: ledger(c, payments, today) }))
-    .filter(({ c, l }) => (filter === "" ? true : filter === "cobro" ? l.status !== "sin-cobro" : filter === "sinprecio" ? hasUnpriced(c) : l.status === filter) && (!site || c.siteId === site))
-    .filter(({ c }) => !q.trim() || fold([c.name, c.phone, c.whatsapp, c.building, c.tower, c.apartment, ...c.services.map((s) => s.pppoeUser)].join(" ")).includes(fold(q.trim())))
-    .sort((a, b) => RANK[a.l.status] - RANK[b.l.status] || b.l.owed - a.l.owed || clientLabel(a.c).localeCompare(clientLabel(b.c), "es"))
+  // Read only in the browser (the list renders after loading; never while prerendered).
+  const today = clients.loaded ? localToday() : ""
+  // Every client's standing, sorted once per change of the records or the day (not on each keystroke of the search):
+  // with a thousand clients this was most of a second per key on a phone (review 2026-12-01).
+  const standing = useMemo(() => {
+    if (!today) return { all: [], st: null, morosos: "" }
+    const all = list
+      .map((c) => ({ c, l: ledger(c, payments, today), text: fold([c.name, c.phone, c.whatsapp, c.building, c.tower, c.apartment, ...c.services.map((s) => s.pppoeUser)].join(" ")) }))
+      .sort((a, b) => RANK[a.l.status] - RANK[b.l.status] || b.l.owed - a.l.owed || BY_NAME.compare(clientLabel(a.c), clientLabel(b.c)))
+    return { all, st: collectionStats(list, payments, today), morosos: morososLines(list, payments, today) }
+  }, [list, payments, today])
+  const needle = fold(query.trim())
+  const rows = useMemo(() => standing.all.filter(({ c, l, text }) => (filter === "" ? true : filter === "cobro" ? l.status !== "sin-cobro" : filter === "sinprecio" ? hasUnpriced(c) : l.status === filter) && (!site || c.siteId === site) && (!needle || text.includes(needle))), [standing, filter, site, needle])
+  // A hundred at a time (a phone drew 300 rows on every keystroke).
+  const sig = [query, filter, site].join("|")
+  const limit = page.sig === sig ? page.n : PAGE
+  // The rows are drawn again only when they change, not on each keystroke while the list waits for the search.
+  const drawn = useMemo(
+    () =>
+      rows.slice(0, limit).map(({ c, l }) => {
+        const phone = c.whatsapp || c.phone
+        return (
+          <li key={c.id} className={`grid gap-2 rounded-xl border p-3 ${l.status === "atrasado" ? "border-red-400/30" : "border-white/10"}`}>
+            <span className="flex flex-wrap items-start justify-between gap-2">
+              <span className="text-sm text-zinc-100">{clientLabel(c)}</span>
+              <span className={`rounded-full border px-2 py-0.5 text-xs ${TONE[l.status]}`}>{t(`pay.statuses.${l.status}`)}</span>
+            </span>
+            <span className="text-xs text-zinc-300">{ledgerLine(t, l)}</span>
+            {l.owed > 0 && <FollowUp t={t} c={c} today={today} />}
+            {form === c.id ? (
+              <PaymentForm
+                t={t}
+                client={c}
+                l={l}
+                onDone={(m) => {
+                  setForm(null)
+                  setMsg(m)
+                }}
+              />
+            ) : (
+              <span className="flex flex-wrap gap-2">
+                {monthlyDue(c) > 0 && (
+                  <button type="button" onClick={() => (setMsg(""), setForm(c.id))} className={SMALL}>
+                    {t("pay.record")}
+                  </button>
+                )}
+                {phone && l.owed > 0 && (
+                  <a href={whatsappHref(waOf(c), t("pay.waText", { name: c.name.trim() || "", amount: mxn(l.owed) }))} onClick={() => markReminded(c)} target="_blank" rel="noopener noreferrer" className={SMALL}>
+                    {t("pay.remind")}
+                  </a>
+                )}
+                <button type="button" onClick={() => onClient(c.id)} className={SMALL}>
+                  {t("pay.open")}
+                </button>
+              </span>
+            )}
+          </li>
+        )
+      }),
+    [rows, limit, form, t, today, onClient]
+  )
+  if (!clients.loaded || !standing.st) return null
+  const st = standing.st
   const unpriced = list.filter(hasUnpriced).length
   // The reminders to send today: late clients with a phone, not reminded today and without a promise still ahead.
   const toRemind = rows.filter(({ c, l }) => l.status === "atrasado" && waOf(c) && c.remindedAt !== today && !promiseActive(c, today)).map(({ c }) => c.id)
-  const morosos = morososLines(list, payments, today)
+  const morosos = standing.morosos
   const copyMorosos = async () => {
     try {
       await navigator.clipboard.writeText(morosos)
@@ -389,50 +450,13 @@ export function PaymentsPanel({ onClient }: { onClient: (id: string) => void }) 
         {t("pay.count", { n: rows.length })}
       </p>
       <ul className="grid gap-2">
-        {rows.slice(0, 300).map(({ c, l }) => {
-          const phone = c.whatsapp || c.phone
-          return (
-            <li key={c.id} className={`grid gap-2 rounded-xl border p-3 ${l.status === "atrasado" ? "border-red-400/30" : "border-white/10"}`}>
-              <span className="flex flex-wrap items-start justify-between gap-2">
-                <span className="text-sm text-zinc-100">{clientLabel(c)}</span>
-                <span className={`rounded-full border px-2 py-0.5 text-xs ${TONE[l.status]}`}>{t(`pay.statuses.${l.status}`)}</span>
-              </span>
-              <span className="text-xs text-zinc-300">
-                {ledgerLine(t, l)}
-              </span>
-              {l.owed > 0 && <FollowUp t={t} c={c} today={today} />}
-              {form === c.id ? (
-                <PaymentForm
-                  t={t}
-                  client={c}
-                  l={l}
-                  onDone={(m) => {
-                    setForm(null)
-                    setMsg(m)
-                  }}
-                />
-              ) : (
-                <span className="flex flex-wrap gap-2">
-                  {monthlyDue(c) > 0 && (
-                    <button type="button" onClick={() => (setMsg(""), setForm(c.id))} className={SMALL}>
-                      {t("pay.record")}
-                    </button>
-                  )}
-                  {phone && l.owed > 0 && (
-                    <a href={whatsappHref(waOf(c), t("pay.waText", { name: c.name.trim() || "", amount: mxn(l.owed) }))} onClick={() => markReminded(c)} target="_blank" rel="noopener noreferrer" className={SMALL}>
-                      {t("pay.remind")}
-                    </a>
-                  )}
-                  <button type="button" onClick={() => onClient(c.id)} className={SMALL}>
-                    {t("pay.open")}
-                  </button>
-                </span>
-              )}
-            </li>
-          )
-        })}
+        {drawn}
       </ul>
-      {rows.length > 300 && <p className="text-xs text-zinc-400">{t("pay.more", { n: rows.length - 300 })}</p>}
+      {rows.length > limit && (
+        <button type="button" onClick={() => setPage({ sig, n: limit + PAGE })} className={SMALL}>
+          {t("list.showMore", { n: Math.min(PAGE, rows.length - limit), left: rows.length - limit })}
+        </button>
+      )}
 
       <section aria-labelledby="pay-morosos" className="grid gap-2 rounded-xl border border-white/10 p-4">
         <h3 id="pay-morosos" className="text-base font-medium text-foreground">

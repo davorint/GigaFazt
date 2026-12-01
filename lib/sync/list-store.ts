@@ -3,6 +3,7 @@
  * the clients or locations are, for the lists added later (stock movements, units, client reports). Other tabs follow
  * through the storage event; every local save or delete is marked for the sync engine.
  */
+import { noteStorageFull } from "./storage-full"
 import { markChanged } from "./state"
 import type { SyncKind } from "./protocol"
 
@@ -28,6 +29,7 @@ export function createListStore<T extends { id: string; updatedAt: string }>(key
     try {
       window.localStorage.setItem(key, JSON.stringify({ v: 1, list }))
     } catch {
+      noteStorageFull()
       persisted = false
     }
     current = { loaded: true, persisted, list }

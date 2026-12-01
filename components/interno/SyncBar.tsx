@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { discardLocal, localIds, setSaverMode, startSync, subscribeSync, syncNow, syncServerSnapshot, syncSnapshot } from "@/lib/sync/engine"
 import { adoptLocal, readState, setName } from "@/lib/sync/state"
 import { fetchMe } from "@/lib/team/me-client"
+import { storageFullServerSnapshot, storageFullSnapshot, subscribeStorageFull } from "@/lib/sync/storage-full"
 
 const TONE: Record<string, string> = {
   idle: "border-emerald-400/40 text-emerald-300",
@@ -24,6 +25,8 @@ const BTN = "min-h-9 rounded-full border border-white/15 px-3 text-xs text-zinc-
 export function SyncBar() {
   const t = useTranslations("sync")
   const s = useSyncExternalStore(subscribeSync, syncSnapshot, syncServerSnapshot)
+  // This phone couldn't keep a change (storage full or blocked): it lives only until the page closes, unless it syncs.
+  const full = useSyncExternalStore(subscribeStorageFull, storageFullSnapshot, storageFullServerSnapshot)
   const id = useId()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState("")
@@ -75,6 +78,11 @@ export function SyncBar() {
   }
   return (
     <section aria-label={t("label")} className="mt-4 grid gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+      {full && (
+        <p role="alert" className="rounded-lg border border-red-400/40 p-3 text-sm text-red-200">
+          {t("storageFull")}
+        </p>
+      )}
       {askName ? (
         <form
           className="grid gap-2"

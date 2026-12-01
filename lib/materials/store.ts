@@ -2,6 +2,7 @@
  * The master materials list in this browser (localStorage), like the surveys: the first time, the starting list is
  * saved so its ids stay put (surveys point to items by id). Other tabs follow through the storage event.
  */
+import { noteStorageFull } from "../sync/storage-full"
 import { typeOldStarter, decodeItem, mergeItems, starterCatalog, withEffective, type Item } from "./catalog"
 import { markChanged, readState } from "../sync/state"
 import { remapMaterialRefs } from "../survey/store"
@@ -45,6 +46,7 @@ function write(items: Item[]) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify({ v: 2, items }))
   } catch {
+    noteStorageFull()
     persisted = false
   }
   current = { loaded: true, persisted, items }

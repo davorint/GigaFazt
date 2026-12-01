@@ -1,7 +1,7 @@
 "use client"
 
 import { clientPlace } from "@/lib/clients/place"
-import { useMemo, useState, useSyncExternalStore } from "react"
+import { useDeferredValue, useMemo, useState, useSyncExternalStore } from "react"
 import { useTranslations } from "next-intl"
 import { NumberField } from "@/components/mikrotik/NumberField"
 import { TextField } from "@/components/mikrotik/TextField"
@@ -50,6 +50,8 @@ import { ClientHistory } from "./ClientHistory"
 
 type T = ReturnType<typeof useTranslations>
 const TABS = ["clients", "payments", "leads", "import"] as const
+/** Rows drawn at a time in the long lists. */
+const PAGE = 100
 type Tab = (typeof TABS)[number]
 const BTN = "h-11 rounded-full border border-white/15 px-5 text-sm text-zinc-100 hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 const SMALL = "inline-flex min-h-9 items-center rounded-full border border-white/15 px-3 text-xs text-zinc-100 hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -145,8 +147,11 @@ function ClientList({ t, openId, setOpenId, pays }: { t: T; openId: string | nul
   const sites = useSyncExternalStore(subscribeSites, sitesSnapshot, sitesServerSnapshot).list
   const list = store.list
   const buildings = useMemo(() => [...new Set(list.map((c) => c.building.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")), [list])
+  // The list follows the search a beat behind the typing.
+  const query = useDeferredValue(q)
+  const [page, setPage] = useState({ sig: "", n: PAGE })
   if (!store.loaded) return null
-  const needle = fold(q.trim())
+  const needle = fold(query.trim())
   const shown = list
     .filter((c) => (!kind || c.kind === kind) && (!status || clientStatus(c) === status) && matchesLight(c, light) && (!building || c.building.trim() === building) && (!site || (site === "-" ? !sites.some((x) => x.id === c.siteId) : c.siteId === site)))
     .filter(
@@ -166,6 +171,12 @@ function ClientList({ t, openId, setOpenId, pays }: { t: T; openId: string | nul
     setQ("")
     setStatus("")
   }
+  // A hundred at a time (a thousand rows made every keystroke slow on a phone); the open client is always there.
+  const sig = [query, kind, status, light, building, site].join("|")
+  const limit = page.sig === sig ? page.n : PAGE
+  const visible = shown.slice(0, limit)
+  const opened = openId && !visible.some((c) => c.id === openId) ? shown.find((c) => c.id === openId) : undefined
+  if (opened) visible.unshift(opened)
   const headers = Object.fromEntries(IMPORT_FIELDS.map((f) => [f, t(`fields.${f}`)])) as Record<ImportField, string>
   const labels = {
     kind: Object.fromEntries(CLIENT_KINDS.map((k) => [k, t(`kinds.${k}`)])) as Record<ClientKind, string>,
@@ -219,12 +230,17 @@ function ClientList({ t, openId, setOpenId, pays }: { t: T; openId: string | nul
       </div>
       {!shown.length && <p className="text-sm text-zinc-400">{t("list.empty")}</p>}
       <ul className="grid gap-2">
-        {shown.map((c) => (
+        {visible.map((c) => (
           <li key={c.id}>
             <Row t={t} c={c} open={openId === c.id} onToggle={() => setOpenId(openId === c.id ? null : c.id)} pays={pays} />
           </li>
         ))}
       </ul>
+      {shown.length > visible.length && (
+        <button type="button" onClick={() => setPage({ sig, n: limit + PAGE })} className={`${SMALL} w-fit`}>
+          {t("list.showMore", { n: Math.min(PAGE, shown.length - visible.length), left: shown.length - visible.length })}
+        </button>
+      )}
     </div>
   )
 }

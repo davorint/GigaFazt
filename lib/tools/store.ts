@@ -2,6 +2,7 @@
  * Tools saved in this browser (localStorage) and synced through the database (lib/sync), like the materials list: the
  * first time, the starter list is saved so its fixed ids stay put. Other tabs follow through the storage event.
  */
+import { noteStorageFull } from "../sync/storage-full"
 import { typeOldStarter, decodeTool, starterTools, type Tool } from "./model"
 import { markChanged, readState } from "../sync/state"
 
@@ -44,6 +45,7 @@ function write(list: Tool[]) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify({ v: 2, list }))
   } catch {
+    noteStorageFull()
     persisted = false
   }
   current = { loaded: true, persisted, list }

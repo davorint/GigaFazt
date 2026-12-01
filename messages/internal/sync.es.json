@@ -1,5 +1,6 @@
 {
   "sync": {
+    "storageFull": "Este teléfono ya no tiene espacio para guardar los datos de /interno: lo que cambies se pierde al cerrar la página si no se sincroniza antes. Mantén la señal y toca «Sincronizar ahora», y avisa al administrador.",
     "label": "Sincronización",
     "whoTitle": "¿Quién eres?",
     "whoHint": "Tu nombre va con cada cambio que guardes, para saber quién cambió qué. Se guarda en este teléfono.",

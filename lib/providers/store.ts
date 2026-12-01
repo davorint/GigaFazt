@@ -1,4 +1,5 @@
 /** Providers saved in this browser (localStorage), like the surveys and the materials list. */
+import { noteStorageFull } from "../sync/storage-full"
 import { decodeProvider, mergeProviders, type Provider } from "./model"
 import { markChanged } from "../sync/state"
 
@@ -26,6 +27,7 @@ function write(list: Provider[]) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify({ v: 1, list }))
   } catch {
+    noteStorageFull()
     persisted = false
   }
   current = { loaded: true, persisted, list }

@@ -1,4 +1,5 @@
 /** Deployment locations saved in this browser (localStorage) and synced through the database (lib/sync), like the surveys. */
+import { noteStorageFull } from "../sync/storage-full"
 import { decodeSite, type Site } from "./model"
 import { markChanged } from "../sync/state"
 
@@ -26,6 +27,7 @@ function write(list: Site[]) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify({ v: 1, list }))
   } catch {
+    noteStorageFull()
     persisted = false
   }
   current = { loaded: true, persisted, list }

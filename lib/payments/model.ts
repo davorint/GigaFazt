@@ -113,9 +113,30 @@ export function monthDue(c: Client, month: string): string {
   return installs.length && installs.length === charged.length ? installs.sort()[0] : dueDate(month)
 }
 
+/**
+ * The payments of each client, sorted by date, built once per list (the stores keep the same array until it changes):
+ * a ledger for every client used to scan every payment, so 1,000 clients × 8,000 payments froze Cobranza for seconds
+ * on each keystroke (review 2026-12-01).
+ */
+const grouped = new WeakMap<Payment[], Map<string, Payment[]>>()
+export function paymentsOf(all: Payment[], clientId: string): Payment[] {
+  let m = grouped.get(all)
+  if (!m) {
+    m = new Map()
+    for (const p of all) {
+      const l = m.get(p.clientId)
+      if (l) l.push(p)
+      else m.set(p.clientId, [p])
+    }
+    for (const l of m.values()) l.sort((a, b) => a.date.localeCompare(b.date))
+    grouped.set(all, m)
+  }
+  return m.get(clientId) ?? []
+}
+
 export function billingStart(c: Client, payments: Payment[], today: string): string {
   if (isMonth(c.billingFrom)) return c.billingFrom
-  const mine = payments.filter((p) => p.clientId === c.id && p.date).map((p) => monthOf(p.date))
+  const mine = paymentsOf(payments, c.id).filter((p) => p.date).map((p) => monthOf(p.date))
   let start = [monthOf(today), ...mine].sort()[0]
   const firstService = c.services.map((s) => s.start).filter(Boolean).sort()[0]
   if (firstService && monthOf(firstService) > start) start = monthOf(firstService)
@@ -152,8 +173,22 @@ export type Ledger = {
  * its status: late (a month past its payment day + grace is unpaid), coming due (this month unpaid, its payment day
  * within SOON_DAYS or within the grace), paid up, or nothing to charge (no priced service and nothing owed).
  */
+/**
+ * Each client's ledger, kept until the client, the payments list or the day changes (records are replaced, never
+ * changed in place, when edited): pages ask for every client's ledger several times per render (totals, list, the
+ * MikroTik list), which made Cobranza take most of a second per keystroke with 1,000 clients (review 2026-12-01).
+ */
+const ledgers = new WeakMap<Client, { all: Payment[]; today: string; l: Ledger }>()
 export function ledger(c: Client, all: Payment[], today: string): Ledger {
-  const payments = all.filter((p) => p.clientId === c.id).sort((a, b) => a.date.localeCompare(b.date))
+  const hit = ledgers.get(c)
+  if (hit && hit.all === all && hit.today === today) return hit.l
+  const l = computeLedger(c, all, today)
+  ledgers.set(c, { all, today, l })
+  return l
+}
+
+function computeLedger(c: Client, all: Payment[], today: string): Ledger {
+  const payments = paymentsOf(all, c.id)
   const monthly = monthlyDue(c)
   const start = billingStart(c, all, today)
   const current = monthOf(today)
