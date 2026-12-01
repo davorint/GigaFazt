@@ -25,7 +25,9 @@ export async function PUT(request: NextRequest) {
   const denied = await requireInterno(request)
   if (denied) return denied
   if (!hasDatabase()) return json({ error: "no-database" }, 503)
-  const b = (await request.json().catch(() => ({}))) as { plans?: unknown }
+  const b = (await request.json().catch(() => null)) as { plans?: unknown } | null
+  // Only a list of plans replaces the saved ones: a broken request must not wipe them (review 2026-12-01).
+  if (!b || typeof b !== "object" || !Array.isArray(b.plans)) return json({ error: "bad-request" }, 400)
   try {
     await savePlans(decodePlans(b.plans), await editorOf(request))
     return json({ ok: true, plans: await getPlans() })

@@ -28,13 +28,14 @@ export function LimitsPanel() {
   const save = async () => {
     const n = (v: string) => (v.trim() ? Number(v.trim().replace("−", "-").replace(",", ".")) : NaN)
     const body = { min: n(draft.min), max: n(draft.max), tolerance: n(draft.tolerance) }
-    if (![body.min, body.max, body.tolerance].every(Number.isFinite) || body.min < -40 || body.max > 10 || body.min >= body.max || body.tolerance < 0 || body.tolerance > 10) return setMsg(t("bad"))
+    // The same ranges as the server (lib/installs/reading.ts decodeLimits): minimum −40…0, maximum −30…+10 dBm.
+    if (![body.min, body.max, body.tolerance].every(Number.isFinite) || body.min < -40 || body.min > 0 || body.max < -30 || body.max > 10 || body.min >= body.max || body.tolerance < 0 || body.tolerance > 10) return setMsg(t("bad"))
     const r = await fetch("/api/interno/instalaciones/lecturas", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null)
     const b = r?.ok ? ((await r.json()) as { limits: Limits }) : null
     if (b) {
       show(b.limits)
       setMsg(t("saved"))
-    } else setMsg(t("admins"))
+    } else setMsg(t(r?.status === 403 ? "admins" : r?.status === 400 ? "bad" : "offline"))
   }
   return (
     <details className="rounded-xl border border-white/10 p-4">

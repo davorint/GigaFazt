@@ -40,8 +40,10 @@ export async function POST(request: NextRequest) {
   if (denied) return denied
   if (!(await canChangeRouters(request))) return json({ error: "admins" }, 403)
   if (!hasDatabase()) return json({ error: "no-database" }, 503)
-  const body = (await request.json().catch(() => null)) as unknown
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+  // All three numbers, in range, or nothing is saved: a broken request used to put the defaults back (review 2026-12-01).
   const l = decodeLimits(body)
+  if (!body || typeof body !== "object" || body.min !== l.min || body.max !== l.max || body.tolerance !== l.tolerance) return json({ error: "bad-limits" }, 400)
   try {
     return json({ limits: await setLimits(l, await editorOf(request)) })
   } catch (e) {

@@ -132,7 +132,8 @@
       "save": "Guardar límites",
       "saved": "Límites guardados.",
       "admins": "Solo administradores cambian los límites.",
-      "bad": "Revisa los números: el mínimo debe ser menor que el máximo (dBm) y la tolerancia entre 0 y 10 dB."
+      "bad": "Revisa los números: mínimo de −40 a 0 dBm, máximo de −30 a +10 dBm y mayor que el mínimo, tolerancia de 0 a 10 dB.",
+      "offline": "No se guardó (sin señal o el sitio no respondió). Intenta de nuevo."
     },
     "kinds": { "plc": "Splitter PLC", "fbt": "Tap FBT", "caja": "Caja", "cierre": "Cierre de empalme", "panel": "Panel", "roseta": "Roseta" },
     "video": {

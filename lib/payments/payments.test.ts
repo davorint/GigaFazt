@@ -127,3 +127,23 @@ describe("dated prices (owner, 2026-11-19)", () => {
     expect(c.services[0].priceHistory).toEqual([{ until: "2026-06", monthly: 396 }, { until: "2026-11", monthly: 496 }])
   })
 })
+
+describe("across the new year, and the ledger kept between renders (review 2026-12-01)", () => {
+  const c = newClient({ services: [newService("internet", { monthly: 396, pppoeUser: "u1", plan: "200M", start: "2026-11-01" })] })
+  const paid = [newPayment({ clientId: c.id, date: "2026-11-02", amount: 396 }), newPayment({ clientId: c.id, date: "2026-12-02", amount: 396 })]
+  it("December paid: on Dec 31 nothing is owed; January is due the 1st and late the 11th", () => {
+    expect(ledger(c, paid, "2026-12-31")).toMatchObject({ status: "al-corriente", owed: 0, coveredUntil: "2026-12", nextDue: "2027-01-01" })
+    expect(ledger(c, paid, "2027-01-01")).toMatchObject({ status: "por-vencer", owed: 396, lateMonths: [] })
+    expect(ledger(c, paid, "2027-01-10")).toMatchObject({ status: "por-vencer", owed: 396 })
+    expect(ledger(c, paid, "2027-01-11")).toMatchObject({ status: "atrasado", owed: 396, lateMonths: ["2027-01"] })
+  })
+  it("a kept ledger is never stale: another day, a new payment list or an edited client is worked out again", () => {
+    const first = ledger(c, paid, "2027-01-11")
+    expect(ledger(c, paid, "2027-01-11")).toBe(first)
+    expect(ledger(c, paid, "2027-01-12")).not.toBe(first)
+    const more = [...paid, newPayment({ clientId: c.id, date: "2027-01-12", amount: 396 })]
+    expect(ledger(c, more, "2027-01-12")).toMatchObject({ status: "al-corriente", owed: 0, coveredUntil: "2027-01" })
+    const edited = { ...c, services: c.services.map((s) => ({ ...s, monthly: 496 })) }
+    expect(ledger(edited, more, "2027-01-12").owed).toBeGreaterThan(0)
+  })
+})
