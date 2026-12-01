@@ -93,8 +93,10 @@ export function NoticesApp() {
     const due = l.nextDue && l.nextDue >= today ? l.nextDue : payBy(today)
     return [first, mxn(l.owed > 0 ? l.owed : l.monthly), dayLabel(due), link(c)]
   }
-  // A cut-off notice only to who owes something (never "you owe $0.00").
-  const targets = template === "corte" ? who.filter((c) => ledger(c, d.payments, today).owed > 0.005) : who
+  // A cut-off notice only to who owes something (never "you owe $0.00") and has no payment promise still standing (they
+  // aren't cut: Cortes and the automatic notice skip them too).
+  const targets = template === "corte" ? who.filter((c) => ledger(c, d.payments, today).owed > 0.005 && !(c.promiseDate && c.promiseDate >= today)) : who
+  const promisedOut = template === "corte" ? who.filter((c) => c.promiseDate && c.promiseDate >= today && ledger(c, d.payments, today).owed > 0.005).length : 0
   const rows = targets.map((c) => ({ c, phone: waNumber(c.whatsapp || c.phone), values: values(c) }))
   // Maintenance needs its place, date and detail before anything goes out.
   const incomplete = template === "mantenimiento" && (!place.trim() || !date || !detail.trim())
@@ -165,6 +167,7 @@ export function NoticesApp() {
       <div className="grid gap-2">
         <p className="text-sm text-zinc-200">{t("count", { n: ready.length })}</p>
         {missing > 0 && <p className="text-xs text-amber-200">{t("noPhone", { n: missing })}</p>}
+        {promisedOut > 0 && <p className="text-xs text-zinc-400">{t("promisedOut", { n: promisedOut })}</p>}
         {ready[0] && (
           <>
             <p className="text-xs text-zinc-400">{t("preview")}</p>

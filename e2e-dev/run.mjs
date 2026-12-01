@@ -44,7 +44,7 @@ const SCENARIOS = [
   ["wireguard.cjs", [/first: 200/, /first sighting counted: 0/, /second: 200/, /growth: \[\{"name":"ether1","rx":"300000000","tx":"30000000"\}\]/, /hw: \{"cpu":14,"uptime":"?788645"?,"temp":48,"volt":24\.1\}/, /api 24h: \{"router":true,"latest":14,"hw":true,"ifaces":\["ether1","wg-gigafazt"\],"tunnel":null\}/, /api 30d: \{"hw":true,"iface":true\}/, /bad range: 400 signed out: 401/, /390: charts \d+ table rows true overflow 0/, /1440: charts \d+ table rows true overflow 0/, /errors: \[\]/, /cleanup: 1/]],
   ["instalaciones.cjs", [/first: 200 bien -20\.3/, /resend: true -20\.1 rows: 1/, /no photo: photo/, /correction w\/o reason: reason/, /correction: revisar wdtest-inst-r1/, /wrong point: replaces photos: 0/, /omitted w\/o reason: reason/, /photo delete: 403/, /sql update: refused/, /counts: \{"wdtest-inst-n2":2\}/, /video list: 200 \{"on":false,"videos":\[\]\}/, /video: 503 r2-off/, /390 measured: points 2 finish enabled: true/, /390: points 2 video off 1 retire 2 overflow 0 0 0/, /1440: points 2 video off 1 retire 2 overflow 0 0 0/, /390 errors: \[\]/, /1440 errors: \[\]/, /job on server: terminada/, /cleanup: 3/]],
   // Every /interno page at 390 and 1440 (slow; only when named: ONLY=crawl.cjs).
-  ["crawl.cjs", [/pages with findings: \d+/]],
+  ["crawl.cjs", [/pages with findings: 0$/m]],
   ["outbox-portal.cjs", [/back online: stored files: 1 linked to the job: 1 banner gone: true/, /reports: \["Solicitud de cambio de plan/, /pdf: .* %PDF-1\.4 .* accents: true/, /errors: \[\]/]],
 ]
 

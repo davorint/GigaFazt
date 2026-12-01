@@ -230,11 +230,12 @@ export function collectionStats(clients: Client[], payments: Payment[], today: s
 
 /**
  * Lines for the MikroTik "Morosos" script (/interno/equipos-telecom/mikrotik/scripts → Scripts de experto): "usuario,plan" for each internet
- * service with a PPPoE user of the late clients (the plan lets the script put the account back when it's paid).
+ * service with a PPPoE user of the late clients (the plan lets the script put the account back when it's paid). A
+ * client with a payment promise still standing (its day is today or later) isn't cut, as in WispDavor → Cortes.
  */
 export function morososLines(clients: Client[], payments: Payment[], today: string): string {
   return clients
-    .filter((c) => ledger(c, payments, today).status === "atrasado")
+    .filter((c) => ledger(c, payments, today).status === "atrasado" && !(c.promiseDate && c.promiseDate >= today))
     .flatMap((c) => c.services.filter((s) => s.type === "internet" && s.status !== "cancelado" && s.pppoeUser).map((s) => (s.plan ? `${s.pppoeUser},${s.plan}` : s.pppoeUser)))
     .join("\n")
 }

@@ -12,6 +12,8 @@ const SP = process.env.SP, BASE = "http://localhost:3000"
 const root = path.join(__dirname, "..")
 const cookie = fs.readFileSync(path.join(SP, "cookie.txt"), "utf8")
 
+const SHOWN_BRACES = { "/interno/software/wispdavor/facturas": ["{plan}", "{mes}"] }
+
 const pages = () => {
   const dir = path.join(root, "app", "[locale]", "interno")
   const out = []
@@ -64,15 +66,18 @@ const pages = () => {
           }
         }
         const unnamed = [...document.querySelectorAll("button, a[href], [role=button]")].filter((el) => visible(el) && !name(el)).map(desc)
-        const fields = [...document.querySelectorAll("input:not([type=hidden]), select, textarea")].filter((el) => {
+        // aria-hidden inputs are a component's own mirror of a labeled control (Base UI switches), not a field.
+        const fields = [...document.querySelectorAll("input:not([type=hidden]):not([aria-hidden=true]), select, textarea")].filter((el) => {
           if (el.type === "file" || !visible(el) && el.type !== "checkbox" && el.type !== "radio") return false
           return !(el.labels?.length || el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.getAttribute("title"))
         }).map(desc)
         const ids = {}
         for (const el of document.querySelectorAll("[id]")) ids[el.id] = (ids[el.id] || 0) + 1
         const dup = Object.entries(ids).filter(([, n]) => n > 1).map(([k, n]) => `${k}×${n}`)
-        const small = phone ? [...document.querySelectorAll("button, a[href], select, input[type=checkbox], input[type=radio], summary")].filter((el) => {
+        const small = phone ? [...document.querySelectorAll("button, a[href], select, input[type=checkbox]:not([aria-hidden=true]), input[type=radio]:not([aria-hidden=true]), summary")].filter((el) => {
           if (!visible(el)) return false
+          // A bigger tap area drawn by a pseudo-element (after:-inset-…) counts.
+          if (/after:-inset/.test(String(el.className))) return false
           if (el.matches("input[type=checkbox],input[type=radio]") && el.closest("label")) return false
           if (el.tagName === "A" && getComputedStyle(el).display === "inline" && el.closest("p,li,span")) return false
           const b = el.getBoundingClientRect(); return b.height < 24 || b.width < 24
@@ -81,7 +86,7 @@ const pages = () => {
         return {
           overflow, wide: wide.slice(0, 6), unnamed: unnamed.slice(0, 6), fields: fields.slice(0, 6), dup: dup.slice(0, 6), small: small.slice(0, 8),
           noAccess: /Sin acceso/.test(text), raw: (text.match(/\b[a-z]+(\.[a-zA-Z0-9]+){2,}\b/g) || []).filter((s) => !/\.(com|mx|net|org|io|app|dev|js|ts|tsx|json|pdf|rsc)\b/.test(s)).slice(0, 6),
-          placeholders: (text.match(/\{[a-zA-Z]+\}|undefined|NaN|\[object Object\]|Invalid Date/g) || []).slice(0, 6), h1: document.querySelectorAll("h1").length, title: document.title,
+          placeholders: (text.match(/(?<!\{)\{[a-zA-Z]+\}(?!\})|undefined|NaN|\[object Object\]|Invalid Date/g) || []).slice(0, 6), h1: document.querySelectorAll("h1").length, title: document.title,
         }
       }, width < 600).catch((e) => ({ evalError: e.message }))
       const file = p.replace(/\//g, "_").replace(/^_/, "") + `-${width}.png`
@@ -92,10 +97,13 @@ const pages = () => {
       if (r.evalError) issues.push("eval " + r.evalError)
       else {
         if (r.overflow > 0) issues.push(`overflow ${r.overflow}`)
+        // Words in braces a page shows on purpose (the fields a template fills in).
+        r.placeholders = r.placeholders.filter((x) => !(SHOWN_BRACES[p] ?? []).includes(x))
         for (const k of ["wide", "unnamed", "fields", "dup", "small", "raw", "placeholders"]) if (r[k].length) issues.push(`${k} ${JSON.stringify(r[k])}`)
         if (r.noAccess) issues.push("Sin acceso shown")
         if (r.h1 !== 1) issues.push(`h1 count ${r.h1}`)
-        if (!/GigaFazt/.test(r.title)) issues.push(`title "${r.title}"`)
+        // The internal software keeps its own name in the tab (WispDavor, DavorOLT).
+        if (!/GigaFazt|· WispDavor$|· DavorOLT$/.test(r.title)) issues.push(`title "${r.title}"`)
       }
       console.log(`${issues.length ? "✗" : "✓"} ${width} ${p}${issues.length ? "\n    " + issues.join("\n    ") : ""}`)
       if (issues.length) summary.push(`${width} ${p}`)

@@ -208,8 +208,8 @@ function JobCard({
       { timeout: 8000, maximumAge: 60000 }
     )
   }
-  const addPhotos = async (files: FileList | null) => {
-    if (!files?.length) return
+  const addPhotos = async (files: File[]) => {
+    if (!files.length) return
     setBusy(true)
     setMsg("")
     let ok = 0
@@ -217,7 +217,10 @@ function JobCard({
     let bad = 0
     // No signal and this phone can't keep files (private browsing, no space): the photo is lost, not invalid.
     let lost = 0
-    for (const file of [...files].slice(0, MAX_FIELD_FILES - f.files.length - queued.length)) {
+    const room = Math.max(0, MAX_FIELD_FILES - f.files.length - queued.length)
+    // Past the job's limit: said in the result, not dropped silently.
+    const over = Math.max(0, files.length - room)
+    for (const file of [...files].slice(0, room)) {
       const blob = await shrink(file)
       const name = file.name.replace(/\.[^.]+$/, "") + ".jpg"
       const r = await upload(job.ref, "foto", blob, name)
@@ -233,7 +236,7 @@ function JobCard({
     }
     setBusy(false)
     if (waiting) onQueued()
-    setMsg(t("photosResult", { ok, waiting, bad, lost }))
+    setMsg(t("photosResult", { ok, waiting, bad, lost, over, max: MAX_FIELD_FILES }))
   }
   const sign = async () => {
     if (!signature || !signer.trim()) return
@@ -334,7 +337,20 @@ function JobCard({
                 </div>
                 <label className={`${BTN} cursor-pointer`}>
                   {busy ? t("uploading") : t("addPhotos")}
-                  <input type="file" accept="image/*" capture="environment" multiple disabled={busy || f.files.length >= MAX_FIELD_FILES} className="sr-only" onChange={(e) => void addPhotos(e.target.files)} />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    multiple
+                    disabled={busy || f.files.length >= MAX_FIELD_FILES}
+                    className="sr-only"
+                    onChange={(e) => {
+                      // Copied, then the field emptied: the same photo can be chosen again after a failure.
+                      const picked = e.target.files ? [...e.target.files] : []
+                      e.target.value = ""
+                      void addPhotos(picked)
+                    }}
+                  />
                 </label>
               </section>
               <section aria-label={t("materials")} className="grid gap-2">

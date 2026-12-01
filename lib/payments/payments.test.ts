@@ -32,6 +32,10 @@ describe("payments", () => {
     expect(ledger(c, [], "2026-11-11")).toMatchObject({ status: "atrasado", owed: 400, lateMonths: ["2026-11"] })
     expect(morososLines([c], [], "2026-11-10")).toBe("")
     expect(morososLines([c], [], "2026-11-11")).toBe("ana-1204,plan-500M")
+    // A promise still standing keeps the client off the list (as in Cortes); once its day has passed, it's back on.
+    expect(morososLines([{ ...c, promiseDate: "2026-11-15" }], [], "2026-11-11")).toBe("")
+    expect(morososLines([{ ...c, promiseDate: "2026-11-15" }], [], "2026-11-15")).toBe("")
+    expect(morososLines([{ ...c, promiseDate: "2026-11-15" }], [], "2026-11-16")).toBe("ana-1204,plan-500M")
     expect(ledger(c, [], "2026-11-20").coveredUntil).toBe("")
   })
   it("payments cover the oldest month first; partial, ahead, and suspended services still owe", () => {

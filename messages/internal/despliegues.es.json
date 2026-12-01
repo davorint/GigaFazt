@@ -82,7 +82,7 @@
       "room": "Cuarto que la atiende",
       "noRoom": "Sin definir",
       "notes": "Notas",
-      "clients": "{clients, plural, one {# cliente} other {# clientes}} · {active, plural, one {# activo} other {# activos}}{apartments, select, none {} other { · {pct}% de los departamentos}}",
+      "clients": "{clients, plural, one {# cliente} other {# clientes}} · {active, plural, one {# activo} other {# activos}}{apartments, select, none {} other { · {pct}% de los departamentos con servicio activo}}",
       "remove": "Quitar torre",
       "confirmRemove": "¿Quitar «{name}»? Sus clientes se quedan, sin torre.",
       "basements": "Sótanos"

@@ -207,6 +207,7 @@
       "detail": "Detalle (para mantenimiento)",
       "cutDate": "Fecha límite de pago",
       "count": "{n, plural, =0 {Nadie} one {# cliente} other {# clientes}}",
+      "promisedOut": "{n, plural, one {# cliente con promesa de pago vigente no recibe} other {# clientes con promesa de pago vigente no reciben}} el aviso de corte.",
       "noPhone": "{n, plural, one {# sin WhatsApp ni teléfono válido} other {# sin WhatsApp ni teléfono válido}} (no se les manda)",
       "preview": "Así sale el primero:",
       "sendAll": "Mandar a {n, plural, one {# cliente} other {# clientes}} por la API",
@@ -298,7 +299,7 @@
         "unitCode": "Clave de unidad (SAT)",
         "unit": "Unidad",
         "description": "Descripción",
-        "descriptionHint": "{plan} y {mes} se llenan solos.",
+        "descriptionHint": "'{plan}' y '{mes}' se llenan solos (el plan y el mes del pago).",
         "save": "Guardar",
         "saved": "Guardado.",
         "notReady": "Faltan datos: código postal (5 dígitos), serie y clave de producto (8 dígitos). Mientras falten, no se factura."

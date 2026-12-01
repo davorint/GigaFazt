@@ -35,7 +35,7 @@ export function TowersBlock({ t, s, up, stats }: { t: T; s: Site; up: Up; stats:
               )}
               <InlineField kind="area" label={t("towers.notes")} value={x.notes} onSave={(notes) => set({ ...x, notes })} className="col-span-full" />
             </div>
-            <p className={NOTE}>{t("towers.clients", { clients: b.clients, active: b.active, apartments: apartments ? "some" : "none", pct: apartments ? Math.round((b.clients / apartments) * 100) : 0 })}</p>
+            <p className={NOTE}>{t("towers.clients", { clients: b.clients, active: b.active, apartments: apartments ? "some" : "none", pct: apartments ? Math.round((b.active / apartments) * 100) : 0 })}</p>
             <details className="group px-2">
               <summary className="cursor-pointer py-1 text-xs text-zinc-300 hover:text-foreground">{t("sheet.floorsTitle", { n: x.perFloor.filter((v) => v !== null).length, of: x.perFloor.length })}</summary>
               {!x.floors ? (

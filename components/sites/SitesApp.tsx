@@ -189,7 +189,7 @@ function SiteList({ t, list, clients, surveys }: { t: T; list: Site[]; clients: 
           const missing = missingFields(s).length
           return (
             <li key={s.id}>
-              <NavLink href={`?d=${s.id}`} className="grid gap-1 rounded-xl border border-white/10 p-3 outline-none hover:bg-white/[0.03] focus-visible:ring-3 focus-visible:ring-ring/50">
+              <NavLink href={`?d=${s.id}`} className="grid grid-cols-1 gap-1 rounded-xl border border-white/10 p-3 outline-none hover:bg-white/[0.03] focus-visible:ring-3 focus-visible:ring-ring/50">
                 <span className="flex items-start justify-between gap-3">
                   <span className="text-sm text-zinc-100">{s.name || t("list.untitled")}</span>
                   {st.monthly > 0 && <span className="shrink-0 font-mono text-xs text-emerald-300">{mxn(st.monthly)}</span>}

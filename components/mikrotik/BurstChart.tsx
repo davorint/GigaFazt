@@ -307,7 +307,7 @@ export function BurstChart({ result, params, pattern, lineCapMbps, direction }: 
         })}
       </p>
 
-      <details className="group text-sm" onToggle={(e) => setTableOpen(e.currentTarget.open)}>
+      <details className="group min-w-0 text-sm" onToggle={(e) => setTableOpen(e.currentTarget.open)}>
         <summary className="cursor-pointer py-2 text-zinc-400 hover:text-foreground">{t("table")}</summary>
         {tableOpen && (
           <div className="mt-3 max-h-96 overflow-auto rounded-lg border border-white/10" tabIndex={0} role="region" aria-label={t("table")}>

@@ -3,6 +3,9 @@ import { towerLabel, type Site } from "@/lib/sites/model"
 import { SheetBlock } from "./SheetBlock"
 import { NOTE, type T } from "./sheet-ui"
 
+/** Towers with more clients than this show their list closed. */
+const OPEN_UP_TO = 12
+
 const TONE: Record<string, string> = { activo: "text-emerald-300", suspendido: "text-amber-200", cancelado: "text-zinc-500", "sin-servicio": "text-zinc-400" }
 
 /** The deployment's clients by tower (read only: they are edited in Clientes). */
@@ -15,10 +18,11 @@ export function SiteClientsBlock({ t, s, clients }: { t: T; s: Site; clients: Cl
     <SheetBlock id="clientes" title={t("nav.clientes")} aside={mine.length ? t("sheet.clientsAside", { n: mine.length }) : undefined}>
       {!mine.length && <p className={NOTE}>{t("clients.none")}</p>}
       {groups.map((g) => (
-        <section key={g.id || "none"} aria-label={g.label} className="grid gap-1">
-          <h3 className="px-2 text-xs font-medium text-zinc-300">
+        // A big tower's list starts closed: 150 rows would push the rest of the sheet thousands of pixels down.
+        <details key={g.id || "none"} open={g.list.length <= OPEN_UP_TO} className="group grid gap-1">
+          <summary className="cursor-pointer px-2 py-2 text-xs font-medium text-zinc-300">
             {g.label} · {g.list.length}
-          </h3>
+          </summary>
           <ul className="grid gap-1 sm:grid-cols-2">
             {g.list.map((c) => {
               const st = clientStatus(c)
@@ -35,7 +39,7 @@ export function SiteClientsBlock({ t, s, clients }: { t: T; s: Site; clients: Cl
               )
             })}
           </ul>
-        </section>
+        </details>
       ))}
     </SheetBlock>
   )

@@ -29,7 +29,7 @@ export function Panel({
 }) {
   const id = useId()
   return (
-    <section aria-labelledby={`${id}-t`} className={`grid content-start gap-2 rounded-2xl border border-white/10 bg-[#0e0e10] p-4 ${className}`}>
+    <section aria-labelledby={`${id}-t`} className={`grid min-w-0 grid-cols-1 content-start gap-2 rounded-2xl border border-white/10 bg-[#0e0e10] p-4 ${className}`}>
       <div className="flex items-start justify-between gap-2">
         <h3 id={`${id}-t`} className="text-sm font-medium text-zinc-100">
           {title}
@@ -39,7 +39,7 @@ export function Panel({
       {takeaway && <p className="text-xs text-zinc-400">{takeaway}</p>}
       {empty ? <p className="grid min-h-24 place-items-center rounded-xl border border-dashed border-white/10 px-3 text-center text-xs text-zinc-400">{empty}</p> : children}
       {table && !empty && table.rows.length > 0 && (
-        <details className="text-xs">
+        <details className="min-w-0 text-xs">
           <summary className="cursor-pointer py-2.5 text-zinc-400 hover:text-zinc-200">{tableLabel}</summary>
           <div tabIndex={0} role="region" aria-label={title} className="mt-2 max-h-64 overflow-auto rounded-lg border border-white/10">
             <table className="w-full text-left">

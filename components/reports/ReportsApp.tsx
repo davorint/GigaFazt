@@ -229,7 +229,7 @@ function ReportList({ t, list, clients, sites }: { t: T; list: Report[]; clients
           const s = sites.find((x) => x.id === r.siteId)
           return (
             <li key={r.id}>
-              <NavLink href={`?r=${r.id}`} className="grid gap-1 rounded-xl border border-white/10 p-3 outline-none hover:bg-white/[0.03] focus-visible:ring-3 focus-visible:ring-ring/50">
+              <NavLink href={`?r=${r.id}`} className="grid grid-cols-1 gap-1 rounded-xl border border-white/10 p-3 outline-none hover:bg-white/[0.03] focus-visible:ring-3 focus-visible:ring-ring/50">
                 <span className="flex items-start justify-between gap-3">
                   <span className="min-w-0 truncate text-sm text-zinc-100">{c ? clientLine(c) : r.name || t("noClient")}</span>
                   <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${STATUS_TONE[r.status]}`}>{t(`statuses.${r.status}`)}</span>
@@ -409,7 +409,7 @@ function ReportEditor({ t, r, all, clients, sites }: { t: T; r: Report; all: Rep
             {t("notify.button", { status: label(r.status) })}
           </a>
         )}
-        {r.resolvedAt && <p className="text-xs text-zinc-400">{t("attention.closedAt", { date: new Date(r.resolvedAt).toLocaleString("es-MX") })}</p>}
+        {r.resolvedAt && <p className="text-xs text-zinc-400">{t("attention.closedAt", { date: new Date(r.resolvedAt).toLocaleString("es-MX", { timeZone: "America/Mexico_City", dateStyle: "medium", timeStyle: "short" }) })}</p>}
       </Fieldset>
 
       <Fieldset title={t("notes.title")}>

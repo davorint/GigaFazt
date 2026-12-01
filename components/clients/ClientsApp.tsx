@@ -104,7 +104,7 @@ export function ClientsApp() {
   }
   return (
     <div className="mt-6 grid gap-5">
-      <div role="tablist" aria-label={t("title")} className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-white/[0.02] p-1 sm:w-fit">
+      <div role="tablist" aria-label={t("title")} className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/[0.02] p-1 sm:flex sm:w-fit">
         {TABS.map((k) => (
           <button
             key={k}
