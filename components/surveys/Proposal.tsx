@@ -21,6 +21,8 @@ function installed(s: Survey) {
   return { boxes, ports }
 }
 
+const SURVEYS = "/interno/levantamientos"
+
 /**
  * The proposal for a building's administrator (owner, 2026-11-19: the offer only, never our costs): the building as
  * surveyed, what we install at no cost to it, and the plans its residents can sign up for. A printable page (the
@@ -33,7 +35,16 @@ export function Proposal() {
   const store = useSyncExternalStore(subscribeSurveys, surveysSnapshot, surveysServerSnapshot)
   if (!store.loaded) return null
   const s = store.list.find((x) => x.id === id)
-  if (!s) return <p className="mt-10 text-sm text-zinc-300">{t("notFound")}</p>
+  if (!s)
+    return (
+      <div className="mt-10 grid gap-4">
+        <h1 className="text-xl font-medium text-foreground">{t("notFoundTitle")}</h1>
+        <p className="text-sm text-zinc-300">{t("notFound")}</p>
+        <a href={SURVEYS} className="inline-flex min-h-10 w-fit items-center rounded-full border border-white/15 px-4 text-sm text-zinc-100 hover:bg-white/5">
+          {t("toSurveys")}
+        </a>
+      </div>
+    )
   const apartments = s.towers.reduce((a, x) => a + towerUnits(x), 0) || s.commercial.units || 0
   const floors = Math.max(0, ...s.towers.map((x) => x.floorsAbove ?? 0))
   const { boxes, ports } = installed(s)

@@ -89,9 +89,15 @@ describe("WispDavor phase 2: Stripe flow (mocked)", () => {
 
   it("Checkout per method: card (saved for auto-pay), OXXO 5 days, SPEI as a Mexican bank transfer", async () => {
     const { startCheckout } = await import("./stripe-server")
-    await startCheckout(client(), "card", true, "https://www.gigafazt.com/mi-cuenta#tok")
-    await startCheckout(client(), "oxxo", false, "https://www.gigafazt.com/mi-cuenta#tok")
-    await startCheckout(client(), "spei", false, "https://www.gigafazt.com/mi-cuenta#tok")
+    // A fixed day in November: the amount owed depends on today (on December 1 a fourth month is due).
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T18:00:00Z") })
+    try {
+      await startCheckout(client(), "card", true, "https://www.gigafazt.com/mi-cuenta#tok")
+      await startCheckout(client(), "oxxo", false, "https://www.gigafazt.com/mi-cuenta#tok")
+      await startCheckout(client(), "spei", false, "https://www.gigafazt.com/mi-cuenta#tok")
+    } finally {
+      vi.useRealTimers()
+    }
     expect(created[0]).toMatchObject({ mode: "payment", allowed_payment_method_types: ["card"], payment_intent_data: { setup_future_usage: "off_session", metadata: { kind: "card", autopay: "1" } }, success_url: "https://www.gigafazt.com/mi-cuenta?pago=ok#tok" })
     expect(created[1]).toMatchObject({ allowed_payment_method_types: ["oxxo"], payment_method_options: { oxxo: { expires_after_days: 5 } } })
     expect(created[2]).toMatchObject({ allowed_payment_method_types: ["customer_balance"], payment_method_options: { customer_balance: { funding_type: "bank_transfer", bank_transfer: { type: "mx_bank_transfer" } } } })

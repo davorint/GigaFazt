@@ -163,7 +163,7 @@ function RouterCard({
       <RestPanel routerId={r.id} />
       <BackupsPanel routerId={r.id} pollMinutes={r.pollScript} />
       <details className="rounded-xl border border-white/10 p-3">
-        <summary className="cursor-pointer text-sm text-zinc-200">{t("edit")}</summary>
+        <summary className="cursor-pointer py-2.5 text-sm text-zinc-200">{t("edit")}</summary>
         <div className="mt-3 grid gap-3">
           <PickField
             label={t("site")}
@@ -298,7 +298,7 @@ function RouterCard({
         </section>
       )}
       <details className="rounded-xl border border-white/10 p-3">
-        <summary className="cursor-pointer text-sm text-zinc-200">{t("actions")}</summary>
+        <summary className="cursor-pointer py-2.5 text-sm text-zinc-200">{t("actions")}</summary>
         {!r.actions.length && <p className="mt-2 text-xs text-zinc-400">{t("noActions")}</p>}
         <ul className="mt-2 grid gap-1 font-mono text-xs text-zinc-300">
           {r.actions.map((a) => (

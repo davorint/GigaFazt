@@ -125,7 +125,11 @@ export const MAX_ITEMS = 50
 
 export { newId }
 
-const today = () => new Date().toISOString().slice(0, 10)
+// The phone's own date (UTC is already tomorrow after 6 p.m. in Mexico).
+const today = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}
 
 export function emptyTower(name: string): Tower {
   return { id: newId(), name, floorsAbove: null, floorsBelow: 0, floorHeightM: null, ductType: "", ductSpace: "", ductOthers: "", firestop: "", floors: [], notes: "", design: null }

@@ -55,7 +55,7 @@ export function BackupsPanel({ routerId, pollMinutes }: { routerId: string; poll
   }
   return (
     <details className="rounded-xl border border-white/10 p-3" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && list === null && void load()}>
-      <summary className="cursor-pointer text-sm text-zinc-200">{t("title")}</summary>
+      <summary className="cursor-pointer py-2.5 text-sm text-zinc-200">{t("title")}</summary>
       <div className="mt-3 grid gap-3">
         <p className="text-xs text-zinc-400">{t("lead")}</p>
         <div className="flex flex-wrap gap-2">

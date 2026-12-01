@@ -1,7 +1,7 @@
 {
   "herramientas": {
     "meta": {
-      "title": "Herramientas en existencia · Interno"
+      "title": "Herramientas en existencia · GigaFazt interno"
     },
     "kicker": "Administración",
     "title": "Herramientas en existencia",
@@ -122,7 +122,7 @@
       "date": "Fecha de compra",
       "warranty": "Garantía hasta",
       "invoice": "Factura o folio",
-      "value": "Valor de las {n} piezas: {value}",
+      "value": "{n, plural, one {Valor de la pieza} other {Valor de las # piezas}}: {value}",
       "warrantyUntil": "En garantía hasta el {date}.",
       "warrantyEnded": "La garantía ya terminó."
     },

@@ -39,7 +39,7 @@ export function VideoPanel({ jobs }: { jobs: Installation[] }) {
     const r = await fetch(`${API}?dia=${day}`, { cache: "no-store" }).catch(() => null)
     if (!r) return
     const b = (await r.json().catch(() => ({}))) as { on?: boolean; videos?: Video[]; error?: string }
-    setOn(b.error === "r2-off" ? false : r.ok)
+    setOn(b.on === false || b.error === "r2-off" ? false : r.ok)
     setVideos(b.videos ?? [])
   }, [day])
   useEffect(() => {

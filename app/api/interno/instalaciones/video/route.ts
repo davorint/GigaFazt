@@ -12,20 +12,22 @@ type Row = { id: string; member: string; day: string; installation_ids: string[]
 const shape = (r: Row) => ({ id: r.id, member: r.member, day: r.day, installationIds: r.installation_ids, name: r.name, mime: r.mime, size: Number(r.size), status: r.status, createdAt: r.created_at.toISOString(), deletedAt: r.deleted_at ? r.deleted_at.toISOString() : "", deletedBy: r.deleted_by })
 const byId = async (id: string) => (await getPool().query<Row>(`select id, member, to_char(day, 'YYYY-MM-DD') as day, installation_ids, r2_key, upload_id, name, mime, size, status, created_at, deleted_at, deleted_by from install_videos where id = $1`, [id])).rows[0]
 
-async function guard(request: NextRequest) {
+async function guard(request: NextRequest, listing = false) {
   const denied = (await requireInterno(request)) ?? (await requireArea(request, "installs"))
   if (denied) return denied
   if (!hasDatabase()) return json({ error: "no-database" }, 503)
-  if (!r2On()) return json({ error: "r2-off", on: false }, 503)
+  // The day's list is a normal answer while R2 isn't set up (the page shows why; no failed request in the console).
+  if (!r2On()) return listing ? json({ on: false, videos: [] }) : json({ error: "r2-off", on: false }, 503)
   return null
 }
 
 /**
  * GET /api/interno/instalaciones/video?dia=YYYY-MM-DD: that day's body-cam videos (deleted ones listed with who);
- * ?ver=<id>[&descargar=1]: a one-hour link to watch or save it. Answers { on: false } (503) while R2 isn't set up.
+ * ?ver=<id>[&descargar=1]: a one-hour link to watch or save it. While R2 isn't set up: the list answers { on: false,
+ * videos: [] }, a link 503 r2-off.
  */
 export async function GET(request: NextRequest) {
-  const denied = await guard(request)
+  const denied = await guard(request, !request.nextUrl.searchParams.get("ver"))
   if (denied) return denied
   const q = request.nextUrl.searchParams
   try {

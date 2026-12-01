@@ -12,7 +12,9 @@ const PRIMARY = "h-10 w-fit rounded-full bg-white px-4 text-sm font-medium text-
 const INPUT = "h-10 rounded-md border border-input bg-white/[0.03] px-2.5 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
 
 async function call(method: "GET" | "POST" | "PATCH", body?: unknown): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
-  const r = await fetch("/api/interno/equipo", { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined })
+  // No signal: an answer like any other refusal, so the form says so instead of failing silently.
+  const r = await fetch("/api/interno/equipo", { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined }).catch(() => null)
+  if (!r) return { ok: false, status: 0, data: { error: "offline" } }
   return { ok: r.ok, status: r.status, data: ((await r.json().catch(() => ({}))) as Record<string, unknown>) ?? {} }
 }
 
@@ -36,8 +38,8 @@ export function TeamApp() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const refresh = useCallback(async () => {
     if (!navigator.onLine) return setLoad("offline")
-    const r = await call("GET").catch(() => null)
-    if (!r) return setLoad("error")
+    const r = await call("GET")
+    if (r.status === 0) return setLoad("offline")
     if (r.status === 401) return setLoad("signin")
     if (!r.ok) return setLoad("error")
     setSt(r.data as unknown as State)

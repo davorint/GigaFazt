@@ -1,5 +1,6 @@
 "use client"
 
+import { localToday } from "@/lib/clients/from-lead"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 
@@ -50,7 +51,7 @@ export function DownloadFiles() {
       const url = URL.createObjectURL(new Blob([zip as Uint8Array<ArrayBuffer>], { type: "application/zip" }))
       const a = document.createElement("a")
       a.href = url
-      a.download = `archivos-gigafazt-${new Date().toISOString().slice(0, 10)}.zip`
+      a.download = `archivos-gigafazt-${localToday()}.zip`
       document.body.append(a)
       a.click()
       a.remove()

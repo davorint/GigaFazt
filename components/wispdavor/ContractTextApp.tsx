@@ -1,5 +1,6 @@
 "use client"
 
+import { localToday } from "@/lib/clients/from-lead"
 import { useEffect, useId, useState } from "react"
 import { useTranslations } from "next-intl"
 import { newClient, newService } from "@/lib/clients/model"
@@ -98,7 +99,7 @@ export function ContractTextApp() {
           </h2>
           <div className="max-h-96 overflow-y-auto rounded-xl border border-white/10 bg-black/30 p-4 text-sm leading-relaxed whitespace-pre-wrap text-zinc-200" tabIndex={0} role="region" aria-label={t("preview")}>
             <p className="mb-3 font-medium">{title}</p>
-            {fillTemplate(body, SAMPLE, new Date().toISOString().slice(0, 10))}
+            {fillTemplate(body, SAMPLE, localToday())}
           </div>
         </section>
       )}

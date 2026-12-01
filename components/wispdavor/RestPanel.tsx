@@ -82,7 +82,7 @@ export function RestPanel({ routerId, onSaved }: { routerId: string; onSaved?: (
   const setup = setupCommands({ restPort: Number(form.port) || 8443, apiPort: Number(form.apiPort) || 8729, dnsName: form.host })
   return (
     <details className="rounded-xl border border-white/10 p-3">
-      <summary className="cursor-pointer text-sm text-zinc-200">
+      <summary className="cursor-pointer py-2.5 text-sm text-zinc-200">
         {t("title")} <span className={`ml-2 font-mono text-xs ${readOnly ? "text-emerald-300" : "text-amber-200"}`}>{view?.host ? (readOnly ? t("badgeRead") : t("badgeWrite")) : t("badgeOff")}</span>
       </summary>
       <div className="mt-3 grid gap-3">
@@ -149,7 +149,7 @@ export function RestPanel({ routerId, onSaved }: { routerId: string; onSaved?: (
           </p>
         )}
         <details className="rounded-lg border border-white/10 p-3">
-          <summary className="cursor-pointer text-xs text-zinc-300">{t("setup")}</summary>
+          <summary className="cursor-pointer py-2.5 text-xs text-zinc-300">{t("setup")}</summary>
           <div className="mt-2 grid gap-2">
             <CopyButton text={setup} label={t("copy")} done={t("copied")} />
             <pre tabIndex={0} className="max-h-72 overflow-auto rounded-lg border border-white/10 bg-black/40 p-3 font-mono text-xs whitespace-pre text-zinc-100">

@@ -90,7 +90,7 @@ export function WireguardApp() {
       <div className="surface mt-8 grid gap-3 rounded-2xl p-5">
         <p className="text-sm text-zinc-300">{t("noRouters")}</p>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- another internal page: a full load (proxy.ts checks the session) */}
-        <a href="/interno/software/wispdavor/routers" className="text-sm text-foreground underline decoration-white/30 underline-offset-4">
+        <a href="/interno/software/wispdavor/routers" className="inline-flex min-h-10 w-fit items-center text-sm text-foreground underline decoration-white/30 underline-offset-4">
           {t("addRouter")}
         </a>
       </div>

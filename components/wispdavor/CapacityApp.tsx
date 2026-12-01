@@ -83,7 +83,7 @@ export function CapacityApp() {
               {s.speed.down === null && <p className="text-xs text-amber-200">{t("setSpeed")}</p>}
               {s.busy && (
                 <details>
-                  <summary className="cursor-pointer text-xs text-zinc-300">{t("profile")}</summary>
+                  <summary className="cursor-pointer py-2.5 text-xs text-zinc-300">{t("profile")}</summary>
                   <div className="mt-2">
                     <LineChart
                       times={HOURS}

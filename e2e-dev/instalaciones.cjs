@@ -58,7 +58,9 @@ const reading = (fields, photo = true) => {
     console.log("sql update:", sql)
     const counts = await j(await fetch(BASE + `/api/interno/instalaciones/lecturas?sitio=${SITE}&resumen=1`, { headers: H }))
     console.log("counts:", JSON.stringify(counts.counts))
-    const v = await fetch(BASE + `/api/interno/instalaciones/video?dia=${today}`, { headers: H })
+    const list = await fetch(BASE + `/api/interno/instalaciones/video?dia=${today}`, { headers: H })
+    const v = await fetch(BASE + "/api/interno/instalaciones/video", { method: "POST", headers: H, body: JSON.stringify({ accion: "crear", nombre: "x.mp4", tipo: "video/mp4", tamano: 1, dia: today, instalaciones: [] }) })
+    console.log("video list:", list.status, JSON.stringify(await j(list)))
     console.log("video:", v.status, (await j(v)).error ?? "on")
 
     const browser = await chromium.launch()

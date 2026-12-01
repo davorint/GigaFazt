@@ -1,7 +1,7 @@
 {
   "clientes": {
     "meta": {
-      "title": "Clientes · Interno"
+      "title": "Clientes · GigaFazt interno"
     },
     "kicker": "Administración",
     "title": "Clientes",
@@ -90,6 +90,7 @@
       "loading": "Cargando…",
       "offline": "Las solicitudes se leen de la base de datos: hace falta conexión.",
       "error": "No se pudieron cargar las solicitudes.",
+      "notSaved": "No se guardó el cambio (sin conexión o el sitio no respondió). Intenta de nuevo.",
       "reload": "Actualizar",
       "filter": "Estado",
       "all": "Todas",

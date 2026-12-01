@@ -56,7 +56,7 @@ function Card({ title, href, open, count, tone, children }: { title: string; hre
         <span className={`font-mono text-2xl ${tone === "red" ? "text-red-300" : tone === "amber" ? "text-amber-200" : "text-zinc-400"}`}>{count}</span>
       </h3>
       {children}
-      <a href={href} className="mt-1 font-mono text-xs text-zinc-400 hover:text-zinc-100">
+      <a href={href} className="inline-flex min-h-9 w-fit items-center font-mono text-xs text-zinc-400 hover:text-zinc-100">
         {open} →
       </a>
     </section>

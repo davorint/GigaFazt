@@ -135,7 +135,7 @@ export function NumbersApp() {
             <tbody>
               {[...rows].reverse().map((r) => (
                 <tr key={r.month} className="border-b border-white/5 last:border-0">
-                  <td className="px-3 py-2 font-mono text-zinc-300">{monthName(r.month)}</td>
+                  <td className="px-3 py-2 font-mono whitespace-nowrap text-zinc-300">{monthName(r.month)}</td>
                   <td className={TD}>{mxn(r.expected)}</td>
                   <td className={TD}>{mxn(r.collected)}</td>
                   <td className={TD}>{pct(r.rate)}</td>

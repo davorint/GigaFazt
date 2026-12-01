@@ -30,14 +30,14 @@ export function DavorOltTool({ id }: { id: string }) {
       <ToolForm t={t} tool={tool} s={s} />
       <nav aria-label={t("index.title")} className="flex flex-wrap justify-between gap-3 border-t border-white/10 pt-4 text-sm">
         {prev ? (
-          <a href={`/interno/software/davorolt/${prev.slug}`} className="text-zinc-300 hover:text-foreground">
+          <a href={`/interno/software/davorolt/${prev.slug}`} className="inline-flex min-h-10 items-center text-zinc-300 hover:text-foreground">
             ← {t(`tools.${prev.id}.name`)}
           </a>
         ) : (
           <span />
         )}
         {next && (
-          <a href={`/interno/software/davorolt/${next.slug}`} className="text-right text-zinc-300 hover:text-foreground">
+          <a href={`/interno/software/davorolt/${next.slug}`} className="inline-flex min-h-10 items-center justify-end text-right text-zinc-300 hover:text-foreground">
             {t(`tools.${next.id}.name`)} →
           </a>
         )}

@@ -9,6 +9,8 @@
     "print": "Imprimir o guardar como PDF",
     "printHint": "En el diálogo de impresión elige «Guardar como PDF» para mandarla por correo o WhatsApp. No incluye nuestros costos.",
     "back": "← Volver al levantamiento",
+    "notFoundTitle": "Propuesta no encontrada",
+    "toSurveys": "Ir a Levantamientos",
     "notFound": "No encontramos ese levantamiento en este teléfono. Ábrelo desde Levantamientos (sincroniza si lo hizo otra persona).",
     "buildingTitle": "El edificio",
     "towers": "{n, plural, one {# torre} other {# torres}}",

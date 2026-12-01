@@ -94,7 +94,7 @@ export function TrafficApp() {
           <TrafficChart points={shown} seconds={seconds} label={t("chart", { user: nameOf(user) })} downLabel={t("down")} upLabel={t("up")} unit={t("unit")} />
           <p className="text-sm text-zinc-200">{t("total", { down: gb(total.down), up: gb(total.up) })}</p>
           <details className="rounded-xl border border-white/10 p-3">
-            <summary className="cursor-pointer text-sm text-zinc-200">{t("table")}</summary>
+            <summary className="cursor-pointer py-2.5 text-sm text-zinc-200">{t("table")}</summary>
             <table className="mt-2 w-full text-left text-xs">
               <thead className="text-zinc-400">
                 <tr>

@@ -29,6 +29,8 @@ export function InstallJob({ job, site, fresh, onQueued }: { job: Installation; 
   const [saved, setSaved] = useState<Reading[]>([])
   const [limits, setLimits] = useState<Limits>(DEFAULT_LIMITS)
   const [loadError, setLoadError] = useState(false)
+  // Until the saved readings are in (or failed to come: no signal), a point can't tell "Medir" from "Corregir".
+  const [loaded, setLoaded] = useState(false)
   const [queued, setQueued] = useState<Set<string>>(new Set())
   const [measuring, setMeasuring] = useState<Point | null>(null)
   const [adding, setAdding] = useState(false)
@@ -49,6 +51,7 @@ export function InstallJob({ job, site, fresh, onQueued }: { job: Installation; 
         setSaved(b.readings)
         setLimits(b.limits)
         setLoadError(false)
+        setLoaded(true)
       })
       .catch(() => live && setLoadError(true))
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reads this phone's outbox once per job (external data, set when it arrives)
@@ -166,7 +169,7 @@ export function InstallJob({ job, site, fresh, onQueued }: { job: Installation; 
                 )}
                 {history.length > 0 && (
                   <details className="text-xs text-zinc-400">
-                    <summary className="cursor-pointer">{t("job.history", { n: history.length })}</summary>
+                    <summary className="cursor-pointer py-2">{t("job.history", { n: history.length })}</summary>
                     <ul className="mt-1 grid gap-1">
                       {history.map((h) => {
                         const by = all.find((x) => x.replacesId === h.id)
@@ -206,8 +209,8 @@ export function InstallJob({ job, site, fresh, onQueued }: { job: Installation; 
                   />
                 ) : (
                   !closed && (
-                    <button type="button" className={BTN} onClick={() => setMeasuring(p)}>
-                      {r ? t("job.correct") : t("job.measure")}
+                    <button type="button" className={BTN} disabled={!loaded && !loadError} onClick={() => setMeasuring(p)}>
+                      {!loaded && !loadError ? t("loading") : r ? t("job.correct") : t("job.measure")}
                     </button>
                   )
                 )}

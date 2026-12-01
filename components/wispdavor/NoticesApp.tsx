@@ -199,7 +199,7 @@ export function NoticesApp() {
         </ul>
       )}
       <details className="rounded-2xl border border-white/10 p-4">
-        <summary className="cursor-pointer text-sm font-medium text-foreground">{t("setup.title")}</summary>
+        <summary className="cursor-pointer py-2.5 text-sm font-medium text-foreground">{t("setup.title")}</summary>
         <div className="mt-3 grid gap-4">
           <ol className="grid list-decimal gap-1.5 pl-5 text-sm leading-relaxed text-zinc-300">
             {(t.raw("setup.steps") as string[]).map((s) => (

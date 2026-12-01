@@ -51,7 +51,8 @@
       "forbidden": "Solo quien administra puede hacer eso.",
       "no-database": "La base de datos no está disponible.",
       "signin": "Tu sesión ya no es válida: entra de nuevo.",
-      "server": "No se pudo guardar. Intenta de nuevo."
+      "server": "No se pudo guardar. Intenta de nuevo.",
+      "offline": "Sin conexión: no se guardó. Intenta de nuevo con señal."
     },
     "role": "Rol",
     "roleOf": "Rol de {name}",
@@ -67,7 +68,7 @@
     },
     "roleChanged": "{name} ahora es {role}.",
     "activity": {
-      "meta": "Actividad · Uso interno",
+      "meta": "Actividad · GigaFazt interno",
       "kicker": "Uso interno · Administración",
       "title": "Actividad",
       "lead": "Quién cambió qué y cuándo: cada alta, cambio y borrado de los registros que se sincronizan, las acciones en los routers y los mensajes de WhatsApp. Solo administradores.",
@@ -122,7 +123,7 @@
       },
       "whatMany": "{what} {n} {kind}",
       "labels": "{list}{more, plural, =0 {} one { y # más} other { y # más}}",
-      "showMore": "Mostrar más ({n} pendientes)",
+      "showMore": "Mostrar más ({n, plural, one {# pendiente} other {# pendientes}})",
       "plural": {
         "surveys": "levantamientos",
         "materials": "materiales",

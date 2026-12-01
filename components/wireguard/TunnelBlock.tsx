@@ -10,7 +10,7 @@ export function TunnelBlock({ tunnel }: { tunnel: WgView["tunnel"] }) {
   const t = useTranslations("wireguard.tunnel")
   const link = (
     // eslint-disable-next-line @next/next/no-html-link-for-pages -- another internal page: a full load (proxy.ts checks the session)
-    <a href="/interno/software/wispdavor/tunel" className="text-sm text-foreground underline decoration-white/30 underline-offset-4">
+    <a href="/interno/software/wispdavor/tunel" className="inline-flex min-h-10 w-fit items-center text-sm text-foreground underline decoration-white/30 underline-offset-4">
       {t("open")}
     </a>
   )

@@ -131,7 +131,7 @@ export function MonitorApp() {
                       </div>
                     )}
                     <details className="rounded-xl border border-white/10 p-3">
-                      <summary className="cursor-pointer text-sm text-zinc-200">{t("table")}</summary>
+                      <summary className="cursor-pointer py-2.5 text-sm text-zinc-200">{t("table")}</summary>
                       <div className="mt-2 overflow-x-auto">
                         <table className="w-full text-left font-mono text-xs text-zinc-300">
                           <thead>

@@ -37,7 +37,7 @@ export function RecordHistory({ kind, id }: { kind: SyncKind; id: string }) {
   const [done, setDone] = useState("")
   return (
     <details className="rounded-xl border border-white/10 p-3" onToggle={(e) => (e.currentTarget.open && h.phase === "idle" ? void h.load() : undefined)}>
-      <summary className="cursor-pointer text-sm text-zinc-200">{t("title")}</summary>
+      <summary className="cursor-pointer py-2.5 text-sm text-zinc-200">{t("title")}</summary>
       <div className="mt-3 grid gap-2">
         <p className="text-xs text-zinc-400">{t("lead")}</p>
         {h.phase === "loading" && <p className="text-sm text-zinc-400">{t("loading")}</p>}
@@ -87,7 +87,7 @@ export function DeletedList({ kind, named }: { kind: SyncKind; named?: boolean }
   const [back, setBack] = useState<string[]>([])
   return (
     <details className="rounded-xl border border-white/10 p-3" onToggle={(e) => (e.currentTarget.open && h.phase === "idle" ? void h.load() : undefined)}>
-      <summary className="cursor-pointer text-sm text-zinc-200">
+      <summary className="cursor-pointer py-2.5 text-sm text-zinc-200">
         {t("deletedTitle")}
         {named ? ` · ${t(`kinds.${kind}`)}` : ""}
       </summary>

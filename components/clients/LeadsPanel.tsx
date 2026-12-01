@@ -33,6 +33,7 @@ export function LeadsPanel({ onClient }: { onClient: (clientId: string) => void 
   const [leads, setLeads] = useState<Lead[] | null>(null)
   const [state, setState] = useState<"loading" | "ok" | "offline" | "error">("loading")
   const [filter, setFilter] = useState<Status | "">("")
+  const [notSaved, setNotSaved] = useState(false)
   const load = useCallback(async () => {
     if (!navigator.onLine) return setState("offline")
     setState("loading")
@@ -49,9 +50,11 @@ export function LeadsPanel({ onClient }: { onClient: (clientId: string) => void 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- the request's result is external data, set when it arrives
   useEffect(() => void load(), [load])
   const patch = async (id: string, body: { status?: Status; notes?: string }) => {
-    const r = await fetch("/api/interno/leads", { method: "PATCH", headers: headers(), body: JSON.stringify({ id, ...body }) })
-    if (!r.ok) return false
-    const { lead } = (await r.json()) as { lead: Lead }
+    // No signal answers like a refusal (false): the caller shows it wasn't saved.
+    const r = await fetch("/api/interno/leads", { method: "PATCH", headers: headers(), body: JSON.stringify({ id, ...body }) }).catch(() => null)
+    const lead = r?.ok ? ((await r.json().catch(() => ({}))) as { lead?: Lead }).lead : undefined
+    setNotSaved(!lead)
+    if (!lead) return false
     setLeads((ls) => (ls ?? []).map((x) => (x.id === id ? lead : x)))
     return true
   }
@@ -82,6 +85,7 @@ export function LeadsPanel({ onClient }: { onClient: (clientId: string) => void 
         {state === "loading" && <p className="text-sm text-zinc-400">{t("loading")}</p>}
         {state === "offline" && <p className="text-sm text-amber-200">{t("offline")}</p>}
         {state === "error" && <p className="text-sm text-red-300">{t("error")}</p>}
+        {notSaved && <p className="text-sm text-red-300">{t("notSaved")}</p>}
         {state === "ok" && <p className="font-mono text-xs text-zinc-400">{t("count", { n: leads?.length ?? 0, fresh: (leads ?? []).filter((l) => l.status === "nuevo").length })}</p>}
         {/* The server sends the newest LEADS_LIMIT (lib/leads/server.ts listLeads). */}
         {state === "ok" && (leads?.length ?? 0) >= LEADS_LIMIT && <p className="text-xs text-amber-200">{t("capped", { n: LEADS_LIMIT })}</p>}

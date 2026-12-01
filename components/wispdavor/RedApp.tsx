@@ -110,7 +110,7 @@ export function RedApp() {
         {!ports.length && <p className="text-sm text-zinc-400">{t("noPorts")}</p>}
         {ports.map((p) => (
           <details key={p.port} className="rounded-xl border border-white/10 p-3">
-            <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
+            <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
               <span className="font-mono text-sm text-zinc-100">{t("port", { port: p.port })}</span>
               <span className="font-mono text-xs text-zinc-400">{t("portLine", { used: p.used, free: p.free, next: p.nextFree ?? "—" })}</span>
             </summary>

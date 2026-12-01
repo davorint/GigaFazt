@@ -2,7 +2,7 @@
   "interno": {
     "meta": {
       "title": "Interno · GigaFazt",
-      "titleLogin": "Entrar · Interno"
+      "titleLogin": "Entrar · GigaFazt interno"
     },
     "kicker": "Uso interno",
     "title": "Herramientas internas",
@@ -177,7 +177,7 @@
     },
     "admin": {
       "meta": {
-        "title": "Administración · Interno"
+        "title": "Administración · GigaFazt interno"
       },
       "title": "Administración",
       "lead": "Lo que usan las demás secciones: despliegues, clientes y sus reportes, herramientas, proveedores y materiales.",
@@ -275,7 +275,7 @@
       },
       "reports": {
         "title": "Reportes abiertos",
-        "line": "{fresh, plural, =0 {Ninguno nuevo} one {# nuevo sin atender} other {# nuevos sin atender}} · {urgent} urgentes o de prioridad alta · {stale} con más de 2 días"
+        "line": "{fresh, plural, =0 {Ninguno nuevo} one {# nuevo sin atender} other {# nuevos sin atender}} · {urgent, plural, one {# urgente o de prioridad alta} other {# urgentes o de prioridad alta}} · {stale, plural, one {# con más de 2 días} other {# con más de 2 días}}"
       },
       "payments": {
         "title": "Clientes atrasados",

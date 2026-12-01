@@ -1,7 +1,7 @@
 {
   "comprasMateriales": {
     "meta": {
-      "title": "Compras de materiales · Interno"
+      "title": "Compras de materiales · GigaFazt interno"
     },
     "kicker": "Administración",
     "title": "Compras de materiales",
@@ -11,7 +11,7 @@
   },
   "comprasHerramientas": {
     "meta": {
-      "title": "Compras de herramientas · Interno"
+      "title": "Compras de herramientas · GigaFazt interno"
     },
     "kicker": "Administración",
     "title": "Compras de herramientas",
@@ -53,10 +53,10 @@
       "compradas": "Compradas",
       "descartadas": "Descartadas"
     },
-    "count": "{open} pendientes · {n} en total",
+    "count": "{open, plural, one {# pendiente} other {# pendientes}} · {n} en total",
     "empty": "No hay opciones con ese filtro.",
     "groupCount": "{n, plural, one {# opción} other {# opciones}}",
-    "offersCount": "{n} ofertas",
+    "offersCount": "{n, plural, one {# oferta} other {# ofertas}}",
     "noPrice": "Sin precio",
     "notes": "Notas",
     "offers": {

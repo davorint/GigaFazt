@@ -1,9 +1,9 @@
 {
   "mikrotik": {
     "meta": {
-      "title": "Scripts MikroTik · Interno",
-      "titleCalc": "Calculadoras y simuladores · Interno",
-      "titleGuide": "Guía óptima MikroTik · Interno"
+      "title": "Scripts MikroTik · GigaFazt interno",
+      "titleCalc": "Calculadoras y simuladores · GigaFazt interno",
+      "titleGuide": "Guía óptima MikroTik · GigaFazt interno"
     },
     "intro": {
       "eyebrow": "Herramienta interna",

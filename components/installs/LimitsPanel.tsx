@@ -38,7 +38,7 @@ export function LimitsPanel() {
   }
   return (
     <details className="rounded-xl border border-white/10 p-4">
-      <summary className="cursor-pointer text-sm text-zinc-100">
+      <summary className="cursor-pointer py-2 text-sm text-zinc-100">
         {t("title")} · <span className="font-mono text-xs text-zinc-400">{`${limits.min} … ${limits.max} dBm · ±${limits.tolerance} dB`}</span>
       </summary>
       <p className="mt-2 text-sm text-zinc-300">{t("intro")}</p>

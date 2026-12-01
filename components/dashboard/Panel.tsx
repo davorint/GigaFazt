@@ -40,7 +40,7 @@ export function Panel({
       {empty ? <p className="grid min-h-24 place-items-center rounded-xl border border-dashed border-white/10 px-3 text-center text-xs text-zinc-400">{empty}</p> : children}
       {table && !empty && table.rows.length > 0 && (
         <details className="text-xs">
-          <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">{tableLabel}</summary>
+          <summary className="cursor-pointer py-2.5 text-zinc-400 hover:text-zinc-200">{tableLabel}</summary>
           <div tabIndex={0} role="region" aria-label={title} className="mt-2 max-h-64 overflow-auto rounded-lg border border-white/10">
             <table className="w-full text-left">
               <thead>

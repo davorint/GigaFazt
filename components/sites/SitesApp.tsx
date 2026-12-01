@@ -124,7 +124,7 @@ function SurveysInProgress({ t, list, needle }: { t: T; list: Survey[]; needle: 
           })}
         </ul>
       )}
-      <a href={SURVEYS} className="w-fit text-xs text-zinc-400 underline decoration-white/30 underline-offset-4 hover:text-zinc-200">
+      <a href={SURVEYS} className="inline-flex min-h-9 w-fit items-center text-xs text-zinc-400 underline decoration-white/30 underline-offset-4 hover:text-zinc-200">
         {t("survey.files")}
       </a>
     </section>
