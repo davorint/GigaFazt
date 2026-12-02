@@ -16,6 +16,8 @@ import { saveSite, sitesSnapshot } from "@/lib/sites/store"
 import { readState } from "@/lib/sync/state"
 import { FieldNodeForm } from "./FieldNodeForm"
 import { BTN, PRIMARY } from "./InstallsApp"
+import { InstallersField } from "./InstallersField"
+import { useAccess } from "@/lib/team/me-client"
 import { ReadingForm } from "./ReadingForm"
 
 const when = (iso: string) => (iso ? new Date(iso).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "")
@@ -25,6 +27,7 @@ const TONE = { bien: "text-emerald-300", revisar: "text-red-300", omitido: "text
 /** One job: its points in path order, each with the light expected, the reading in force (photo, who, when), corrections and Medir / Corregir; Terminar once every point has one. */
 export function InstallJob({ job, site, fresh, onQueued }: { job: Installation; site: Site | undefined; fresh: Reading[]; onQueued: () => void }) {
   const t = useTranslations("instalaciones")
+  const access = useAccess()
   const clients = useSyncExternalStore(subscribeClients, clientsSnapshot, clientsServerSnapshot).list
   const [saved, setSaved] = useState<Reading[]>([])
   const [limits, setLimits] = useState<Limits>(DEFAULT_LIMITS)
@@ -102,6 +105,12 @@ export function InstallJob({ job, site, fresh, onQueued }: { job: Installation; 
         <p className="font-mono text-xs text-zinc-400">{[job.date, job.installers.join(", "), t(`statuses.${job.status}`)].filter(Boolean).join(" · ")}</p>
         {client && <p className="text-sm text-zinc-300">{t("job.client", { name: clientLabel(client) })}</p>}
       </header>
+      {/* Admins and the office reassign the job (a técnico away, another one takes it); a técnico only sees who it's for. */}
+      {access && !(!access.admin && access.role === "tecnico") && (
+        <div className="max-w-2xl">
+          <InstallersField key={job.installers.join("|")} value={job.installers} onChange={(installers) => save({ installers })} />
+        </div>
+      )}
       {loadError && (
         <p role="alert" className="text-sm text-amber-100">
           {t("job.readingsError")}

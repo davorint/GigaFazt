@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server"
 import { hasDatabase } from "@/lib/db/client"
-import { getLimits, listReadings, readingCounts, setLimits } from "@/lib/installs/server"
+import { getLimits, jobById, listReadings, readingCounts, setLimits } from "@/lib/installs/server"
+import { assignedTo } from "@/lib/installs/model"
 import { decodeLimits } from "@/lib/installs/reading"
-import { canChangeRouters, editorOf, json, requireArea, requireInterno } from "@/lib/internal-api"
+import { canChangeRouters, editorOf, json, requireArea, requireInterno, technicianOf } from "@/lib/internal-api"
 
 const ID = /^[\w-]{6,64}$/
 
@@ -27,6 +28,12 @@ export async function GET(request: NextRequest) {
   const siteId = q.get("sitio") ?? ""
   if (!ID.test(installationId) && !ID.test(siteId)) return json({ error: "bad-request" }, 400)
   try {
+    // A técnico reads only the jobs assigned to them, not a whole building (review 2026-12-01).
+    const tech = await technicianOf(request)
+    if (tech !== null) {
+      const job = ID.test(installationId) ? await jobById(installationId) : null
+      if (!job || !assignedTo(job, tech)) return json({ error: "forbidden" }, 403)
+    }
     if (siteId && q.get("resumen")) return json({ counts: await readingCounts(siteId) })
     const readings = await listReadings(ID.test(installationId) ? { installationId } : { siteId })
     return json({ readings, limits: await getLimits() })

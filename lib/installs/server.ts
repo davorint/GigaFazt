@@ -11,7 +11,7 @@ import { decodeLimits, readingStatus, type Limits, type Reading, type ReadingSta
 import { decodeClient, withReading } from "../clients/model"
 import { pointKey } from "../optical/tree"
 import { sync } from "../sync/server"
-import { decodeInstallation, jobPoints } from "./model"
+import { assignedTo, decodeInstallation, jobPoints, type Installation } from "./model"
 
 const KEY = "instalaciones"
 
@@ -147,5 +147,26 @@ export async function lightToClient(r: Reading): Promise<boolean> {
   const next = { ...c, services: c.services.map((s) => (s.id === job.serviceId ? withReading(s, r.dbm, s.oltRxDbm, r.measuredAt.slice(0, 10)) : s)), updatedAt: now }
   const out = await sync("clients", 0, [{ id: c.id, baseVersion: row.version, data: next, deleted: false, editedAt: now }], "Instalaciones")
   return out.results[0]?.outcome === "saved"
+}
+
+/** An installation as the database has it (null when missing or deleted). */
+export async function jobById(id: string): Promise<Installation | null> {
+  const row = (await getPool().query(`select data from installations where id = $1 and deleted_at is null`, [id])).rows[0] as { data: unknown } | undefined
+  return row ? decodeInstallation({ ...(row.data as object), id }) : null
+}
+
+/** The jobs assigned to this name (a técnico's share, owner 2026-12-01). */
+export async function jobsOf(name: string): Promise<Installation[]> {
+  const rows = (await getPool().query(`select id, data from installations where deleted_at is null`)).rows as { id: string; data: unknown }[]
+  return rows.map((r) => decodeInstallation({ ...(r.data as object), id: r.id })).filter((j): j is Installation => !!j && assignedTo(j, name))
+}
+
+/** Whether a stored field file is the meter photo of a reading of a job assigned to this name (what a técnico may see). */
+export async function photoOfJobOf(fileId: string, name: string): Promise<boolean> {
+  const f = (await getPool().query<{ ref_kind: string; ref_id: string }>(`select ref_kind, ref_id from field_files where id = $1`, [fileId])).rows[0]
+  if (!f || f.ref_kind !== "lectura") return false
+  const r = await readingById(f.ref_id)
+  const job = r ? await jobById(r.installationId) : null
+  return !!job && assignedTo(job, name)
 }
 

@@ -118,3 +118,13 @@ export function bearerAuthorized(request: NextRequest, secret: string | undefine
   const h = (s: string) => createHash("sha256").update(s).digest()
   return timingSafeEqual(h(request.headers.get("authorization") ?? ""), h(`Bearer ${secret}`))
 }
+
+/**
+ * The técnico's name when this session is a técnico (what their jobs are assigned to), null for everyone else
+ * (admins, office, cobranza, the shared password): routes that hand out installations' data narrow it with this.
+ */
+export async function technicianOf(request: NextRequest): Promise<string | null> {
+  const w = await whoIs(request)
+  return w?.member && !w.member.admin && w.member.role === "tecnico" ? w.member.name : null
+}
+

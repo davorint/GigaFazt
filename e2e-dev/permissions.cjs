@@ -59,6 +59,16 @@ const TECH = "Prueba Campo tecnico"
     const s = (await ver("sites", site.id)).data
     console.log("  stored:", JSON.stringify({ name: s.name, rent: s.rentMonthly, keys: s.keys, added: s.optical.find((n) => n.id === field.id) ? [s.optical.find((n) => n.id === field.id).origin, s.optical.find((n) => n.id === field.id).reviewed] : null }))
     console.log("tecnico deletes site:", JSON.stringify(await put(T, "sites", site, (await ver("sites", site.id)).version, true)))
+    // Instalaciones' own routes: a técnico reads and posts only their jobs (refusals come before anything is stored).
+    const H = { cookie: `gf_interno=${T}`, "x-interno-nombre": "Prueba" }
+    console.log("readings of own job:", (await fetch(B + `/api/interno/instalaciones/lecturas?instalacion=${mine.id}`, { headers: H })).status, "another's:", (await fetch(B + `/api/interno/instalaciones/lecturas?instalacion=${theirs.id}`, { headers: H })).status, "a building's:", (await fetch(B + `/api/interno/instalaciones/lecturas?sitio=${site.id}`, { headers: H })).status)
+    const post = async (job) => {
+      const f = new FormData()
+      for (const [k, v] of Object.entries({ id: "wdtest-fld-read", instalacion: job, sitio: site.id, elemento: node.id, salida: "1", en: "salida", onda: "1490", medido: now(), omitido: "1", motivo: "prueba" })) f.set(k, v)
+      const r = await fetch(B + "/api/interno/instalaciones/lectura", { method: "POST", headers: H, body: f })
+      return `${r.status} ${(await r.json().catch(() => ({}))).error ?? ""}`.trim()
+    }
+    console.log("reading to another's job:", await post(theirs.id), "to a missing job:", await post("wdtest-fld-nojob"), "stored:", (await db.query(`select count(*)::int n from install_readings where id = 'wdtest-fld-read'`)).rows[0].n)
     console.log("cobranza edits site:", JSON.stringify(await put(cookie("cobranza"), "sites", { ...site, name: "x", updatedAt: now() }, (await ver("sites", site.id)).version)))
   } finally {
     for (const id of ["wdtest-fld-j1", "wdtest-fld-j2", "wdtest-fld-j3"]) {

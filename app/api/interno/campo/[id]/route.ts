@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server"
 import { hasDatabase } from "@/lib/db/client"
 import { readFieldFile, removeFieldFile } from "@/lib/field/storage"
-import { json, requireInterno } from "@/lib/internal-api"
+import { json, requireInterno, technicianOf } from "@/lib/internal-api"
+import { photoOfJobOf } from "@/lib/installs/server"
 import { INTERNAL_HEADERS } from "@/lib/internal-pages"
 
 const ID = /^[\w-]{6,64}$/
@@ -18,6 +19,9 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/i
   const { id } = await params
   if (!ID.test(id)) return json({ error: "not-found" }, 404)
   try {
+    // A técnico sees only the meter photos of their own jobs (review 2026-12-01), not other field files.
+    const tech = await technicianOf(request)
+    if (tech !== null && !(await photoOfJobOf(id, tech))) return json({ error: "not-found" }, 404)
     const f = await readFieldFile(id)
     if (!f) return json({ error: "not-found" }, 404)
     const how = request.nextUrl.searchParams.get("descargar") ? "attachment" : "inline"

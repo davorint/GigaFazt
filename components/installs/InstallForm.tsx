@@ -12,6 +12,7 @@ import { INSTALL_TYPES, newInstallation, type Installation, type InstallType } f
 import { siteLabel, towerLabel, type Site } from "@/lib/sites/model"
 import { readState } from "@/lib/sync/state"
 import { BTN, PRIMARY } from "./InstallsApp"
+import { InstallersField } from "./InstallersField"
 
 /** A new job: its kind, where, the client and Agenda appointment it's for (a new apartment), the day and who did it. */
 export function InstallForm({ sites, onCreate, onCancel }: { sites: Site[]; onCreate: (j: Installation) => void; onCancel: () => void }) {
@@ -26,7 +27,8 @@ export function InstallForm({ sites, onCreate, onCancel }: { sites: Site[]; onCr
   const [clientId, setClientId] = useState("")
   const [appointmentId, setAppointmentId] = useState("")
   const [date, setDate] = useState(localToday())
-  const [installers, setInstallers] = useState(me)
+  // Admins assign the job (owner 2026-12-01): nobody by default, at least one técnico before creating it.
+  const [installers, setInstallers] = useState<string[]>([])
   const [error, setError] = useState("")
   const site = sites.find((s) => s.id === siteId)
   const towers = site?.towers ?? []
@@ -38,7 +40,7 @@ export function InstallForm({ sites, onCreate, onCancel }: { sites: Site[]; onCr
   const apartments = [...new Set((site?.optical ?? []).filter((n) => !tower || n.place.towerId === tower).flatMap((n) => Object.values(n.apartments)))]
 
   const create = () => {
-    const missing = [!siteId && t("form.site"), !tower && towers.length > 0 && t("form.tower"), type === "departamento" && !apartment.trim() && t("form.apartment")].filter(Boolean)
+    const missing = [!siteId && t("form.site"), !tower && towers.length > 0 && t("form.tower"), type === "departamento" && !apartment.trim() && t("form.apartment"), !installers.length && t("form.installers")].filter(Boolean)
     if (missing.length) return setError(t("form.missing", { what: missing.join(", ") }))
     onCreate(
       newInstallation({
@@ -50,7 +52,7 @@ export function InstallForm({ sites, onCreate, onCancel }: { sites: Site[]; onCr
         serviceId: type === "departamento" ? (service?.id ?? "") : "",
         appointmentId,
         date,
-        installers: installers.split(",").map((x) => x.trim()).filter(Boolean),
+        installers,
         createdBy: me,
       })
     )
@@ -83,7 +85,7 @@ export function InstallForm({ sites, onCreate, onCancel }: { sites: Site[]; onCr
         )}
         <PickField label={t("form.appointment")} value={appointmentId} onChange={setAppointmentId} options={[{ value: "", label: t("form.noAppointment") }, ...appts.map((a) => ({ value: a.id, label: [a.date, a.time, a.name].filter(Boolean).join(" · ") }))]} />
         <DateField label={t("form.date")} value={date} onChange={setDate} />
-        <TextField label={t("form.installers")} value={installers} onChange={setInstallers} hint={t("form.installersHint")} />
+        <InstallersField value={installers} onChange={setInstallers} />
       </div>
       {site && !site.optical.length && <p className="text-sm text-amber-100">{t("form.noNetwork")}</p>}
       {error && (

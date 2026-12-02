@@ -4,8 +4,9 @@ import { hasDatabase } from "@/lib/db/client"
 import { MAX_FIELD_BYTES } from "@/lib/field/model"
 import { saveFieldFile } from "@/lib/field/storage"
 import { WAVELENGTHS } from "@/lib/installs/reading"
-import { addReading, BadReading, lightToClient, replacesOk } from "@/lib/installs/server"
-import { editorOf, json, requireArea, requireInterno, whoIs } from "@/lib/internal-api"
+import { addReading, BadReading, jobById, lightToClient, replacesOk } from "@/lib/installs/server"
+import { assignedTo } from "@/lib/installs/model"
+import { editorOf, json, requireArea, requireInterno, technicianOf, whoIs } from "@/lib/internal-api"
 import { newId } from "@/lib/survey/id"
 
 const ID = /^[\w-]{6,64}$/
@@ -58,6 +59,12 @@ export async function POST(request: NextRequest) {
   // The phone's clock: kept as said unless it's in the future or absurd (the server's time is kept beside it).
   const t = Date.parse(measured)
   const measuredAt = Number.isFinite(t) && t <= Date.now() + 5 * 60_000 && t > Date.now() - 400 * 86_400_000 ? new Date(t).toISOString() : new Date().toISOString()
+  // The job decides the building (the expected light comes from its tree), not what the phone says; a técnico posts only
+  // to the jobs assigned to them (review 2026-12-01). Checked before the photo is kept.
+  const job = await jobById(installationId).catch(() => null)
+  if (!job) return json({ error: "no-job" }, 400)
+  const tech = await technicianOf(request)
+  if (tech !== null && !assignedTo(job, tech)) return json({ error: "forbidden" }, 403)
   // Checked before the photo is kept, so a refused correction leaves nothing behind.
   if (replacesId && !(await replacesOk({ replacesId, installationId, nodeId, output, at }).catch(() => false))) return json({ error: "replaces" }, 400)
   let photoId = ""
@@ -79,7 +86,7 @@ export async function POST(request: NextRequest) {
     const { reading, duplicate } = await addReading({
       id,
       installationId,
-      siteId,
+      siteId: job.siteId,
       nodeId,
       output,
       at,

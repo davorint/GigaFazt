@@ -1,16 +1,27 @@
 import type { NextRequest } from "next/server"
 import { getPool, hasDatabase } from "@/lib/db/client"
 import { abortUpload, completeUpload, createUpload, deleteObject, MAX_VIDEO_BYTES, PART_BYTES, r2On, signParts, viewUrl } from "@/lib/installs/r2"
-import { canChangeRouters, editorOf, json, requireArea, requireInterno, whoIs } from "@/lib/internal-api"
+import { canChangeRouters, editorOf, json, requireArea, requireInterno, technicianOf, whoIs } from "@/lib/internal-api"
+import { jobsOf } from "@/lib/installs/server"
 import { newId } from "@/lib/survey/id"
 
 const ID = /^[\w-]{6,64}$/
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const fail = (e: unknown) => json({ error: "server", detail: e instanceof Error ? e.message.slice(0, 160) : "error" }, 500)
 
-type Row = { id: string; member: string; day: string; installation_ids: string[]; r2_key: string; upload_id: string; name: string; mime: string; size: string | number; status: string; created_at: Date; deleted_at: Date | null; deleted_by: string }
+type Row = { id: string; member: string; member_id: string; day: string; installation_ids: string[]; r2_key: string; upload_id: string; name: string; mime: string; size: string | number; status: string; created_at: Date; deleted_at: Date | null; deleted_by: string }
 const shape = (r: Row) => ({ id: r.id, member: r.member, day: r.day, installationIds: r.installation_ids, name: r.name, mime: r.mime, size: Number(r.size), status: r.status, createdAt: r.created_at.toISOString(), deletedAt: r.deleted_at ? r.deleted_at.toISOString() : "", deletedBy: r.deleted_by })
-const byId = async (id: string) => (await getPool().query<Row>(`select id, member, to_char(day, 'YYYY-MM-DD') as day, installation_ids, r2_key, upload_id, name, mime, size, status, created_at, deleted_at, deleted_by from install_videos where id = $1`, [id])).rows[0]
+const byId = async (id: string) => (await getPool().query<Row>(`select id, member, member_id, to_char(day, 'YYYY-MM-DD') as day, installation_ids, r2_key, upload_id, name, mime, size, status, created_at, deleted_at, deleted_by from install_videos where id = $1`, [id])).rows[0]
+
+/** The técnico's account id when this session is a técnico (they see and handle their own videos only), else null. */
+async function techId(request: NextRequest): Promise<string | null> {
+  if ((await technicianOf(request)) === null) return null
+  return (await whoIs(request))?.member?.id ?? ""
+}
+const mayUse = async (request: NextRequest, v: Row) => {
+  const me = await techId(request)
+  return me === null || v.member_id === me
+}
 
 async function guard(request: NextRequest, listing = false) {
   const denied = (await requireInterno(request)) ?? (await requireArea(request, "installs"))
@@ -34,13 +45,15 @@ export async function GET(request: NextRequest) {
     const see = q.get("ver") ?? ""
     if (see) {
       const v = ID.test(see) ? await byId(see) : undefined
-      if (!v || v.deleted_at || v.status !== "listo") return json({ error: "not-found" }, 404)
+      if (!v || v.deleted_at || v.status !== "listo" || !(await mayUse(request, v))) return json({ error: "not-found" }, 404)
       return json({ url: await viewUrl(v.r2_key, v.name, !!q.get("descargar")) })
     }
     const day = q.get("dia") ?? ""
     if (!DAY.test(day)) return json({ error: "bad-request" }, 400)
-    const rows = (await getPool().query<Row>(`select id, member, to_char(day, 'YYYY-MM-DD') as day, installation_ids, r2_key, upload_id, name, mime, size, status, created_at, deleted_at, deleted_by from install_videos where day = $1 and (status = 'listo' or deleted_at is not null) order by created_at`, [day])).rows
-    return json({ on: true, videos: rows.map(shape), partBytes: PART_BYTES })
+    const rows = (await getPool().query<Row>(`select id, member, member_id, to_char(day, 'YYYY-MM-DD') as day, installation_ids, r2_key, upload_id, name, mime, size, status, created_at, deleted_at, deleted_by from install_videos where day = $1 and (status = 'listo' or deleted_at is not null) order by created_at`, [day])).rows
+    // A técnico lists their own videos only (review 2026-12-01).
+    const me = await techId(request)
+    return json({ on: true, videos: rows.filter((r) => me === null || r.member_id === me).map(shape), partBytes: PART_BYTES })
   } catch (e) {
     return fail(e)
   }
@@ -64,7 +77,11 @@ export async function POST(request: NextRequest) {
       const mime = typeof b.tipo === "string" && /^video\/[\w.+-]{1,40}$/.test(b.tipo) ? b.tipo : "video/mp4"
       const size = Number(b.tamano)
       const day = String(b.dia ?? "")
-      const jobs = Array.isArray(b.instalaciones) ? b.instalaciones.filter((x): x is string => typeof x === "string" && ID.test(x)).slice(0, 50) : []
+      const asked = Array.isArray(b.instalaciones) ? b.instalaciones.filter((x): x is string => typeof x === "string" && ID.test(x)).slice(0, 50) : []
+      // A técnico tags their videos with their own jobs only.
+      const tech = await technicianOf(request)
+      const own = tech === null ? null : new Set((await jobsOf(tech)).map((j) => j.id))
+      const jobs = own ? asked.filter((x) => own.has(x)) : asked
       if (!Number.isSafeInteger(size) || size <= 0 || !DAY.test(day)) return json({ error: "bad-request" }, 400)
       if (size > MAX_VIDEO_BYTES) return json({ error: "too-big" }, 413)
       const id = newId()
@@ -87,7 +104,8 @@ export async function POST(request: NextRequest) {
     }
     const id = String(b.id ?? "")
     const v = ID.test(id) ? await byId(id) : undefined
-    if (!v || v.deleted_at) return json({ error: "not-found" }, 404)
+    // A técnico continues, finishes or cancels only their own uploads.
+    if (!v || v.deleted_at || !(await mayUse(request, v))) return json({ error: "not-found" }, 404)
     if (b.accion === "firmar") {
       if (v.status !== "subiendo") return json({ error: "done" }, 409)
       const count = Math.ceil(Number(v.size) / PART_BYTES)
