@@ -15,8 +15,17 @@ import { accountsOn, memberById, sessionCurrent, type Member } from "./team/serv
 
 export type Who = { member: Member | null }
 
-/** Who is signed in, or null when the session isn't valid (or no longer allowed). */
+/** Who is signed in, or null when the session isn't valid (or no longer allowed, or can't be checked right now). */
 export async function whoIs(request: NextRequest): Promise<Who | null> {
+  const c = await check(request)
+  return c === "unverified" ? null : c
+}
+
+/**
+ * The session, or null when it isn't valid, or "unverified" when the database (configured) didn't answer: then it's
+ * neither let in nor sent to sign in again (a 503, which the phones read as "database not answering").
+ */
+async function check(request: NextRequest): Promise<Who | null | "unverified"> {
   const s = await sessionOf(request.cookies.get(AUTH_COOKIE)?.value)
   if (!s) return null
   try {
@@ -27,8 +36,10 @@ export async function whoIs(request: NextRequest): Promise<Who | null> {
     // The shared password: only while no team account has been set up.
     return (await accountsOn()) ? null : { member: null }
   } catch {
-    // The database being down shouldn't lock everyone out of what doesn't need it; data routes fail on their own.
-    return { member: null }
+    // Who it is can't be checked (database configured but not answering): not let in. It used to answer as the shared
+    // password, an admin, until the database came back, whoever had signed in (review 2026-12-01). Without a database
+    // at all nothing throws here (lib/team/server.ts members()), so local use is unchanged.
+    return "unverified"
   }
 }
 
@@ -51,6 +62,7 @@ export async function accessOf(request: NextRequest): Promise<Access | null> {
 
 /** null when the session's role reaches `area`; otherwise the 401 / 403 to return. */
 export async function requireArea(request: NextRequest, area: Area): Promise<NextResponse | null> {
+  if ((await check(request)) === "unverified") return json({ error: "no-database" }, 503)
   const a = await accessOf(request)
   if (!a) return NextResponse.json({ error: "signin" }, { status: 401, headers: INTERNAL_HEADERS })
   return areaAllowed(a, area) ? null : NextResponse.json({ error: "forbidden" }, { status: 403, headers: INTERNAL_HEADERS })
@@ -58,8 +70,12 @@ export async function requireArea(request: NextRequest, area: Area): Promise<Nex
 
 /** null when the request is signed in; otherwise the 401 to return. */
 export async function requireInterno(request: NextRequest): Promise<NextResponse | null> {
-  return (await whoIs(request)) ? null : json({ error: "signin" }, 401)
+  const c = await check(request)
+  return c === "unverified" ? json({ error: "no-database" }, 503) : c ? null : json({ error: "signin" }, 401)
 }
+
+/** Whether the session can't be checked right now (for routes that answer on their own, like /yo). */
+export const unverified = async (request: NextRequest) => (await check(request)) === "unverified"
 
 /** The editor's name: the team account's, else the name the phone gave (`x-interno-nombre`), at most 40 characters. */
 export async function editorOf(request: NextRequest): Promise<string> {

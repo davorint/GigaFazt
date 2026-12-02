@@ -19,10 +19,13 @@ export const PER_IP = 8
 export const GLOBAL = 150
 export const DUP_HOURS = 12
 
-/** The sender's address as the host reports it (Vercel: x-forwarded-for, first entry; x-real-ip). */
+/** The sender's address as the host reports it (Vercel: x-vercel-forwarded-for, x-real-ip; x-forwarded-for last). */
 export function clientIp(headers: Headers): string {
+  // Vercel's own headers first (the platform sets them; a client can't), x-forwarded-for's first address last (a client
+  // can write that one where nothing in front replaces it, and dodge every per-address limit) (review 2026-12-01).
+  const vercel = headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
   const fwd = headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-  return fwd || headers.get("x-real-ip")?.trim() || ""
+  return vercel || headers.get("x-real-ip")?.trim() || fwd || ""
 }
 
 /** The salt for stored hashes of addresses and phones: REPORT_HASH_SALT, else the /interno session secret (both set on the host). */

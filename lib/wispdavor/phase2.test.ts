@@ -50,12 +50,15 @@ const created: Record<string, unknown>[] = []
 const queries: { sql: string; args: unknown[] }[] = []
 let onlineRow: Record<string, unknown> | null = null
 let onItsWay = false
+// What the auto-pay charge does (each test can make it fail) and the options it was called with.
+let chargeImpl: () => Promise<unknown> = async () => ({ id: "pi_auto", status: "processing", amount_received: 0 })
+const charges: Record<string, unknown>[] = []
 
 vi.mock("stripe", () => ({
   default: class {
     customers = { create: async () => ({ id: "cus_1" }) }
     checkout = { sessions: { create: async (p: Record<string, unknown>) => (created.push(p), { id: "cs_1", url: "https://checkout.stripe.com/x" }) } }
-    paymentIntents = { retrieve: async () => ({ metadata: {}, payment_method: null }), create: async () => ({ id: "pi_auto", status: "processing", amount_received: 0 }) }
+    paymentIntents = { retrieve: async () => ({ metadata: {}, payment_method: null }), create: async (_p: unknown, o: Record<string, unknown>) => (charges.push(o), chargeImpl()) }
     paymentMethods = { detach: async () => ({}) }
   },
 }))
@@ -122,6 +125,24 @@ describe("WispDavor phase 2: Stripe flow (mocked)", () => {
     const { runAutopay } = await import("./stripe-server")
     expect(await runAutopay("2026-12-02")).toMatchObject({ day: false, charged: 0 })
     expect(await runAutopay("2026-12-01")).toMatchObject({ day: true, charged: 1 })
+  })
+  it("auto-pay: one charge per client, day and amount; only a real decline tells the client", async () => {
+    const { runAutopay } = await import("./stripe-server")
+    charges.length = 0
+    await runAutopay("2026-12-01")
+    // The amount is in the key: a rerun that day for another amount isn't refused as a reused key.
+    expect(String(charges.at(-1)?.idempotencyKey)).toMatch(/^autopay-cli-0001-2026-12-01-\d+$/)
+    const failedRows = () => queries.filter((q) => q.sql.includes("'failed'")).length
+    // No connection to Stripe: not the card; nothing recorded as failed (no "cobro fallido" to the client).
+    chargeImpl = async () => { throw Object.assign(new Error("connect ECONNRESET"), { type: "StripeConnectionError" }) }
+    const before = failedRows()
+    expect(await runAutopay("2026-12-01")).toMatchObject({ failed: 1, charged: 0 })
+    expect(failedRows()).toBe(before)
+    // A declined card: recorded as failed (the client hears about it once).
+    chargeImpl = async () => { throw Object.assign(new Error("Your card was declined."), { type: "StripeCardError", raw: { payment_intent: { id: "pi_declined" } } }) }
+    expect(await runAutopay("2026-12-01")).toMatchObject({ failed: 1 })
+    expect(failedRows()).toBe(before + 1)
+    chargeImpl = async () => ({ id: "pi_auto", status: "processing", amount_received: 0 })
   })
   it("auto-pay skips a client with an OXXO or SPEI payment on its way", async () => {
     const { runAutopay } = await import("./stripe-server")

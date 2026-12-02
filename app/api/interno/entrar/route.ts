@@ -33,7 +33,9 @@ export async function POST(request: NextRequest) {
     const m = await signIn(name, password).catch(() => null)
     if (m) memberId = m.id
     else error = "1"
-  } else if (await accountsOn().catch(() => false)) error = "accounts"
+  // Not knowing whether accounts exist (database not answering) counts as yes: the retired shared password must not
+  // come back during an outage (review 2026-12-01).
+  } else if (await accountsOn().catch(() => true)) error = "accounts"
   else if (!password || !(await passwordOk(password))) error = "1"
   if (error === "1" && pool) await Promise.all([hit(pool, mine), hit(pool, "li:all")]).catch(() => undefined)
 

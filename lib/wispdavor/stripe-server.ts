@@ -212,14 +212,24 @@ export async function runAutopay(today = todayInMexico()): Promise<AutopayRun> {
     try {
       const pi = await stripe().paymentIntents.create(
         { amount: centavos(owed), currency: "mxn", customer: r.customer_id, payment_method: r.payment_method_id, off_session: true, confirm: true, description: "Servicio de internet GigaFazt (cobro automático)", metadata: { client_id: cl.id, kind: "autopay" } },
-        { idempotencyKey: `autopay-${cl.id}-${today}` }
+        // Once per client, day and amount: a second run that day for the same amount gets the same charge back; if what's
+        // owed changed in between (a cash payment recorded), the key used to be refused as reused with other values, and
+        // that refusal was taken for a declined card: a "cobro fallido" message for a charge that never failed (review
+        // 2026-12-01).
+        { idempotencyKey: `autopay-${cl.id}-${today}-${centavos(owed)}` }
       )
       await getPool().query(`insert into online_payments (id, client_id, kind, amount, status, payment_intent_id) values ($1, $2, 'autopay', $3, 'pending', $1) on conflict (id) do nothing`, [pi.id, cl.id, owed])
       if (pi.status === "succeeded") await markPaid(pi.id, pi.id, pi.amount_received / 100)
       out.charged++
     } catch (e) {
-      // A decline (card error) comes back as an exception with the PaymentIntent in it.
-      const err = e as { raw?: { payment_intent?: { id?: string } }; message?: string }
+      // A decline (card error) comes back as an exception with the PaymentIntent in it. Anything else (no signal to Stripe,
+      // an outage) isn't the client's card: logged, nothing sent to the client, the next run tries again (review 2026-12-01).
+      const err = e as { type?: string; raw?: { payment_intent?: { id?: string } }; message?: string }
+      if (err.type !== "StripeCardError" && !err.raw?.payment_intent) {
+        console.error("[autopay] charge not made", cl.id, (err.message ?? "error").slice(0, 200))
+        out.failed++
+        continue
+      }
       const id = err.raw?.payment_intent?.id ?? `autopay-fail-${cl.id}-${today}`
       // Inserted as failed only if the webhook didn't record it first (then it already messaged the client).
       const r = await getPool().query(`insert into online_payments (id, client_id, kind, amount, status, payment_intent_id, error) values ($1, $2, 'autopay', $3, 'failed', $1, $4) on conflict (id) do nothing`, [

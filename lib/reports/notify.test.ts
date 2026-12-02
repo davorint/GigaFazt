@@ -23,6 +23,9 @@ describe("report alerts and flood control", () => {
   })
   it("sender address: first forwarded entry, hashed (the same all day: the hourly limits don't reset at midnight), never stored as is", () => {
     expect(clientIp(new Headers({ "x-forwarded-for": "201.1.2.3, 10.0.0.1" }))).toBe("201.1.2.3")
+    // The platform's own header wins over one a client could write.
+    expect(clientIp(new Headers({ "x-forwarded-for": "6.6.6.6", "x-vercel-forwarded-for": "201.1.2.3" }))).toBe("201.1.2.3")
+    expect(clientIp(new Headers({ "x-forwarded-for": "6.6.6.6", "x-real-ip": "201.1.2.4" }))).toBe("201.1.2.4")
     expect(clientIp(new Headers({ "x-real-ip": "201.1.2.4" }))).toBe("201.1.2.4")
     const h = ipHash("201.1.2.3")
     expect(h).toMatch(/^[0-9a-f]{32}$/)

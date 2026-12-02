@@ -55,7 +55,7 @@ export async function runReminders(today: string): Promise<ReminderRun> {
   const autopay = new Set(((await pool.query(`select client_id from stripe_customers where autopay and payment_method_id <> ''`).catch(() => ({ rows: [] }))).rows as { client_id: string }[]).map((r) => r.client_id))
   const ref = reminderRef(template, today)
   for (const c of clients) {
-    const l = ledger(c, payments.filter((p) => p.clientId === c.id), today)
+    const l = ledger(c, payments, today)
     const to = waNumber(c.whatsapp || c.phone)
     const promised = Boolean(c.promiseDate && c.promiseDate >= today)
     // The cut-off notice only to someone who still has service to lose (one already suspended gets nothing from it).

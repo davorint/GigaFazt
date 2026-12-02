@@ -75,7 +75,7 @@ export function weeklyText(p: { clients: Client[]; payments: Payment[]; reports:
   const a = weekFigures(p.clients, p.payments, p.reports, now)
   const b = weekFigures(p.clients, p.payments, p.reports, before)
   const late = p.clients
-    .map((c) => ({ c, l: ledger(c, p.payments.filter((x) => x.clientId === c.id), p.today) }))
+    .map((c) => ({ c, l: ledger(c, p.payments, p.today) }))
     .filter((x) => x.l.status === "atrasado")
   const owed = late.reduce((s, x) => s + x.l.owed, 0)
   const active = p.clients.filter((c) => c.services.some((s) => s.status === "activo")).length
