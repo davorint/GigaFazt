@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { leadSchema } from "@/lib/lead"
 import { saveLead } from "@/lib/leads/server"
-import { hasDatabase } from "@/lib/db/client"
+import { getPool, hasDatabase } from "@/lib/db/client"
+import { clientIp, hit, ipHash, underLimit } from "@/lib/reports/limits"
 
 const MAX_BODY_BYTES = 8 * 1024
 
@@ -12,6 +13,10 @@ const MAX_BODY_BYTES = 8 * 1024
  * answering: the visitor gets an error when neither kept it, so the request is
  * never lost silently. With neither configured it is only logged.
  */
+/** Website requests accepted per sender address and from everyone together, per hour. */
+const LEADS_PER_SENDER = 5
+const LEADS_GLOBAL = 100
+
 export async function POST(request: Request) {
   const raw = await request.text()
   if (raw.length > MAX_BODY_BYTES) {
@@ -54,6 +59,19 @@ export async function POST(request: Request) {
     if (/^\/en(\/|$)/.test(new URL(request.headers.get("referer") ?? "").pathname)) locale = "en"
   } catch {
     // No referer: Spanish, the default.
+  }
+
+  // A few requests per sender and hour, and a ceiling for everyone together: a bot that skips the honeypot can't fill
+  // Clientes → Solicitudes (review 2026-12-01). Counted only for requests that would be kept.
+  if (hasDatabase()) {
+    try {
+      const pool = getPool()
+      const mine = `ld:${ipHash(clientIp(request.headers))}`
+      if (!(await underLimit(pool, mine, LEADS_PER_SENDER)) || !(await underLimit(pool, "ld:all", LEADS_GLOBAL))) return NextResponse.json({ error: "too_many" }, { status: 429 })
+      await Promise.all([hit(pool, mine), hit(pool, "ld:all")])
+    } catch {
+      // The counter failing shouldn't lose a client's request.
+    }
   }
 
   const saved = await saveLead(lead, locale)
