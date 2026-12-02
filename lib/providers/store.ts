@@ -1,4 +1,5 @@
-/** Providers saved in this browser (localStorage), like the surveys and the materials list. */
+/** Providers saved on this phone (lib/sync/local-db.ts), like the surveys and the materials list. */
+import { isReady, readList, ready, subscribeKey, writeList } from "../sync/local-db"
 import { noteStorageFull } from "../sync/storage-full"
 import { decodeProvider, mergeProviders, type Provider } from "./model"
 import { markChanged } from "../sync/state"
@@ -13,9 +14,8 @@ const listeners = new Set<() => void>()
 
 function load(): ProviderStore {
   try {
-    const raw = window.localStorage.getItem(KEY)
-    const v = raw ? (JSON.parse(raw) as { list?: unknown }) : null
-    const list = Array.isArray(v?.list) ? v.list.map(decodeProvider).filter((x): x is Provider => x !== null) : []
+    const v = readList(KEY)
+    const list = v ? v.list.map(decodeProvider).filter((x): x is Provider => x !== null) : []
     return { loaded: true, persisted: true, list }
   } catch {
     return { loaded: true, persisted: false, list: current?.list ?? [] }
@@ -25,7 +25,7 @@ function load(): ProviderStore {
 function write(list: Provider[]) {
   let persisted = true
   try {
-    window.localStorage.setItem(KEY, JSON.stringify({ v: 1, list }))
+    writeList(KEY, 1, list)
   } catch {
     noteStorageFull()
     persisted = false
@@ -36,19 +36,26 @@ function write(list: Provider[]) {
 
 export function subscribeProviders(cb: () => void) {
   listeners.add(cb)
-  const onStorage = (e: StorageEvent) => {
-    if (e.key !== KEY) return
-    current = load()
+  // Another tab saved this list, or the phone's storage just finished loading.
+  const off = subscribeKey(KEY, () => {
+    current = null
     cb()
-  }
-  window.addEventListener("storage", onStorage)
+  })
   return () => {
     listeners.delete(cb)
-    window.removeEventListener("storage", onStorage)
+    off()
   }
 }
 
-export const providersSnapshot = (): ProviderStore => (current ??= load())
+export const providersSnapshot = (): ProviderStore => {
+  if (current) return current
+  // Until the phone's storage has loaded, the screens show their loading state (never an empty list as if real).
+  if (!isReady()) {
+    void ready()
+    return SERVER
+  }
+  return (current = load())
+}
 export const providersServerSnapshot = (): ProviderStore => SERVER
 
 const list = () => providersSnapshot().list

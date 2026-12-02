@@ -1,8 +1,9 @@
 /**
- * Site surveys saved in this browser (localStorage), like the saved deployments: nothing goes to a server until the
+ * Site surveys saved on this phone (lib/sync/local-db.ts), like the saved deployments: nothing goes to a server until the
  * Postgres database exists. A small external store for useSyncExternalStore; other tabs follow through the storage
  * event. If the browser blocks storage, the page works for the visit and says so (`persisted: false`).
  */
+import { isReady, readList, ready, subscribeKey, writeList } from "../sync/local-db"
 import { noteStorageFull } from "../sync/storage-full"
 import { decodeSurvey, mergeSurveys, type Survey } from "./model"
 import { markChanged } from "../sync/state"
@@ -17,9 +18,8 @@ const listeners = new Set<() => void>()
 
 function load(): SurveyStore {
   try {
-    const raw = window.localStorage.getItem(KEY)
-    const v = raw ? (JSON.parse(raw) as { list?: unknown }) : null
-    const list = Array.isArray(v?.list) ? v.list.map(decodeSurvey).filter((s): s is Survey => s !== null) : []
+    const v = readList(KEY)
+    const list = v ? v.list.map(decodeSurvey).filter((s): s is Survey => s !== null) : []
     return { loaded: true, persisted: true, list }
   } catch {
     return { loaded: true, persisted: false, list: current?.list ?? [] }
@@ -29,7 +29,7 @@ function load(): SurveyStore {
 function write(list: Survey[]) {
   let persisted = true
   try {
-    window.localStorage.setItem(KEY, JSON.stringify({ v: 1, list }))
+    writeList(KEY, 1, list)
   } catch {
     noteStorageFull()
     persisted = false
@@ -40,19 +40,26 @@ function write(list: Survey[]) {
 
 export function subscribeSurveys(cb: () => void) {
   listeners.add(cb)
-  const onStorage = (e: StorageEvent) => {
-    if (e.key !== KEY) return
-    current = load()
+  // Another tab saved this list, or the phone's storage just finished loading.
+  const off = subscribeKey(KEY, () => {
+    current = null
     cb()
-  }
-  window.addEventListener("storage", onStorage)
+  })
   return () => {
     listeners.delete(cb)
-    window.removeEventListener("storage", onStorage)
+    off()
   }
 }
 
-export const surveysSnapshot = (): SurveyStore => (current ??= load())
+export const surveysSnapshot = (): SurveyStore => {
+  if (current) return current
+  // Until the phone's storage has loaded, the screens show their loading state (never an empty list as if real).
+  if (!isReady()) {
+    void ready()
+    return SERVER
+  }
+  return (current = load())
+}
 export const surveysServerSnapshot = (): SurveyStore => SERVER
 
 const list = () => surveysSnapshot().list

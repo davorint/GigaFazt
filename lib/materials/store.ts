@@ -1,7 +1,8 @@
 /**
- * The master materials list in this browser (localStorage), like the surveys: the first time, the starting list is
+ * The master materials list on this phone (lib/sync/local-db.ts), like the surveys: the first time, the starting list is
  * saved so its ids stay put (surveys point to items by id). Other tabs follow through the storage event.
  */
+import { isReady, readList, ready, subscribeKey, writeList } from "../sync/local-db"
 import { noteStorageFull } from "../sync/storage-full"
 import { typeOldStarter, decodeItem, mergeItems, starterCatalog, withEffective, type Item } from "./catalog"
 import { markChanged, readState } from "../sync/state"
@@ -17,19 +18,18 @@ const listeners = new Set<() => void>()
 
 function load(): CatalogStore {
   try {
-    const raw = window.localStorage.getItem(KEY)
-    if (raw === null) {
+    const v = readList(KEY)
+    if (v === null) {
       const items = starterCatalog()
-      window.localStorage.setItem(KEY, JSON.stringify({ v: 2, items }))
+      writeList(KEY, 2, items)
       return { loaded: true, persisted: true, items }
     }
-    const v = JSON.parse(raw) as { v?: unknown; items?: unknown }
-    let items = Array.isArray(v?.items) ? v.items.map(decodeItem).filter((x): x is Item => x !== null) : []
+    let items = v.list.map(decodeItem).filter((x): x is Item => x !== null)
     // Saved before materials had types (v 1): the starters get theirs, once.
-    if (v?.v === 1) {
+    if (v.v === 1) {
       const before = items
       items = items.map(typeOldStarter)
-      window.localStorage.setItem(KEY, JSON.stringify({ v: 2, items }))
+      writeList(KEY, 2, items)
       // The ones the database already has are sent with their type (after this read, not during it).
       const meta = readState().meta.materials
       const typed = items.filter((x, i) => x !== before[i] && meta[x.id]).map((x) => x.id)
@@ -44,7 +44,7 @@ function load(): CatalogStore {
 function write(items: Item[]) {
   let persisted = true
   try {
-    window.localStorage.setItem(KEY, JSON.stringify({ v: 2, items }))
+    writeList(KEY, 2, items)
   } catch {
     noteStorageFull()
     persisted = false
@@ -55,19 +55,26 @@ function write(items: Item[]) {
 
 export function subscribeCatalog(cb: () => void) {
   listeners.add(cb)
-  const onStorage = (e: StorageEvent) => {
-    if (e.key !== KEY) return
-    current = load()
+  // Another tab saved this list, or the phone's storage just finished loading.
+  const off = subscribeKey(KEY, () => {
+    current = null
     cb()
-  }
-  window.addEventListener("storage", onStorage)
+  })
   return () => {
     listeners.delete(cb)
-    window.removeEventListener("storage", onStorage)
+    off()
   }
 }
 
-export const catalogSnapshot = (): CatalogStore => (current ??= load())
+export const catalogSnapshot = (): CatalogStore => {
+  if (current) return current
+  // Until the phone's storage has loaded, the screens show their loading state (never an empty list as if real).
+  if (!isReady()) {
+    void ready()
+    return SERVER
+  }
+  return (current = load())
+}
 export const catalogServerSnapshot = (): CatalogStore => SERVER
 
 const items = () => catalogSnapshot().items

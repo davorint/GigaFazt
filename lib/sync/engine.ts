@@ -43,7 +43,8 @@ import { decodeContract, type Contract } from "../contracts/model"
 import { contractsStore } from "../contracts/store"
 import { applyRemoteSurveys, surveysSnapshot } from "../survey/store"
 import { MAX_CHANGES, REV_OVERLAP, SYNC_KINDS, kindsToSync, type Change, type SyncKind, type SyncResponse } from "./protocol"
-import { dirtyTotal, markChanged, onSyncChange, pendingCount, readState, updateState } from "./state"
+import { ready } from "./local-db"
+import { dirtyTotal, markChanged, onSyncChange, pendingCount, readState, setRev, updateKind, updateState } from "./state"
 import { kindAllowed } from "../team/roles"
 import { rememberedAccess } from "../team/access-cache"
 
@@ -245,53 +246,62 @@ async function syncKind(kind: SyncKind, name: string): Promise<void> {
     // Outcomes of what was sent.
     const merged: [string, string][] = []
     const lost: Kept[] = []
-    updateState((st) => {
-      for (const r of body.results) {
-        const m = st.meta[kind][r.id]
-        if (!m) continue
-        const stillSame = m.dirty === sent.get(r.id)
-        if (r.outcome === "saved" || r.outcome === "kept-server") {
-          if (r.version === 0) delete st.meta[kind][r.id]
-          // Saved: this copy is that version. Kept-server: the base stays, so the server's copy coming back is applied,
-          // unless it was edited here again while this ran: that newer edit is sent next (and wins, being newer).
-          else if (r.outcome === "saved") st.meta[kind][r.id] = { ...m, v: r.version, dirty: stillSame ? 0 : m.dirty }
-          else {
-            st.meta[kind][r.id] = { ...m, dirty: stillSame ? 0 : m.dirty }
-            if (stillSame) lost.push({ kind, id: r.id, label: labelOf(a.get(r.id)) })
+    // Applied on the stored entries (another tab may have edited one of these records while this ran).
+    await updateKind(
+      kind,
+      body.results.map((r) => r.id),
+      (meta) => {
+        for (const r of body.results) {
+          const m = meta[r.id]
+          if (!m) continue
+          const stillSame = m.dirty === sent.get(r.id)
+          if (r.outcome === "saved" || r.outcome === "kept-server") {
+            if (r.version === 0) delete meta[r.id]
+            // Saved: this copy is that version. Kept-server: the base stays, so the server's copy coming back is
+            // applied, unless it was edited here again while this ran: that newer edit is sent next (and wins).
+            else if (r.outcome === "saved") meta[r.id] = { ...m, v: r.version, dirty: stillSame ? 0 : m.dirty }
+            else {
+              meta[r.id] = { ...m, dirty: stillSame ? 0 : m.dirty }
+              if (stillSame) lost.push({ kind, id: r.id, label: labelOf(a.get(r.id)) })
+            }
+          } else if (r.outcome === "merged") {
+            delete meta[r.id]
+            merged.push([r.id, r.into])
           }
-        } else if (r.outcome === "merged") {
-          delete st.meta[kind][r.id]
-          merged.push([r.id, r.into])
         }
       }
-    })
+    )
     for (const [from, to] of merged) remapItem(from, to)
     if (lost.length) setStatus({ kept: [...status.kept.filter((x) => !lost.some((y) => y.kind === x.kind && y.id === x.id)), ...lost] })
 
     // What changed elsewhere (and what was just saved, which comes back too).
     const upserts: unknown[] = []
     const deletes: string[] = []
-    updateState((st) => {
-      for (const r of body.records) {
-        const m = st.meta[kind][r.id]
-        if (m && m.dirty > 0) {
-          // Edited here again while this ran: keep the local copy, send it next on top of this version.
-          st.meta[kind][r.id] = { ...m, v: r.version }
-          continue
+    await updateKind(
+      kind,
+      body.records.map((r) => r.id),
+      (meta) => {
+        for (const r of body.records) {
+          const m = meta[r.id]
+          if (m && m.dirty > 0) {
+            // Edited here again while this ran: keep the local copy, send it next on top of this version.
+            meta[r.id] = { ...m, v: r.version }
+            continue
+          }
+          if (m && m.v === r.version && !r.deleted) continue
+          // Here before syncing (never uploaded) and in the database too: the newer copy wins, never silently lost.
+          const local = !m ? (a.get(r.id) as { updatedAt?: string } | undefined) : undefined
+          if (local && !r.deleted && typeof local.updatedAt === "string" && local.updatedAt > r.editedAt) {
+            meta[r.id] = { v: r.version, dirty: 1, at: local.updatedAt }
+            continue
+          }
+          meta[r.id] = { v: r.version, dirty: 0, at: r.editedAt, ...(r.deleted ? { del: true } : {}) }
+          if (r.deleted) deletes.push(r.id)
+          else upserts.push(r.data)
         }
-        if (m && m.v === r.version && !r.deleted) continue
-        // Here before syncing (never uploaded) and in the database too: the newer copy wins, never silently lost.
-        const local = !m ? (a.get(r.id) as { updatedAt?: string } | undefined) : undefined
-        if (local && !r.deleted && typeof local.updatedAt === "string" && local.updatedAt > r.editedAt) {
-          st.meta[kind][r.id] = { v: r.version, dirty: 1, at: local.updatedAt }
-          continue
-        }
-        st.meta[kind][r.id] = { v: r.version, dirty: 0, at: r.editedAt, ...(r.deleted ? { del: true } : {}) }
-        if (r.deleted) deletes.push(r.id)
-        else upserts.push(r.data)
       }
-      st.rev[kind] = Math.max(st.rev[kind], body.rev)
-    })
+    )
+    setRev(kind, body.rev)
     a.apply(upserts, deletes)
     const rejected = body.results.filter((r) => r.outcome === "rejected")
     if (rejected.length) {
@@ -372,6 +382,8 @@ async function changedKinds(s: ReturnType<typeof readState>): Promise<SyncKind[]
  */
 export async function syncNow(mode: "full" | "check" = "full"): Promise<void> {
   if (typeof window === "undefined") return
+  // Never before the phone's copy has loaded: "not loaded yet" must not look like "nothing here".
+  await ready()
   if (running) {
     again = true
     if (mode === "full") againFull = true

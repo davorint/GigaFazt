@@ -1,8 +1,10 @@
 /**
- * A list of records saved in this browser (localStorage) and synced through the database (lib/sync), the same way
- * the clients or locations are, for the lists added later (stock movements, units, client reports). Other tabs follow
- * through the storage event; every local save or delete is marked for the sync engine.
+ * A list of records saved on this phone (lib/sync/local-db.ts: IndexedDB, or localStorage where it can't be used) and
+ * synced through the database (lib/sync), the same way the clients or locations are, for the lists added later (stock
+ * movements, units, client reports). Other tabs follow; every local save or delete is marked for the sync engine.
+ * Until the phone's storage has loaded, the snapshot says `loaded: false` (screens show their loading state).
  */
+import { isReady, readList, ready, subscribeKey, writeList } from "./local-db"
 import { noteStorageFull } from "./storage-full"
 import { markChanged } from "./state"
 import type { SyncKind } from "./protocol"
@@ -16,9 +18,8 @@ export function createListStore<T extends { id: string; updatedAt: string }>(key
 
   function load(): ListStore<T> {
     try {
-      const raw = window.localStorage.getItem(key)
-      const v = raw ? (JSON.parse(raw) as { list?: unknown }) : null
-      const list = Array.isArray(v?.list) ? v.list.map(decode).filter((x): x is T => x !== null) : []
+      const v = readList(key)
+      const list = v ? v.list.map(decode).filter((x): x is T => x !== null) : []
       return { loaded: true, persisted: true, list }
     } catch {
       return { loaded: true, persisted: false, list: current?.list ?? [] }
@@ -27,7 +28,7 @@ export function createListStore<T extends { id: string; updatedAt: string }>(key
   function write(list: T[]) {
     let persisted = true
     try {
-      window.localStorage.setItem(key, JSON.stringify({ v: 1, list }))
+      writeList(key, 1, list)
     } catch {
       noteStorageFull()
       persisted = false
@@ -35,21 +36,27 @@ export function createListStore<T extends { id: string; updatedAt: string }>(key
     current = { loaded: true, persisted, list }
     listeners.forEach((l) => l())
   }
-  const snapshot = (): ListStore<T> => (current ??= load())
+  const snapshot = (): ListStore<T> => {
+    if (current) return current
+    if (!isReady()) {
+      void ready()
+      return SERVER
+    }
+    return (current = load())
+  }
   const list = () => snapshot().list
 
   return {
     subscribe(cb: () => void) {
       listeners.add(cb)
-      const onStorage = (e: StorageEvent) => {
-        if (e.key !== key) return
-        current = load()
+      // Another tab saved this list, or the phone's storage just finished loading.
+      const off = subscribeKey(key, () => {
+        current = null
         cb()
-      }
-      window.addEventListener("storage", onStorage)
+      })
       return () => {
         listeners.delete(cb)
-        window.removeEventListener("storage", onStorage)
+        off()
       }
     },
     snapshot,
