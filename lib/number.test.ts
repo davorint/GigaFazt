@@ -21,6 +21,10 @@ describe("numbers as people type them (review 2026-12-01)", () => {
     expect(parseNumber("−24")).toBe(-24)
     expect(parseNumber(".5")).toBe(0.5)
   })
+  it("half typed: a trailing separator is the number so far", () => {
+    expect(parseNumber("396,")).toBe(396)
+    expect(parseNumber("1.")).toBe(1)
+  })
   it("ambiguous or not a number", () => {
     for (const x of ["", "abc", "12,3456", "1,23,4", "1.2.3", "1e5", "--1"]) expect(parseNumber(x)).toBeNaN()
   })

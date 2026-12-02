@@ -327,6 +327,7 @@
         "cancel": "Cancelar",
         "needAmount": "Escribe el monto.",
         "needDate": "Escribe la fecha.",
+        "futureDate": "La fecha es posterior a hoy: un pago se registra el día en que se recibió.",
         "saved": "Pago de {amount} de {name} guardado. Pagado hasta {covered}."
       },
       "history": {

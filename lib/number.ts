@@ -5,11 +5,14 @@
  * - Only commas: one comma before 1–2 digits is a decimal ("396,50", "0,5"); groups of three are thousands
  *   ("1,234", "12,345,678"); anything else ("12,3456") is not a number.
  * - Only dots: one is the decimal point; several must be groups of three (thousands, "1.234.567").
+ * - A trailing separator is still being typed: "396," is 396 for now.
  * NaN when it isn't a number.
  */
 export function parseNumber(raw: string): number {
   let s = raw.trim().replace(/[\s$]/g, "").replace(/[−–]/g, "-").replace(/^\+/, "")
   if (!s) return NaN
+  // Half typed ("396," on the way to "396,50"): the number so far, so the field doesn't flash an error mid-typing.
+  if (/^-?\d+[,.]$/.test(s)) s = s.slice(0, -1)
   const comma = s.lastIndexOf(",")
   const dot = s.lastIndexOf(".")
   if (comma >= 0 && dot >= 0) s = comma > dot ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "")

@@ -97,6 +97,8 @@ export function PaymentForm({ t, client, l, onDone }: { t: T; client: Client; l:
   const save = () => {
     if (!amount || amount <= 0) return setError(t("pay.form.needAmount"))
     if (!date) return setError(t("pay.form.needDate"))
+    // A payment is money already received: a date ahead (a mistyped year) would land it in the wrong month's figures.
+    if (date > localToday()) return setError(t("pay.form.futureDate"))
     const p = newPayment({ clientId: client.id, amount, date, method, reference: reference.trim(), notes: notes.trim(), by: readState().name })
     paymentsStore.save(p)
     const after = ledger(client, [...paymentsStore.list()], localToday())

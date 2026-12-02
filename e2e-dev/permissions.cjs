@@ -76,6 +76,9 @@ const TECH = "Prueba Campo tecnico"
     const O = { cookie: `gf_interno=${cookie("oficina")}`, "content-type": "application/json", "x-interno-nombre": "Prueba" }
     const rt = async (url, body) => { const r = await fetch(B + url, { method: "POST", headers: O, body: JSON.stringify(body) }); return `${r.status} ${(await r.json().catch(() => ({}))).error ?? ""}`.trim() }
     console.log("oficina adds router:", await rt("/api/interno/routers", { action: "create", name: "Prueba Campo R" }), "rotates:", await rt("/api/interno/routers", { action: "rotate", id: "wdtest-fld-router" }), "moves access:", await rt("/api/interno/routers/rest", { action: "save", id: "wdtest-fld-router", host: "example.org", fingerprint: "AA" }))
+    // Record history follows the role's kinds: Cobranza reads clients' history, not contracts' or bills to pay.
+    const hist = async (kind) => (await fetch(B + `/api/interno/historial?kind=${kind}&borrados=1`, { headers: { cookie: `gf_interno=${cookie("cobranza")}` } })).status
+    console.log("cobranza history clients:", await hist("clients"), "contratos:", await hist("contratos"), "porpagar:", await hist("porpagar"))
     console.log("cobranza edits site:", JSON.stringify(await put(cookie("cobranza"), "sites", { ...site, name: "x", updatedAt: now() }, (await ver("sites", site.id)).version)))
   } finally {
     for (const id of ["wdtest-fld-j1", "wdtest-fld-j2", "wdtest-fld-j3"]) {
