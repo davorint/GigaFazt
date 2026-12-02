@@ -20,6 +20,7 @@ import { routerDigest } from "@/lib/wispdavor/routers-server"
 import { decodeContract, type Contract } from "@/lib/contracts/model"
 import { decodeProvider, type Provider } from "@/lib/providers/model"
 import { SITE_URL } from "@/lib/site"
+import { loadAdjustments } from "@/lib/adjustments/server"
 
 /**
  * The daily summary to the team's chat (lib/interno/digest.ts), through the same Telegram / webhook as the web reports.
@@ -43,6 +44,7 @@ async function run() {
       reports: await rows<Report>("reports", decodeReport),
       clients: await rows<Client>("clients", decodeClient),
       payments: await rows<Payment>("payments", decodePayment),
+      adjustments: await loadAdjustments(),
       tools: await rows<Tool>("tools", decodeTool),
       items: await rows<Item>("materials", decodeItem),
       moves: await rows<Move>("stock_moves", decodeMove),

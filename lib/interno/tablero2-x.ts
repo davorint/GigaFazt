@@ -18,6 +18,7 @@ import { isOpen, type Report } from "../reports/model"
 import { siteLabel, type Site } from "../sites/model"
 import { REPAIR_GROUPS, type RepairGroup } from "./tablero2-more"
 import { liveOn, type Tone } from "./tablero2"
+import type { Adjustment } from "@/lib/adjustments/model"
 
 // ── Revenue tree (circle packing) ───────────────────────────────────────────
 
@@ -29,7 +30,7 @@ export type TreeNode = { id: string; name: string; children: (TreeNode | Leaf)[]
  * client's value is what its services live today charge this month (dated prices, as the MRR; a suspended one still
  * owes it; a scheduled install isn't a client yet).
  */
-export function revenueTree(sites: Site[], clients: Client[], payments: Payment[], today: string): TreeNode {
+export function revenueTree(sites: Site[], clients: Client[], payments: Payment[], today: string, adj: Adjustment[] = []): TreeNode {
   const known = new Map(sites.map((s) => [s.id, s]))
   const bySite = new Map<string, Map<string, Leaf[]>>()
   for (const c of clients) {
@@ -40,7 +41,7 @@ export function revenueTree(sites: Site[], clients: Client[], payments: Payment[
     const siteId = site ? site.id : ""
     // One tower: everyone is in it. Several: the client's own tower, or "" (no tower written down).
     const tower = !site ? "" : site.towers.length === 1 ? site.towers[0].id : site.towers.some((t) => t.id === c.towerId) ? c.towerId : ""
-    const tone: Tone = live.some((s) => s.status === "suspendido") ? "suspendido" : ledger(c, payments, today).status
+    const tone: Tone = live.some((s) => s.status === "suspendido") ? "suspendido" : ledger(c, payments, today, adj).status
     const leaf: Leaf = { id: c.id, value, tone, place: [c.tower, c.apartment].filter(Boolean).join(" · "), plan: live.find((s) => s.type === "internet")?.plan.trim() ?? "" }
     const towers = bySite.get(siteId) ?? new Map<string, Leaf[]>()
     towers.set(tower, [...(towers.get(tower) ?? []), leaf])

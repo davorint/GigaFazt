@@ -70,13 +70,13 @@ export function NoticesApp() {
   if (!d.loaded) return null
   const today = localToday()
   const cutDate = cutDateTyped || payBy(today)
-  const restoreIds = new Set(cutLists(d.clients, d.payments, today).restore.map((r) => r.clientId))
+  const restoreIds = new Set(cutLists(d.clients, d.payments, today, d.adjustments).restore.map((r) => r.clientId))
   const withService = d.clients.filter((c) => c.services.some((s) => s.status !== "cancelado"))
   const who: Client[] = withService.filter((c) => {
     if (audience === "activos") return true
     if (audience === "despliegue") return !!site && c.siteId === site
     if (audience === "reconectar") return restoreIds.has(c.id)
-    const st = ledger(c, d.payments, today).status
+    const st = ledger(c, d.payments, today, d.adjustments).status
     return audience === "atrasados" ? st === "atrasado" : st === "por-vencer"
   })
   const link = (c: Client) => {
@@ -85,7 +85,7 @@ export function NoticesApp() {
   }
   const values = (c: Client): string[] => {
     const first = c.name.trim().split(/\s+/)[0] || clientLabel(c)
-    const l = ledger(c, d.payments, today)
+    const l = ledger(c, d.payments, today, d.adjustments)
     if (template === "reconexion") return [first]
     if (template === "mantenimiento") return [first, place, dayLabel(date), detail]
     if (template === "corte") return [first, mxn(l.owed), dayLabel(cutDate), link(c)]
@@ -95,8 +95,8 @@ export function NoticesApp() {
   }
   // A cut-off notice only to who owes something (never "you owe $0.00") and has no payment promise still standing (they
   // aren't cut: Cortes and the automatic notice skip them too).
-  const targets = template === "corte" ? who.filter((c) => ledger(c, d.payments, today).owed > 0.005 && !(c.promiseDate && c.promiseDate >= today)) : who
-  const promisedOut = template === "corte" ? who.filter((c) => c.promiseDate && c.promiseDate >= today && ledger(c, d.payments, today).owed > 0.005).length : 0
+  const targets = template === "corte" ? who.filter((c) => ledger(c, d.payments, today, d.adjustments).owed > 0.005 && !(c.promiseDate && c.promiseDate >= today)) : who
+  const promisedOut = template === "corte" ? who.filter((c) => c.promiseDate && c.promiseDate >= today && ledger(c, d.payments, today, d.adjustments).owed > 0.005).length : 0
   const rows = targets.map((c) => ({ c, phone: waNumber(c.whatsapp || c.phone), values: values(c) }))
   // Maintenance needs its place, date and detail before anything goes out.
   const incomplete = template === "mantenimiento" && (!place.trim() || !date || !detail.trim())

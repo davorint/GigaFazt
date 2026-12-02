@@ -19,7 +19,7 @@ export function MapApp() {
   const d = useWispData()
   // A técnico sees no payments (owner 2026-12-01): no "atrasados" count or color on the map.
   const pays = useSees("payments")
-  const sites = useMemo(() => (d.loaded ? mapSites(d.sites, d.surveys, d.clients, d.payments, localToday()).map((s) => (pays ? s : { ...s, late: 0 })) : []), [d.loaded, d.sites, d.surveys, d.clients, d.payments, pays])
+  const sites = useMemo(() => (d.loaded ? mapSites(d.sites, d.surveys, d.clients, d.payments, localToday(), d.adjustments).map((s) => (pays ? s : { ...s, late: 0 })) : []), [d.loaded, d.sites, d.surveys, d.clients, d.payments, d.adjustments, pays])
   const line = useCallback((s: MapSite) => [t("clients", { n: s.clients }), s.late ? t("late", { n: s.late }) : "", s.suspended ? t("suspended", { n: s.suspended }) : ""].filter(Boolean).join(" · "), [t])
   if (!d.loaded) return null
   return (

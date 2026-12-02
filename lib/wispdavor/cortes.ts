@@ -13,16 +13,17 @@
 import { clientLabel, type Client, type Service } from "../clients/model"
 import { clientCommands, type ClientCommands } from "../mikrotik/advanced"
 import { ledger, type Payment } from "../payments/model"
+import type { Adjustment } from "@/lib/adjustments/model"
 
 export type CutRow = { clientId: string; serviceId: string; name: string; siteId: string; user: string; plan: string; owed: number; lateMonths: string[]; promise: string }
 export type CutLists = { cut: CutRow[]; restore: CutRow[]; promised: CutRow[]; noUser: CutRow[] }
 
 const internet = (c: Client, status: Service["status"]) => c.services.filter((s) => s.type === "internet" && s.status === status)
 
-export function cutLists(clients: Client[], payments: Payment[], today: string): CutLists {
+export function cutLists(clients: Client[], payments: Payment[], today: string, adj: Adjustment[] = []): CutLists {
   const out: CutLists = { cut: [], restore: [], promised: [], noUser: [] }
   for (const c of clients) {
-    const l = ledger(c, payments, today)
+    const l = ledger(c, payments, today, adj)
     const row = (s: Service): CutRow => ({ clientId: c.id, serviceId: s.id, name: clientLabel(c), siteId: c.siteId, user: s.pppoeUser.trim(), plan: s.plan.trim(), owed: Math.round(l.owed * 100) / 100, lateMonths: l.lateMonths, promise: c.promiseDate })
     if (l.status === "atrasado") {
       for (const s of internet(c, "activo")) {

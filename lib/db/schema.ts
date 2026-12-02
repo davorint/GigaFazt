@@ -991,3 +991,42 @@ export const routerBackupParts = pgTable(
   },
   (t) => [uniqueIndex("router_backup_parts_pk").on(t.routerId, t.upload, t.idx)]
 )
+
+/**
+ * Pruebas en equipo (2026-12-02): each attempt at a check on real equipment (lib/pruebas/catalog.ts), never changed:
+ * the latest per router and check is its current result. `role` = what the router was said to be then (homelab, chr,
+ * edificio, olt); `output` = what was pasted or what the server got (≤ 20 KB).
+ */
+export const equipmentTests = pgTable(
+  "equipment_tests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    routerId: text("router_id"),
+    role: text("role").notNull(),
+    checkId: text("check_id").notNull(),
+    verdict: text("verdict").notNull(),
+    output: text("output").notNull().default(""),
+    note: text("note").notNull().default(""),
+    createdBy: text("created_by").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("equipment_tests_check_idx").on(t.routerId, t.checkId, t.createdAt)]
+)
+
+// ── Ajustes (Cobranza, 2026-12-02) ──────────────────────────────────────────
+
+/** Credits and charges on a client's months (synced kind "ajustes"; lib/adjustments/model.ts). Admins only write. */
+export const adjustments = pgTable(
+  "adjustments",
+  {
+    id: text("id").primaryKey(),
+    clientId: text("client_id").notNull().default(""),
+    /** descuento | falla | cargo */
+    kind: text("kind").notNull().default("descuento"),
+    fromMonth: text("from_month").notNull().default(""),
+    data: jsonb("data").notNull(),
+    ...shared(),
+  },
+  (t) => [index("adjustments_rev_idx").on(t.rev), index("adjustments_client_idx").on(t.clientId)]
+)
+export const adjustmentVersions = versions("adjustment_versions", "adjustment_id")

@@ -1390,6 +1390,10 @@
     "ref": "Reference: {digest}"
   },
   "portal": {
+    "adjustmentsTitle": "Adjustments to your account",
+    "adjustmentsLead": "Discounts and charges that change what you pay in those months.",
+    "adjKinds": {"descuento": "Discount", "falla": "Days without service", "cargo": "Charge"},
+    "receiptAdjustments": "That month's adjustments",
     "metaTitle": "My account · GigaFazt",
     "eyebrow": "Your account",
     "loading": "Loading your account…",

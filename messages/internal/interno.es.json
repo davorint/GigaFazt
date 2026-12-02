@@ -156,7 +156,12 @@
             "name": "WireGuard",
             "desc": "El tablero de cada router: uso de CPU, memoria, disco y temperatura, tráfico por carrier (6 meses), su lugar en el túnel WireGuard y su usuario y contraseña.",
             "metaTitle": "WireGuard · GigaFazt interno"
-          }
+          },
+        "pruebas": {
+          "name": "Pruebas en equipo",
+          "desc": "Lo que falta probar en un equipo de verdad (agente, REST, respaldos, túnel, OLT), paso a paso, con el resultado guardado. Solo administradores.",
+          "metaTitle": "Pruebas en equipo · GigaFazt interno"
+        }
         }
       }
     },

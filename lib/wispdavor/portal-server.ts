@@ -18,6 +18,8 @@ import { reportCode, type ReportCategory, type ReportStatus } from "../reports/m
 import { newId } from "../survey/id"
 import { amountToCharge, type PayKind } from "./online"
 import { siteOutage } from "./monitor-server"
+import { signed, type AdjKind, type Adjustment } from "@/lib/adjustments/model"
+import { loadAdjustments } from "@/lib/adjustments/server"
 
 export const PORTAL_READS_PER_HOUR = 60
 /** 24 random bytes as base64url: 32 characters. */
@@ -58,6 +60,8 @@ export type PortalView = {
   services: { type: string; plan: string; monthly: number | null; status: string }[]
   balance: { status: PayStatus; monthly: number; owed: number; lateMonths: string[]; coveredUntil: string; nextDue: string }
   payments: { date: string; amount: number; method: string; reference: string }[]
+  /** Ajustes of the last 12 months, newest first, with the reason the client sees (never the internal note). */
+  adjustments: { month: string; kind: AdjKind; reason: string; amount: number }[]
   reports: { code: string; category: ReportCategory; status: ReportStatus; createdAt: string; resolvedAt: string }[]
   today: string
   /** Online payment (phase 2), null when Stripe isn't set up on the host. */
@@ -114,13 +118,13 @@ export async function portalView(token: string, sender: string, online: (c: Clie
     resolvedAt: String(data.resolvedAt ?? ""),
   }))
   const today = todayInMexico()
-  const v = view(client, payments, reports, today)
+  const v = view(client, payments, reports, today, await loadAdjustments([client.id]))
   return { kind: "ok", view: { ...v, online: await online(client, amountToCharge(v.balance)), outage: await siteOutage(client.siteId).catch(() => null) } }
 }
 
 /** What the portal shows of a client (pure, for tests). */
-export function view(client: Client, payments: Payment[], reports: PortalView["reports"], today: string): PortalView {
-  const l = ledger(client, payments, today)
+export function view(client: Client, payments: Payment[], reports: PortalView["reports"], today: string, adj: Adjustment[] = []): PortalView {
+  const l = ledger(client, payments, today, adj)
   return {
     firstName: client.name.trim().split(/\s+/)[0] ?? "",
     place: [client.building, client.tower, client.apartment].filter(Boolean).join(" · ") || clientLabel(client),
@@ -131,6 +135,10 @@ export function view(client: Client, payments: Payment[], reports: PortalView["r
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, 24)
       .map((p) => ({ date: p.date, amount: p.amount, method: p.method, reference: p.reference })),
+    adjustments: l.months
+      .slice(-12)
+      .reverse()
+      .flatMap((m) => m.adjustments.map((a) => ({ month: m.month, kind: a.kind, reason: a.reason, amount: signed(a) }))),
     reports,
     today,
     online: null,

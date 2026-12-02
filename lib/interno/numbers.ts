@@ -11,11 +11,13 @@
  */
 import { DROP_DB } from "../wispdavor/red"
 import type { Client } from "../clients/model"
-import { addMonths, chargeFor, ledger, monthOf, type Payment } from "../payments/model"
+import { addMonths, monthCharge, ledger, monthOf, type Payment } from "../payments/model"
 import { hoursToSolve, type Report } from "../reports/model"
 import { siteCost, siteLabel, linksCost, siteProfit, unpricedLinks, type Site } from "../sites/model"
 import { clientStatus, lightDrop, monthlyTotal, type CancelReason } from "../clients/model"
 import { lightStatus } from "../clients/optics"
+import type { Adjustment } from "@/lib/adjustments/model"
+import { adjustmentsOf } from "@/lib/adjustments/model"
 
 export type MonthNumbers = {
   month: string
@@ -45,9 +47,10 @@ export function activeAt(c: Client, month: string): boolean {
   return c.services.some((s) => (!s.start || s.start <= end) && (s.status !== "cancelado" || (!!s.cancelledAt && s.cancelledAt > end)))
 }
 
-export function monthNumbers(clients: Client[], payments: Payment[], reports: Report[], months: string[]): MonthNumbers[] {
+export function monthNumbers(clients: Client[], payments: Payment[], reports: Report[], months: string[], adj: Adjustment[] = []): MonthNumbers[] {
   return months.map((month) => {
-    const expected = clients.reduce((a, c) => a + chargeFor(c, month), 0)
+    // Billed: services after their adjustments (credits and charges); collected stays the money received.
+    const expected = clients.reduce((a, c) => a + monthCharge(c, month, adjustmentsOf(adj, c.id)), 0)
     const collected = payments.filter((p) => monthOf(p.date) === month).reduce((a, p) => a + p.amount, 0)
     const services = clients.flatMap((c) => c.services)
     const activeClients = clients.filter((c) => activeAt(c, month)).length
@@ -145,12 +148,12 @@ const REPORTS_FOR_RISK = 2
  * payment promise past its date, REPORTS_FOR_RISK or more reports in REPORT_DAYS days, or weak or falling light (below
  * the ONT's margin, or 2 dB or more lost since the first reading). Most reasons first, then the most owed.
  */
-export function clientsAtRisk(clients: Client[], payments: Payment[], reports: Report[], today: string): AtRisk[] {
+export function clientsAtRisk(clients: Client[], payments: Payment[], reports: Report[], today: string, adj: Adjustment[] = []): AtRisk[] {
   const since = Date.parse(`${today}T00:00:00Z`) - REPORT_DAYS * 864e5
   const out: AtRisk[] = []
   for (const c of clients) {
     if (clientStatus(c) !== "activo") continue
-    const l = ledger(c, payments, today)
+    const l = ledger(c, payments, today, adj)
     const reasons: RiskReason[] = []
     if (l.status === "atrasado") reasons.push("atrasado")
     if (c.promiseDate && c.promiseDate < today && l.owed > 0) reasons.push("promesa")

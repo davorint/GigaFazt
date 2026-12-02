@@ -37,7 +37,7 @@ export function FunnelApp() {
       }
     })()
   }, [months])
-  const all = useMemo(() => (events && d.loaded ? months.map((m) => funnelMonth(d.clients, d.payments, events, m, today)) : []), [events, d.loaded, d.clients, d.payments, months, today])
+  const all = useMemo(() => (events && d.loaded ? months.map((m) => funnelMonth(d.clients, d.payments, events, m, today, d.adjustments)) : []), [events, d.loaded, d.clients, d.payments, d.adjustments, months, today])
   if (!d.loaded) return null
   const pick = month || months[0] || ""
   const f = all.find((x) => x.month === pick)

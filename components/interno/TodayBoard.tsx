@@ -24,6 +24,7 @@ import { DownloadFiles } from "./DownloadFiles"
 import { useAccess } from "@/lib/team/me-client"
 import { kindAllowed } from "@/lib/team/roles"
 import type { SyncKind } from "@/lib/sync/protocol"
+import { adjustmentsStore } from "@/lib/adjustments/store"
 
 const A = "/interno/admin"
 const LINK = "text-sm text-zinc-100 underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none rounded"
@@ -39,13 +40,14 @@ function useData() {
   const surveys = useSyncExternalStore(subscribeSurveys, surveysSnapshot, surveysServerSnapshot).list
   const reports = useSyncExternalStore(reportsStore.subscribe, reportsStore.snapshot, reportsStore.serverSnapshot).list
   const payments = useSyncExternalStore(paymentsStore.subscribe, paymentsStore.snapshot, paymentsStore.serverSnapshot).list
+  const adjustments = useSyncExternalStore(adjustmentsStore.subscribe, adjustmentsStore.snapshot, adjustmentsStore.serverSnapshot).list
   const moves = useSyncExternalStore(movesStore.subscribe, movesStore.snapshot, movesStore.serverSnapshot).list
   const units = useSyncExternalStore(unitsStore.subscribe, unitsStore.snapshot, unitsStore.serverSnapshot).list
   const notes = useSyncExternalStore(notesStore.subscribe, notesStore.snapshot, notesStore.serverSnapshot).list
   const payables = useSyncExternalStore(payablesStore.subscribe, payablesStore.snapshot, payablesStore.serverSnapshot).list
   const receivables = useSyncExternalStore(receivablesStore.subscribe, receivablesStore.snapshot, receivablesStore.serverSnapshot).list
   const contracts = useSyncExternalStore(contractsStore.subscribe, contractsStore.snapshot, contractsStore.serverSnapshot).list
-  return { loaded: clients.loaded, clients: clients.list, sites, tools, providers, items, surveys, reports, payments, moves, units, notes, payables, receivables, contracts }
+  return { loaded: clients.loaded, clients: clients.list, sites, tools, providers, items, surveys, reports, payments, adjustments, moves, units, notes, payables, receivables, contracts }
 }
 
 /** One card per thing that needs attention; nothing when its count is 0 (those go in the "En orden" line). */
@@ -105,12 +107,12 @@ export function TodayBoard() {
   // clients each keystroke used to recompute every balance (review 2026-12-01).
   const query = useDeferredValue(q)
   const searchId = useId()
-  const { loaded, clients, sites, tools, providers, items, surveys, reports, payments, moves, units, notes, payables, receivables, contracts } = d
+  const { loaded, clients, sites, tools, providers, items, surveys, reports, payments, adjustments, moves, units, notes, payables, receivables, contracts } = d
   // Read only in the browser (never while the page is prerendered: the date would be the build's).
   const today = loaded ? localToday() : ""
   const summary = useMemo(
-    () => !loaded ? null : todaySummary({ clients, sites, tools, providers, items, reports, payments, moves, units, notes, payables, receivables, contracts }, today),
-    [loaded, clients, sites, tools, providers, items, reports, payments, moves, units, notes, payables, receivables, contracts, today]
+    () => !loaded ? null : todaySummary({ clients, sites, tools, providers, items, reports, payments, adjustments, moves, units, notes, payables, receivables, contracts }, today),
+    [loaded, clients, sites, tools, providers, items, reports, payments, adjustments, moves, units, notes, payables, receivables, contracts, today]
   )
   const hits = useMemo(() => searchAll({ clients, sites, tools, providers, items, surveys, reports, notes, units }, query), [clients, sites, tools, providers, items, surveys, reports, notes, units, query])
   if (!loaded || !summary) return null

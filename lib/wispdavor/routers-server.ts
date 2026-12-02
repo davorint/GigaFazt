@@ -14,6 +14,8 @@ import { dropStaleParts, queueDailyBackup } from "./backups-server"
 import { hardwareRetention, recordHardware } from "./hardware-server"
 import { recordHealth, sweepSilent } from "./monitor-server"
 import { MAX_ACTIONS, SUSPENDED_PROFILE, pollOf, resendMinutes, type PollMinutes, actionLine, desiredUsers, diffRouter, parseReport, safe, unmanagedUsers, type Action, type ActionKind, type Desired, type Diff, type Unmanaged } from "./routers"
+import { loadAdjustments } from "@/lib/adjustments/server"
+import type { Adjustment } from "@/lib/adjustments/model"
 
 export type Router = { id: string; siteId: string; name: string; pppoe: boolean; hotspot: boolean; auto: boolean; pollMinutes: PollMinutes; pollScript: PollMinutes; lastSeenAt: string; createdAt: string }
 
@@ -79,7 +81,7 @@ export async function routerForAuth(header: string): Promise<Router | null> {
 }
 
 /** The clients of a deployment and their payments (what decides each PPPoE user's desired state). */
-async function siteClients(siteId: string): Promise<{ clients: Client[]; payments: Payment[] }> {
+async function siteClients(siteId: string): Promise<{ clients: Client[]; payments: Payment[]; adjustments: Adjustment[] }> {
   const pool = getPool()
   const rows = (await pool.query(`select id, data from clients where deleted_at is null and data->>'siteId' = $1`, [siteId])).rows as { id: string; data: unknown }[]
   const clients = rows.map((r) => {
@@ -87,14 +89,14 @@ async function siteClients(siteId: string): Promise<{ clients: Client[]; payment
     if (c) c.id = r.id
     return c
   }).filter((c): c is Client => c !== null)
-  if (!clients.length) return { clients, payments: [] }
+  if (!clients.length) return { clients, payments: [], adjustments: [] }
   const pay = (await pool.query(`select client_id, data from payments where deleted_at is null and client_id = any($1)`, [clients.map((c) => c.id)])).rows as { client_id: string; data: unknown }[]
   // Each payment keeps its own row's client (decoded first, then filtered, so nothing shifts).
   const payments = pay.flatMap((r) => {
     const p = decodePayment(r.data)
     return p ? [{ ...p, clientId: r.client_id }] : []
   })
-  return { clients, payments }
+  return { clients, payments, adjustments: await loadAdjustments(clients.map((c) => c.id)) }
 }
 
 /** What the router has (its last report). */
@@ -105,8 +107,8 @@ async function routerState(routerId: string) {
 /** The differences and missing users of a router right now (for the staff page and the automatic switch). */
 export async function routerDiff(r: Router): Promise<{ changes: Diff[]; missing: Desired[]; unmanaged: Unmanaged[] }> {
   if (!r.pppoe || !r.siteId) return { changes: [], missing: [], unmanaged: [] }
-  const { clients, payments } = await siteClients(r.siteId)
-  return { ...diffRouter(desiredUsers(clients, payments, todayInMexico()), await routerState(r.id)), unmanaged: unmanagedUsers(clients) }
+  const { clients, payments, adjustments } = await siteClients(r.siteId)
+  return { ...diffRouter(desiredUsers(clients, payments, todayInMexico(), adjustments), await routerState(r.id)), unmanaged: unmanagedUsers(clients) }
 }
 
 /** Differences become actions (skipping a user with one already pending or recently sent). */

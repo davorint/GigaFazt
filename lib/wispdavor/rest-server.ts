@@ -20,6 +20,7 @@ import { setServiceHold, setServiceStatus } from "./routers-server"
 import { EXPORT_SCRIPT, PROTOCOLS, bool, isReadOp, normalizeFingerprint, num, opProblem, opToApi, opToRest, validHost, type Op, type Protocol } from "./rest"
 import { saveConfig, type SavedConfig } from "./backups-server"
 import { collectReply, encodeSentence, readSentences } from "./ros-api"
+import { loadAdjustments } from "@/lib/adjustments/server"
 
 const TIMEOUT_MS = 8000
 
@@ -428,7 +429,7 @@ export async function restAct(routerId: string, action: RestAction, user: string
   // a change against them would be undone at its next report, so it's refused with what to do instead.
   const auto = (((await getPool().query(`select auto and pppoe as auto from routers where id = $1`, [routerId])).rows[0] as { auto: boolean } | undefined)?.auto) ?? false
   const client = svc ? await loadClient(svc.clientId) : null
-  const desired = client ? desiredUsers([client], await loadPayments(client.id), todayInMexico()).find((d) => d.user === user) : undefined
+  const desired = client ? desiredUsers([client], await loadPayments(client.id), todayInMexico(), await loadAdjustments([client.id])).find((d) => d.user === user) : undefined
   let error = ""
   try {
     if (auto && desired) {

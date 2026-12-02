@@ -78,8 +78,8 @@ export function TableroApp() {
   const today = loaded ? localToday() : ""
   const sim = useMemo(() => (demo && today ? demoSet(today) : null), [demo, today])
   const src = useMemo(
-    () => sim ?? { clients: d.clients, payments: d.payments, reports: reports.list, sites: d.sites, surveys: d.surveys, agenda: agenda.list },
-    [sim, d.clients, d.payments, reports.list, d.sites, d.surveys, agenda.list]
+    () => sim ? { ...sim, adjustments: [] } : { clients: d.clients, payments: d.payments, adjustments: d.adjustments, reports: reports.list, sites: d.sites, surveys: d.surveys, agenda: agenda.list },
+    [sim, d.clients, d.payments, d.adjustments, reports.list, d.sites, d.surveys, agenda.list]
   )
 
   useEffect(() => {
@@ -110,18 +110,18 @@ export function TableroApp() {
   }, [funnelMonthNow])
 
   const months = useMemo(() => (today ? lastMonths(today.slice(0, 7), period) : []), [today, period])
-  const rows = useMemo(() => (loaded ? monthNumbers(src.clients, src.payments, src.reports, months) : []), [loaded, src, months])
-  const year = useMemo(() => (loaded ? monthNumbers(src.clients, src.payments, src.reports, lastMonths(today.slice(0, 7), 12)) : []), [loaded, src, today])
-  const fc = useMemo(() => (rows.length ? forecast(src.clients, year, today.slice(0, 7)) : null), [rows.length, src, year, today])
+  const rows = useMemo(() => (loaded ? monthNumbers(src.clients, src.payments, src.reports, months, src.adjustments) : []), [loaded, src, months])
+  const year = useMemo(() => (loaded ? monthNumbers(src.clients, src.payments, src.reports, lastMonths(today.slice(0, 7), 12), src.adjustments) : []), [loaded, src, today])
+  const fc = useMemo(() => (rows.length ? forecast(src.clients, year, today.slice(0, 7), src.adjustments) : null), [rows.length, src, year, today])
   const sites = useMemo(() => (loaded ? siteNumbers(src.sites, src.clients) : []), [loaded, src])
   const funnelEvents = sim ? sim.events : events
-  const funnel = useMemo(() => (funnelEvents && loaded && funnelMonthNow ? funnelMonth(src.clients, src.payments, funnelEvents, funnelMonthNow, today) : null), [funnelEvents, loaded, src, funnelMonthNow, today])
+  const funnel = useMemo(() => (funnelEvents && loaded && funnelMonthNow ? funnelMonth(src.clients, src.payments, funnelEvents, funnelMonthNow, today, src.adjustments) : null), [funnelEvents, loaded, src, funnelMonthNow, today])
   const reasons = useMemo(() => (loaded ? cancelReasons(src.clients, months) : []), [loaded, src, months])
   const mix = useMemo(() => (loaded ? planMix(src.clients) : null), [loaded, src])
   const light = useMemo(() => (loaded ? lightHistogram(src.clients) : null), [loaded, src])
   const ages = useMemo(() => (loaded ? reportAges(src.reports) : null), [loaded, src])
   const backlog = useMemo(() => (loaded ? installBacklog(src.agenda, today) : null), [loaded, src, today])
-  const mapRows = useMemo<MapSite[]>(() => (loaded ? mapSites(src.sites, src.surveys, src.clients, src.payments, today) : []), [loaded, src, today])
+  const mapRows = useMemo<MapSite[]>(() => (loaded ? mapSites(src.sites, src.surveys, src.clients, src.payments, today, src.adjustments) : []), [loaded, src, today])
 
   if (!loaded || !fc || !mix || !light || !ages || !backlog) return <p className="mt-6 text-sm text-zinc-400">{t("loading")}</p>
   const labels = rows.map((r) => short(r.month))

@@ -28,6 +28,7 @@ import { ledger, type Payment } from "../payments/model"
 import { BACKUP_CHUNK } from "./backups"
 import { AGENT_HW_LINES, MAX_IFACES, parseHw, parseIf, type HwReading, type IfReading } from "./hardware"
 import { ONT_SLICE, parsePing, type GatewayPing, type OntPing } from "./monitor"
+import type { Adjustment } from "@/lib/adjustments/model"
 
 export const SUSPENDED_PROFILE = "DSX-suspendido"
 export const MAX_ACTIONS = 20
@@ -91,10 +92,10 @@ export function parseReport(text: string): Report {
 export type Desired = { user: string; clientId: string; serviceId: string; profile: string; disabled: boolean; suspended: boolean; plan: string }
 
 /** What each PPPoE user of these clients should be on the router (internet services with a user and a plan). */
-export function desiredUsers(clients: Client[], payments: Payment[], today: string): Desired[] {
+export function desiredUsers(clients: Client[], payments: Payment[], today: string, adj: Adjustment[] = []): Desired[] {
   const out: Desired[] = []
   for (const c of clients) {
-    const l = ledger(c, payments, today)
+    const l = ledger(c, payments, today, adj)
     const cut = l.status === "atrasado" && !(c.promiseDate && c.promiseDate >= today)
     // A manual hold (not for debt) stays suspended whatever the balance says.
     for (const s of c.services) {

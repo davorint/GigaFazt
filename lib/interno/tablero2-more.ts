@@ -16,6 +16,7 @@ import type { Report, ReportCategory } from "../reports/model"
 import { siteLabel, type Site } from "../sites/model"
 import { activeAt } from "./numbers"
 import { liveOn } from "./tablero2"
+import type { Adjustment } from "@/lib/adjustments/model"
 
 // ── Revenue streams ─────────────────────────────────────────────────────────
 
@@ -69,7 +70,7 @@ export type StatusFlows = { months: string[]; counts: Record<FlowState, number>[
  * Each client's standing at every month in `months` (oldest first): its Cobranza status while it has a live service,
  * "baja" the month it left, then nothing. A client not yet with us is left out of that month.
  */
-export function statusFlows(clients: Client[], payments: Payment[], months: string[], today: string): StatusFlows {
+export function statusFlows(clients: Client[], payments: Payment[], months: string[], today: string, adj: Adjustment[] = []): StatusFlows {
   const cur = monthOf(today)
   const byClient = new Map<string, Payment[]>()
   for (const p of payments) byClient.set(p.clientId, [...(byClient.get(p.clientId) ?? []), p])
@@ -83,7 +84,7 @@ export function statusFlows(clients: Client[], payments: Payment[], months: stri
       // With service: how it stands; the month after its last one with service: "baja"; otherwise not counted.
       // The current month as of today: a scheduled install isn't a client yet.
       const on = m === cur ? c.services.some((s) => liveOn(s, today)) : activeAt(c, m)
-      const st: FlowState | null = on ? (ledger(asOf(c, m), mine.filter((p) => p.date <= at), at).status as PayStatus) : prev && prev !== "baja" ? "baja" : null
+      const st: FlowState | null = on ? (ledger(asOf(c, m), mine.filter((p) => p.date <= at), at, adj).status as PayStatus) : prev && prev !== "baja" ? "baja" : null
       if (st) counts[i][st]++
       if (st && prev) pair.set(`${i - 1}|${prev}|${st}`, (pair.get(`${i - 1}|${prev}|${st}`) ?? 0) + 1)
       prev = st

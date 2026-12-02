@@ -11,6 +11,7 @@ import { sendText } from "../reports/notify"
 import { SITE_URL } from "../site"
 import { monthNumbers } from "./numbers"
 import { weeklyText } from "./outlook"
+import { loadAdjustments } from "@/lib/adjustments/server"
 
 const KEY = "semanal"
 
@@ -31,8 +32,9 @@ export async function runWeekly(today: string, force = false): Promise<{ sent: b
   const payments = await rows<Payment>("payments", decodePayment)
   const reports = await rows<Report>("reports", decodeReport)
   const outages = Number(((await pool.query(`select count(*)::int as n from outages where started_at > now() - interval '7 days'`).catch(() => ({ rows: [{ n: 0 }] }))).rows[0] as { n: number }).n)
-  const [m] = monthNumbers(clients, payments, reports, [today.slice(0, 7)])
-  const text = weeklyText({ clients, payments, reports, today, outages, expectedMonth: m.expected, collectedMonth: m.collected, link: `${SITE_URL}/interno/admin/numeros` })
+  const adjustments = await loadAdjustments()
+  const [m] = monthNumbers(clients, payments, reports, [today.slice(0, 7)], adjustments)
+  const text = weeklyText({ clients, payments, adjustments, reports, today, outages, expectedMonth: m.expected, collectedMonth: m.collected, link: `${SITE_URL}/interno/admin/numeros` })
   const r = await sendText("semanal", text)
   // No chat set up on the host (Telegram or webhook): nothing went, so it isn't marked as sent.
   if (r.telegram === null && r.webhook === null) return { sent: false, reason: "no-channel" }

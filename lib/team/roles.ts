@@ -24,7 +24,7 @@ export const decodeRole = (v: unknown): Role => (ROLES as readonly unknown[]).in
 export type Access = { admin: boolean; role: Role }
 
 const TECH_KINDS: SyncKind[] = ["instalaciones", "sites"]
-const COBRANZA_KINDS: SyncKind[] = ["clients", "sites", "reports", "payments", "notes", "agenda", "porcobrar"]
+const COBRANZA_KINDS: SyncKind[] = ["clients", "sites", "reports", "payments", "notes", "agenda", "porcobrar", "ajustes"]
 
 /**
  * Kinds a role reads but doesn't change: cobranza sees deployments (a client's building) but doesn't edit them (its
@@ -40,7 +40,10 @@ export function kindAllowed(a: Access, kind: SyncKind): boolean {
 
 /** The kinds a session may change. */
 export function kindWritable(a: Access, kind: SyncKind): boolean {
-  if (a.admin || a.role === "oficina") return true
+  if (a.admin) return true
+  // Ajustes change what a client owes: admins only (owner, 2026-12-02); Oficina and Cobranza read them.
+  if (kind === "ajustes") return false
+  if (a.role === "oficina") return true
   return kindAllowed(a, kind) && !READ_ONLY[a.role].includes(kind)
 }
 
@@ -57,7 +60,7 @@ export function areaAllowed(a: Access, area: Area): boolean {
 }
 
 /** Admin-only pages (Usuarios y accesos opens for everyone: each person changes their own password there). */
-const ADMIN_PAGES = ["/interno/admin/actividad"]
+const ADMIN_PAGES = ["/interno/admin/actividad", "/interno/equipos-telecom/pruebas"]
 
 /** Pages (path prefixes under /interno) each role can open; "/interno" alone is the home page. */
 const PAGES: Record<Exclude<Role, "oficina">, string[]> = {

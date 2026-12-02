@@ -142,7 +142,7 @@ export function Tablero2App() {
   const reports = useSyncExternalStore(reportsStore.subscribe, reportsStore.snapshot, reportsStore.serverSnapshot)
   const today = d.loaded ? localToday() : ""
   const sim = useMemo(() => (demo && today ? demoSet(today) : null), [demo, today])
-  const src = useMemo(() => sim ?? { clients: d.clients, payments: d.payments, sites: d.sites, surveys: d.surveys, reports: reports.list }, [sim, d.clients, d.payments, d.sites, d.surveys, reports.list])
+  const src = useMemo(() => (sim ? { ...sim, adjustments: [] } : { clients: d.clients, payments: d.payments, adjustments: d.adjustments, sites: d.sites, surveys: d.surveys, reports: reports.list }), [sim, d.clients, d.payments, d.adjustments, d.sites, d.surveys, reports.list])
 
   useEffect(() => {
     let live = true
@@ -203,9 +203,9 @@ export function Tablero2App() {
   const cur = today.slice(0, 7)
   const months = useMemo(() => (cur ? lastMonths(cur, period) : []), [cur, period])
   const year = useMemo(() => (cur ? lastMonths(cur, 12) : []), [cur])
-  const rows = useMemo(() => (d.loaded ? monthNumbers(src.clients, src.payments, [], months) : []), [d.loaded, src, months])
-  const yearRows = useMemo(() => (d.loaded ? monthNumbers(src.clients, src.payments, [], year) : []), [d.loaded, src, year])
-  const fc = useMemo(() => (yearRows.length ? forecast(src.clients, yearRows, cur) : null), [yearRows, src, cur])
+  const rows = useMemo(() => (d.loaded ? monthNumbers(src.clients, src.payments, [], months, src.adjustments) : []), [d.loaded, src, months])
+  const yearRows = useMemo(() => (d.loaded ? monthNumbers(src.clients, src.payments, [], year, src.adjustments) : []), [d.loaded, src, year])
+  const fc = useMemo(() => (yearRows.length ? forecast(src.clients, yearRows, cur, src.adjustments) : null), [yearRows, src, cur])
   // "Now" is today everywhere: a scheduled install (a service starting later) isn't a client, income or MRR yet.
   const flow = useMemo(() => moneyFlow(src.sites, src.clients, today), [src, today])
   const bridge = useMemo(() => (months.length ? mrrBridge(src.clients, addMonths(months[0], -1), cur, today) : null), [src, months, cur, today])
@@ -218,7 +218,7 @@ export function Tablero2App() {
   // Second round (owner, 2026-11-22: "more, way more impressive").
   const streams = useMemo(() => revenueStreams(src.clients, months), [src, months])
   const flowMonths = useMemo(() => (cur ? lastMonths(cur, Math.min(period, 6)) : []), [cur, period])
-  const flows = useMemo(() => (today ? statusFlows(src.clients, src.payments, flowMonths, today) : null), [src, flowMonths, today])
+  const flows = useMemo(() => (today ? statusFlows(src.clients, src.payments, flowMonths, today, src.adjustments) : null), [src, flowMonths, today])
   const sky = useMemo(() => skyline(src.sites, src.clients, today), [src, today])
   const light = useMemo(() => lightRows(src.sites, src.clients), [src])
   const stars = useMemo(() => (today ? tenure(src.clients, src.sites, today) : []), [src, today])
@@ -232,7 +232,7 @@ export function Tablero2App() {
   const strips = useMemo(() => (carriers && nowMs ? carriers.continuity.map((c) => ({ c, strip: continuityStrip(c, nowMs) })) : []), [carriers, nowMs])
   const forecasts = useMemo(() => (carriers && today ? saturation(src.sites, carriers.daily, today) : []), [carriers, src, today])
   // Fourth round (owner, 2026-11-23: "5 more custom made, cutting edge").
-  const tree = useMemo(() => (today ? revenueTree(src.sites, src.clients, src.payments, today) : null), [src, today])
+  const tree = useMemo(() => (today ? revenueTree(src.sites, src.clients, src.payments, today, src.adjustments) : null), [src, today])
   // Mapa de ingresos as towers (owner 2026-11-28): every deployment built floor by floor, clients in their apartments.
   const built = useMemo(() => (tree && today ? buildSites(src.sites, src.surveys, src.clients, new Map(leavesOf(tree).map((l) => [l.id, l])), src.reports, today) : []), [tree, src, today])
   const liveFigures = useMemo(() => (sim ? (nowMs ? demoLive(sim, nowMs) : null) : liveFig && liveFig !== "error" ? liveFig : null), [sim, nowMs, liveFig])

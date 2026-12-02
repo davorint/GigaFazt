@@ -37,6 +37,7 @@ import { decodeReceivable } from "../finance/receivables"
 import { decodeContract } from "../contracts/model"
 import { getPool } from "../db/client"
 import { MAX_RECORDS, type Change, type Outcome, type Remote, type SyncKind, type SyncResponse } from "./protocol"
+import { decodeAdjustment } from "../adjustments/model"
 
 const ID = /^[\w-]{6,64}$/
 
@@ -250,6 +251,17 @@ export const SPECS: Record<SyncKind, KindSpec> = {
       if (!p) return null
       const d = { ...p, id }
       return { data: d, cols: { kind: d.kind, name: d.name.slice(0, 200), status: d.status } }
+    },
+  },
+  ajustes: {
+    table: "adjustments",
+    versions: "adjustment_versions",
+    fk: "adjustment_id",
+    read: (id, data) => {
+      const a = decodeAdjustment(data)
+      if (!a) return null
+      const d = { ...a, id }
+      return { data: d, cols: { client_id: d.clientId, kind: d.kind, from_month: d.from } }
     },
   },
   instalaciones: {

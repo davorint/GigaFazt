@@ -1,0 +1,169 @@
+{
+  "pruebas": {
+    "back": "← Equipos de Telecom",
+    "kicker": "Uso interno · Equipos de Telecom · Pruebas",
+    "title": "Pruebas en equipo",
+    "lead": "Lo que construimos con los manuales y falta probar en un equipo de verdad. Elige el equipo, sigue cada prueba y marca cómo salió: lo que el servidor puede ver se pone en verde solo; lo demás, pega lo que respondió el equipo. Todo queda guardado.",
+    "device": "Equipo",
+    "olt": "OLT Huawei MA5608T",
+    "noRouters": "Todavía no hay routers registrados. Agrega uno en WispDavor → Routers y pega su script.",
+    "role": "¿Qué es este router?",
+    "roles": {
+      "homelab": "Router de pruebas (casa)",
+      "chr": "Servidor Vultr (CHR)",
+      "edificio": "Router de un edificio con clientes",
+      "olt": "OLT"
+    },
+    "roleHint": {
+      "homelab": "Aquí se prueba todo, también lo que cambia cosas (usuarios de prueba, comandos).",
+      "chr": "Se prueba todo, y además el túnel WireGuard como servidor.",
+      "edificio": "Solo pruebas que leen: nada cambia ni corta el servicio de los clientes.",
+      "olt": "Sin conexión a la OLT: corre cada comando display y pega lo que responde."
+    },
+    "progress": "{done} de {total} probadas · {ok} funcionan · {bad} no",
+    "how": {
+      "auto": "Lo revisa el servidor",
+      "run": "Lo corre el servidor",
+      "paste": "Pega la respuesta"
+    },
+    "commands": "Comandos",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "check": "Volver a comprobar",
+    "run": "Correr la prueba",
+    "running": "Corriendo…",
+    "paste": "Respuesta del equipo",
+    "pasteHint": "Pega aquí lo que respondió. Si es un /export, usa «/export hide-sensitive» para no pegar contraseñas.",
+    "note": "Nota (opcional)",
+    "verdict": {
+      "pasa": "Funciona",
+      "falla": "No funciona",
+      "omitida": "Omitir"
+    },
+    "saved": "Guardado.",
+    "error": "No se pudo guardar. Revisa la conexión e inténtalo de nuevo.",
+    "last": "Último resultado: {verdict} · {when} · {by}",
+    "never": "Sin probar",
+    "evidence": {
+      "ok": "Bien",
+      "bad": "Todavía no",
+      "unknown": "Sin datos"
+    },
+    "parsed": {
+      "health": "Lecturas encontradas: {names}",
+      "healthNone": "No encontré lecturas en el texto (en un CHR es normal: no tiene sensores).",
+      "rtt": "Latencia promedio: {ms} ms",
+      "rttNone": "No encontré AVG-RTT en el texto.",
+      "board": "Tarjetas: {boards}",
+      "boardNone": "No encontré tarjetas en el texto.",
+      "onts": "{n, plural, one {# ONT} other {# ONTs}} ({online} en línea)",
+      "ontsNone": "No encontré ONTs en el texto.",
+      "optical": "Luz que recibe la ONT: {dbm} dBm",
+      "opticalNone": "No encontré «Rx optical power» en el texto."
+    },
+    "noAccess": "Falta configurar el acceso REST o API de este router (WispDavor → Router en vivo).",
+    "history": "Intentos anteriores",
+    "checks": {
+      "agent-report": {
+        "title": "El agente reporta",
+        "what": "El script de WispDavor corre en el router y manda su reporte cada intervalo. Prueba que el router alcanza el sitio con su llave y su certificado.",
+        "steps": "Pega el script del router (WispDavor → Routers → Script) en la terminal de WinBox. Espera un intervalo. Los comandos de abajo muestran el script y su programador."
+      },
+      "agent-data": {
+        "title": "El reporte trae los datos",
+        "what": "Lo que manda el agente llega completo: usuarios PPPoE, sesiones abiertas y tráfico.",
+        "steps": "Con el agente reportando, compara el número de usuarios y sesiones del router con lo que muestra el servidor."
+      },
+      "action-roundtrip": {
+        "title": "El router hace lo que se le pide",
+        "what": "El servidor le pide al agente crear un usuario PPPoE de prueba y luego borrarlo. Prueba la ida y vuelta de acciones (cortes y reconexiones usan lo mismo).",
+        "steps": "Presiona «Correr la prueba» y espera dos intervalos: el agente crea un usuario wdtest-… y luego lo deshabilita. Al terminar, bórralo con /ppp secret remove [find where name~\"wdtest-\"]."
+      },
+      "hardware": {
+        "title": "Lecturas del equipo",
+        "what": "CPU, memoria, disco, tiempo encendido, temperatura y voltaje llegan al tablero WireGuard.",
+        "steps": "Con el agente reportando, revisa que haya lecturas recientes. En un CHR la temperatura y el voltaje vienen vacíos: es normal."
+      },
+      "health-names": {
+        "title": "Nombres de las lecturas",
+        "what": "Confirma cómo se llaman temperatura y voltaje en este modelo (el agente los busca por nombre).",
+        "steps": "Corre el comando y pega la respuesta completa."
+      },
+      "ifaces": {
+        "title": "Tráfico por carrier",
+        "what": "El agente encuentra la interfaz de cada salida a internet y cuenta su tráfico.",
+        "steps": "Con el agente reportando, revisa que haya conteos de interfaces de los últimos minutos."
+      },
+      "backup": {
+        "title": "Copia de la configuración",
+        "what": "El router guarda una copia de su configuración (sin contraseñas) en el sitio. En un router con clientes solo escribe un archivo en el router; no cambia nada más.",
+        "steps": "Presiona «Correr la prueba». Por REST la copia llega al momento; por el agente, en el siguiente reporte."
+      },
+      "rest-read": {
+        "title": "Acceso REST / API de solo lectura",
+        "what": "El sitio entra al router con el usuario de solo lectura y lee su identidad y recursos.",
+        "steps": "Configura el acceso en WispDavor → Router en vivo y presiona «Correr la prueba»."
+      },
+      "rest-live": {
+        "title": "Tráfico en vivo",
+        "what": "La vista en vivo lee las sesiones y el tráfico del momento (monitor-traffic).",
+        "steps": "Presiona «Correr la prueba»: el servidor pide la vista en vivo y muestra lo que recibió."
+      },
+      "rest-write-refused": {
+        "title": "El usuario de lectura no puede escribir",
+        "what": "Con el usuario de solo lectura, el router rechaza un cambio. Prueba que el grupo de lectura está bien hecho.",
+        "steps": "Presiona «Correr la prueba»: el servidor lee el grupo del usuario de lectura y revisa que no tenga permiso de escribir (no cambia nada)."
+      },
+      "flood-ping": {
+        "title": "Formato del flood-ping",
+        "what": "El monitoreo lee la latencia promedio del flood-ping; aquí se confirma cómo la escribe esta versión de RouterOS.",
+        "steps": "Corre el comando y pega la respuesta completa."
+      },
+      "cli-pieces": {
+        "title": "Comandos CLI en partes",
+        "what": "La vista «Comandos CLI» de los scripts de MikroTik funciona pegando cada parte en la terminal.",
+        "steps": "Pega tu /export en «Ya configurado» (MikroTik → Scripts → Comandos CLI), aplica una parte en el router de pruebas y pega aquí lo que respondió."
+      },
+      "tunnel-server": {
+        "title": "Servidor del túnel",
+        "what": "El script de servidor RouterOS de WispDavor → Túnel crea wg-gigafazt y sus peers en el CHR.",
+        "steps": "Aplica el script de servidor en el CHR, corre los comandos y pega la respuesta."
+      },
+      "tunnel-handshake": {
+        "title": "El router de pruebas entra al túnel",
+        "what": "El router de pruebas se conecta al CHR por WireGuard y el agente reporta el saludo (handshake).",
+        "steps": "Agrega el router como peer en WispDavor → Túnel, pega su script en el router y espera un intervalo."
+      },
+      "video-r2": {
+        "title": "Videos a Cloudflare R2",
+        "what": "Los videos del día de Instalaciones suben a R2. Necesita las llaves de R2 en Vercel.",
+        "steps": "Cuando R2 esté configurado, sube un video corto desde Instalaciones y revisa que aparezca."
+      },
+      "olt-version": {
+        "title": "Versión de la OLT",
+        "what": "Confirma la versión del software (los comandos de DavorOLT son para V800R018).",
+        "steps": "Entra por consola o telnet, corre los comandos y pega la respuesta."
+      },
+      "olt-board": {
+        "title": "Tarjetas de la OLT",
+        "what": "Qué tarjeta hay en cada ranura (GPON, control, energía): DavorOLT arma los comandos con eso.",
+        "steps": "Corre los comandos y pega la respuesta."
+      },
+      "olt-onts": {
+        "title": "ONTs registradas",
+        "what": "La lista de ONTs con su puerto, número y serie, para compararla con Red.",
+        "steps": "Corre los comandos y pega la respuesta."
+      },
+      "olt-optical": {
+        "title": "Luz de una ONT",
+        "what": "El formato de la lectura de luz (lo que DavorOLT y Red esperan).",
+        "steps": "Cambia 0/0 y el último 0 por el puerto y la ONT que quieras, corre los comandos y pega la respuesta."
+      },
+      "olt-davorolt": {
+        "title": "Comandos marcados VERIFICAR",
+        "what": "Los comandos de DavorOLT que no vienen en la guía de Huawei (WAN por OMCI, borrar, reiniciar). Pruébalos solo en una ONT de prueba.",
+        "steps": "Corre en una ONT de prueba el comando de DavorOLT que quieras confirmar y pega la respuesta (también si dio error)."
+      }
+    }
+  }
+}

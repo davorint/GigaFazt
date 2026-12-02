@@ -15,6 +15,7 @@
  *   without a date, from before dates were kept, no longer counts). Each month is charged at the price the service had
  *   then (its price history), so a price change doesn't rewrite past months.
  */
+import { adjustmentsOf, appliesIn, signed, type Adjustment } from "../adjustments/model"
 import { onHold, priceAt, type Client, type Service } from "../clients/model"
 import { newId } from "../survey/id"
 import { csvCell } from "../csv"
@@ -145,7 +146,21 @@ export function billingStart(c: Client, payments: Payment[], today: string): str
 
 export type PayStatus = "atrasado" | "por-vencer" | "al-corriente" | "sin-cobro"
 
-export type MonthLine = { month: string; due: string; charge: number; paid: number }
+export type MonthLine = { month: string; due: string; charge: number; paid: number; adjustments: Adjustment[] }
+
+/** No adjustments (one array, so the ledger cache keeps working for callers that pass none). */
+const NO_ADJ: Adjustment[] = []
+
+/**
+ * What a month costs a client after its adjustments (lib/adjustments): services − credits + charges, never below 0.
+ * `mine` = this client's adjustments.
+ */
+export function monthCharge(c: Client, month: string, mine: Adjustment[]): number {
+  const base = chargeFor(c, month)
+  if (!mine.length) return base
+  const delta = mine.filter((a) => appliesIn(a, month)).reduce((s, a) => s + signed(a), 0)
+  return Math.max(0, Math.round((base + delta) * 100) / 100)
+}
 
 export type Ledger = {
   monthly: number
@@ -178,27 +193,29 @@ export type Ledger = {
  * changed in place, when edited): pages ask for every client's ledger several times per render (totals, list, the
  * MikroTik list), which made Cobranza take most of a second per keystroke with 1,000 clients (review 2026-12-01).
  */
-const ledgers = new WeakMap<Client, { all: Payment[]; today: string; l: Ledger }>()
-export function ledger(c: Client, all: Payment[], today: string): Ledger {
+const ledgers = new WeakMap<Client, { all: Payment[]; adj: Adjustment[]; today: string; l: Ledger }>()
+/** `adj`: every client's adjustments (Ajustes); each client's are picked out here. */
+export function ledger(c: Client, all: Payment[], today: string, adj: Adjustment[] = NO_ADJ): Ledger {
   const hit = ledgers.get(c)
-  if (hit && hit.all === all && hit.today === today) return hit.l
-  const l = computeLedger(c, all, today)
-  ledgers.set(c, { all, today, l })
+  if (hit && hit.all === all && hit.adj === adj && hit.today === today) return hit.l
+  const l = computeLedger(c, all, today, adj)
+  ledgers.set(c, { all, adj, today, l })
   return l
 }
 
-function computeLedger(c: Client, all: Payment[], today: string): Ledger {
+function computeLedger(c: Client, all: Payment[], today: string, adj: Adjustment[]): Ledger {
   const payments = paymentsOf(all, c.id)
+  const mine = adjustmentsOf(adj, c.id)
   const monthly = monthlyDue(c)
   const start = billingStart(c, all, today)
   const current = monthOf(today)
   const paidTotal = payments.reduce((a, p) => a + p.amount, 0)
   let left = paidTotal
   const months: MonthLine[] = monthsBetween(start, current).map((month) => {
-    const charge = chargeFor(c, month)
+    const charge = monthCharge(c, month, mine)
     const paid = Math.min(left, charge)
     left -= paid
-    return { month, due: monthDue(c, month), charge, paid }
+    return { month, due: monthDue(c, month), charge, paid, adjustments: mine.filter((a) => appliesIn(a, month)) }
   })
   let coveredUntil = ""
   for (const m of months) {
@@ -211,7 +228,7 @@ function computeLedger(c: Client, all: Payment[], today: string): Ledger {
   if (allPaid)
     for (let i = 0; i < 120; i++) {
       ahead = addMonths(ahead, 1)
-      const charge = chargeFor(c, ahead)
+      const charge = monthCharge(c, ahead, mine)
       if (charge <= 0) {
         if (!c.services.some((s) => s.status !== "cancelado" && s.monthly)) break
         continue
@@ -245,7 +262,7 @@ function computeLedger(c: Client, all: Payment[], today: string): Ledger {
 export type CollectionStats = { expected: number; collected: number; late: number; lateAmount: number; soon: number; payments: number }
 
 /** This month: what the clients' services add up to, what was collected (payments dated this month), and who is late. */
-export function collectionStats(clients: Client[], payments: Payment[], today: string): CollectionStats {
+export function collectionStats(clients: Client[], payments: Payment[], today: string, adj: Adjustment[] = NO_ADJ): CollectionStats {
   const month = monthOf(today)
   const ids = new Set(clients.map((c) => c.id))
   const thisMonth = payments.filter((p) => monthOf(p.date) === month && ids.has(p.clientId))
@@ -253,14 +270,14 @@ export function collectionStats(clients: Client[], payments: Payment[], today: s
   let lateAmount = 0
   let soon = 0
   for (const c of clients) {
-    const l = ledger(c, payments, today)
+    const l = ledger(c, payments, today, adj)
     if (l.status === "atrasado") {
       late++
       lateAmount += l.owed
     }
     if (l.status === "por-vencer") soon++
   }
-  return { expected: clients.reduce((a, c) => a + chargeFor(c, month), 0), collected: thisMonth.reduce((a, p) => a + p.amount, 0), late, lateAmount, soon, payments: thisMonth.length }
+  return { expected: clients.reduce((a, c) => a + monthCharge(c, month, adjustmentsOf(adj, c.id)), 0), collected: thisMonth.reduce((a, p) => a + p.amount, 0), late, lateAmount, soon, payments: thisMonth.length }
 }
 
 /**
@@ -268,9 +285,9 @@ export function collectionStats(clients: Client[], payments: Payment[], today: s
  * service with a PPPoE user of the late clients (the plan lets the script put the account back when it's paid). A
  * client with a payment promise still standing (its day is today or later) isn't cut, as in WispDavor → Cortes.
  */
-export function morososLines(clients: Client[], payments: Payment[], today: string): string {
+export function morososLines(clients: Client[], payments: Payment[], today: string, adj: Adjustment[] = NO_ADJ): string {
   return clients
-    .filter((c) => ledger(c, payments, today).status === "atrasado" && !(c.promiseDate && c.promiseDate >= today))
+    .filter((c) => ledger(c, payments, today, adj).status === "atrasado" && !(c.promiseDate && c.promiseDate >= today))
     .flatMap((c) => c.services.filter((s) => s.type === "internet" && s.status !== "cancelado" && s.pppoeUser).map((s) => (s.plan ? `${s.pppoeUser},${s.plan}` : s.pppoeUser)))
     .join("\n")
 }

@@ -25,6 +25,7 @@ import { OXXO_DAYS, amountToCharge, centavos, cobranzaMethod, isAutopayDay, meth
 import { desiredUsers } from "./routers"
 import { waNumber, type TemplateId } from "./whatsapp"
 import { sendTemplate, whatsappConfigured } from "./whatsapp-server"
+import { loadAdjustments } from "@/lib/adjustments/server"
 
 export const stripeConfigured = () => Boolean(process.env.STRIPE_SECRET_KEY?.trim())
 export const webhookConfigured = () => Boolean(process.env.STRIPE_WEBHOOK_SECRET?.trim())
@@ -51,7 +52,7 @@ export type CheckoutResult = { url: string } | { error: "nothing" | "method" }
 
 /** A hosted Checkout for what the client owes (or a month ahead); back to their portal when done. */
 export async function startCheckout(c: Client, kind: Exclude<PayKind, "autopay">, saveCard: boolean, portal: string): Promise<CheckoutResult> {
-  const amount = amountToCharge(ledger(c, await loadPayments(c.id), todayInMexico()))
+  const amount = amountToCharge(ledger(c, await loadPayments(c.id), todayInMexico(), await loadAdjustments([c.id])))
   if (amount <= 0) return { error: "nothing" }
   if (!methodsFor(amount).includes(kind)) return { error: "method" }
   const customer = await customerFor(c)
@@ -135,7 +136,7 @@ async function afterPaid(clientId: string, kind: PayKind, amount: number, paymen
  * deployment has a router on automatic that reported within 3 of its intervals) or "manual" (staff reconnect).
  */
 async function reconnection(cl: Client): Promise<"auto" | "manual" | "late"> {
-  const desired = desiredUsers([cl], await loadPayments(cl.id), todayInMexico())
+  const desired = desiredUsers([cl], await loadPayments(cl.id), todayInMexico(), await loadAdjustments([cl.id]))
   if (!desired.length) return "manual"
   if (desired.some((d) => d.suspended)) return "late"
   if (!cl.siteId) return "manual"
@@ -200,7 +201,7 @@ export async function runAutopay(today = todayInMexico()): Promise<AutopayRun> {
   const rows = (await getPool().query(`select client_id, customer_id, payment_method_id from stripe_customers where autopay and payment_method_id <> ''`)).rows as { client_id: string; customer_id: string; payment_method_id: string }[]
   for (const r of rows) {
     const cl = await loadClient(r.client_id)
-    const owed = cl ? Math.round(ledger(cl, await loadPayments(cl.id), today).owed * 100) / 100 : 0
+    const owed = cl ? Math.round(ledger(cl, await loadPayments(cl.id), today, await loadAdjustments([cl.id])).owed * 100) / 100 : 0
     // Skipped: nothing owed, or an OXXO/SPEI payment on its way (started in the last 10 days, not yet paid).
     const onItsWay = cl
       ? ((await getPool().query(`select 1 from online_payments where client_id = $1 and kind in ('oxxo', 'spei') and status in ('pending', 'waiting') and created_at > now() - interval '10 days' limit 1`, [cl.id])).rowCount ?? 0) > 0

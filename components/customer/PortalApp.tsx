@@ -262,12 +262,17 @@ export function PortalApp({ pay }: { pay: ReactNode }) {
     })()
   }, [])
   const money = (n: number) => n.toLocaleString(locale === "en" ? "en-US" : "es-MX", { style: "currency", currency: "MXN" })
+  // The sign never wraps away from its amount (word joiner).
+  const signedMoney = (n: number) => `${n > 0 ? "+" : "−"}⁠${money(Math.abs(n))}`
+  const monthLabel = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString(locale === "en" ? "en-US" : "es-MX", { month: "long", year: "numeric" })
   const day = (d: string) => (d ? new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(locale === "en" ? "en-US" : "es-MX", { day: "numeric", month: "long", year: "numeric" }) : "—")
   const month = (m: string) => (m ? new Date(`${m}-15T12:00:00`).toLocaleDateString(locale === "en" ? "en-US" : "es-MX", { month: "long", year: "numeric" }) : "—")
 
   if (state.kind === "loading") return <p className="text-muted-foreground">{t("loading")}</p>
   if (state.kind === "error") return <p role="alert" className="rounded-xl border border-amber-400/30 p-4 text-amber-100">{t(state.code)}</p>
   const v = state.view
+  // The receipt shows the adjustments of the month it paid (by its date), as the client sees them in the portal.
+  const receiptAdj = receipt ? (v.adjustments ?? []).filter((a) => a.month === receipt.date.slice(0, 7)) : []
   const b = v.balance
   const tone = b.status === "atrasado" ? "border-red-400/40" : b.status === "por-vencer" ? "border-amber-300/40" : "border-emerald-400/30"
   return (
@@ -347,6 +352,25 @@ export function PortalApp({ pay }: { pay: ReactNode }) {
             ))}
           </ul>
         </section>
+        {v.adjustments?.length > 0 && (
+          <section aria-labelledby="pt-adjustments" className={CARD}>
+            <h2 id="pt-adjustments" className={H2}>
+              {t("adjustmentsTitle")}
+            </h2>
+            <p className="text-sm text-muted-foreground">{t("adjustmentsLead")}</p>
+            <ul className="grid gap-2">
+              {v.adjustments.map((a, i) => (
+                <li key={i} className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                  <span className="text-foreground">
+                    {monthLabel(a.month)} · {t(`adjKinds.${a.kind}`)}
+                    {a.reason ? `: ${a.reason}` : ""}
+                  </span>
+                  <span className="font-mono text-foreground">{signedMoney(a.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <PortalContract token={tokenFromHash()} day={day} />
         <section aria-labelledby="pt-reports" className={CARD}>
           <h2 id="pt-reports" className={H2}>
@@ -385,6 +409,12 @@ export function PortalApp({ pay }: { pay: ReactNode }) {
                 {receipt.reference ? ` · ${receipt.reference}` : ""}
               </dd>
             </div>
+            {receiptAdj.length > 0 && (
+              <div className="flex gap-2">
+                <dt className="text-muted-foreground">{t("receiptAdjustments")}:</dt>
+                <dd>{receiptAdj.map((a) => `${t(`adjKinds.${a.kind}`)}${a.reason ? ` (${a.reason})` : ""} ${signedMoney(a.amount)}`).join(" · ")}</dd>
+              </div>
+            )}
           </dl>
           <p className="text-xs text-muted-foreground">{t("receiptNote")}</p>
           <div className="flex gap-2 print:hidden">
@@ -401,6 +431,7 @@ export function PortalApp({ pay }: { pay: ReactNode }) {
                     { text: `${t("pdf.amount")}: ${money(receipt.amount)}`, size: 14, bold: true },
                     { text: `${t("pdf.method")}: ${t(`methods.${receipt.method}`)}`, size: 12 },
                     ...(receipt.reference ? [{ text: `${t("pdf.reference")}: ${receipt.reference}`, size: 12 }] : []),
+                    ...receiptAdj.map((a, i) => ({ text: `${i ? "" : `${t("receiptAdjustments")}: `}${t(`adjKinds.${a.kind}`)}${a.reason ? ` (${a.reason})` : ""} ${signedMoney(a.amount)}`, size: 11, gap: i ? undefined : 24 })),
                     { text: t("receiptNote"), size: 10, muted: true, gap: 40 },
                   ],
                   t("receiptTitle")

@@ -19,6 +19,7 @@ import { mxn } from "@/lib/materials/catalog"
 import { localToday } from "@/lib/clients/from-lead"
 import { readState } from "@/lib/sync/state"
 import { AgingTiles, CfdiEditor, DANGER, PaymentsEditor, STATUS_TONE, Tile } from "./FinParts"
+import { adjustmentsStore } from "@/lib/adjustments/store"
 
 type T = ReturnType<typeof useTranslations>
 const SHOWS = ["abiertas", "vencidas", "pagadas", "todas"] as const
@@ -30,6 +31,7 @@ export function ReceivablesApp() {
   const store = useSyncExternalStore(receivablesStore.subscribe, receivablesStore.snapshot, receivablesStore.serverSnapshot)
   const clients = useSyncExternalStore(subscribeClients, clientsSnapshot, clientsServerSnapshot)
   const payments = useSyncExternalStore(paymentsStore.subscribe, paymentsStore.snapshot, paymentsStore.serverSnapshot)
+  const adjustments = useSyncExternalStore(adjustmentsStore.subscribe, adjustmentsStore.snapshot, adjustmentsStore.serverSnapshot)
   const [show, setShow] = useState<Show>("abiertas")
   const [q, setQ] = useState("")
   const [openId, setOpenId] = useOpenParam("c")
@@ -39,7 +41,7 @@ export function ReceivablesApp() {
   const list = store.list
   const st = (x: Receivable): FinStatus => finStatus(x, today)
   const open = list.filter(isOpenDoc)
-  const service = serviceReceivables(clients.list, payments.list, today)
+  const service = serviceReceivables(clients.list, payments.list, today, adjustments.list)
   const serviceTotal = service.reduce((a, s) => a + s.amount, 0)
   const chargesTotal = open.reduce((a, x) => a + balanceOf(x), 0)
   // Service months count as overdue only after Cobranza's grace (the 10th for a month due the 1st), like "atrasado".

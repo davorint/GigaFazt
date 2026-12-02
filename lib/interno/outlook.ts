@@ -8,9 +8,11 @@
  * - Weekly summary: the 7 days before today against the 7 before those.
  */
 import { clientLabel, type Client } from "../clients/model"
-import { addMonths, chargeFor, ledger, type Payment } from "../payments/model"
+import { addMonths, monthCharge, ledger, type Payment } from "../payments/model"
 import type { Report } from "../reports/model"
 import { churnRate, type MonthNumbers } from "./numbers"
+import type { Adjustment } from "@/lib/adjustments/model"
+import { adjustmentsOf } from "@/lib/adjustments/model"
 
 export const FORECAST_MONTHS = 3
 const CHURN_MONTHS = 3
@@ -28,12 +30,12 @@ export function averageChurn(rows: MonthNumbers[]): number | null {
   return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null
 }
 
-export function forecast(clients: Client[], rows: MonthNumbers[], currentMonth: string): Forecast {
+export function forecast(clients: Client[], rows: MonthNumbers[], currentMonth: string, adj: Adjustment[] = []): Forecast {
   const churn = averageChurn(rows)
   const out: ForecastRow[] = []
   for (let k = 1; k <= FORECAST_MONTHS; k++) {
     const month = addMonths(currentMonth, k)
-    const scheduled = Math.round(clients.reduce((a, c) => a + chargeFor(c, month), 0) * 100) / 100
+    const scheduled = Math.round(clients.reduce((a, c) => a + monthCharge(c, month, adjustmentsOf(adj, c.id)), 0) * 100) / 100
     out.push({ month, scheduled, withChurn: Math.round(scheduled * Math.pow(1 - (churn ?? 0), k) * 100) / 100 })
   }
   return { rows: out, churn }
@@ -70,12 +72,12 @@ const vs = (a: number, b: number, m = false) => (Math.abs(a - b) < 0.005 ? "igua
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("es-MX", { timeZone: "UTC", day: "numeric", month: "short" })
 
 /** The Monday message (plain text for Telegram / the webhook). */
-export function weeklyText(p: { clients: Client[]; payments: Payment[]; reports: Report[]; today: string; outages: number; expectedMonth: number; collectedMonth: number; link: string }): string {
+export function weeklyText(p: { clients: Client[]; payments: Payment[]; adjustments?: Adjustment[]; reports: Report[]; today: string; outages: number; expectedMonth: number; collectedMonth: number; link: string }): string {
   const { now, before } = weeks(p.today)
   const a = weekFigures(p.clients, p.payments, p.reports, now)
   const b = weekFigures(p.clients, p.payments, p.reports, before)
   const late = p.clients
-    .map((c) => ({ c, l: ledger(c, p.payments, p.today) }))
+    .map((c) => ({ c, l: ledger(c, p.payments, p.today, p.adjustments) }))
     .filter((x) => x.l.status === "atrasado")
   const owed = late.reduce((s, x) => s + x.l.owed, 0)
   const active = p.clients.filter((c) => c.services.some((s) => s.status === "activo")).length

@@ -23,7 +23,7 @@ export const TOOL_PAGES = ["en-existencia", "compras"] as const
 /** The material pages (/interno/materiales/<page>). */
 export const MATERIAL_PAGES = ["en-existencia", "compras"] as const
 /** The network equipment pages (/interno/equipos-telecom/<page>). */
-export const TELECOM_PAGES = ["mikrotik", "asternos", "olt-huawei", "calculadora", "wireguard"] as const
+export const TELECOM_PAGES = ["mikrotik", "asternos", "olt-huawei", "calculadora", "wireguard", "pruebas"] as const
 /** The MikroTik pages (/interno/equipos-telecom/mikrotik/<page>). */
 export const MIKROTIK_PAGES = ["guia", "scripts"] as const
 /** The AsterNOS pages (/interno/equipos-telecom/asternos/<page>, owner 2026-11-20). */

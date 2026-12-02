@@ -6,6 +6,7 @@
  */
 import type { Client } from "../clients/model"
 import { addMonths, dueDate, GRACE_DAYS, ledger, type Payment } from "../payments/model"
+import type { Adjustment } from "@/lib/adjustments/model"
 
 /** aviso: a notice; suspension / activo: a day the client's record had its internet suspended for debt / not suspended. */
 export type FunnelEvent = { clientId: string; kind: "aviso" | "suspension" | "activo"; day: string }
@@ -25,23 +26,23 @@ const median = (xs: number[]) => {
   const m = Math.floor(s.length / 2)
   return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2)
 }
-const paidOn = (c: Client, pays: Payment[], month: string, day: string) => {
-  const line = ledger(c, pays, day).months.find((m) => m.month === month)
+const paidOn = (c: Client, pays: Payment[], month: string, day: string, adj: Adjustment[]) => {
+  const line = ledger(c, pays, day, adj).months.find((m) => m.month === month)
   return !line || line.charge - line.paid <= 0.005
 }
 
 /** One month's funnel: the clients late on it as of its 11th, and what happened next up to today. */
-export function funnelMonth(clients: Client[], payments: Payment[], events: FunnelEvent[], month: string, today: string): FunnelMonth {
+export function funnelMonth(clients: Client[], payments: Payment[], events: FunnelEvent[], month: string, today: string, adj: Adjustment[] = []): FunnelMonth {
   const lateDay = plusDays(dueDate(month), GRACE_DAYS)
   const rows: FunnelRow[] = []
   for (const c of clients) {
     const mine = payments.filter((p) => p.clientId === c.id).sort((a, b) => a.date.localeCompare(b.date))
     // Late on it: still unpaid with the payments made before its late day.
-    if (!ledger(c, mine.filter((p) => p.date < lateDay), lateDay).lateMonths.includes(month)) continue
+    if (!ledger(c, mine.filter((p) => p.date < lateDay), lateDay, adj).lateMonths.includes(month)) continue
     // Paid: the first payment day from then on after which the month is covered.
     let paidDay = ""
     for (const d of [...new Set(mine.filter((p) => p.date >= lateDay && p.date <= today).map((p) => p.date))]) {
-      if (paidOn(c, mine.filter((p) => p.date <= d), month, d)) {
+      if (paidOn(c, mine.filter((p) => p.date <= d), month, d, adj)) {
         paidDay = d
         break
       }

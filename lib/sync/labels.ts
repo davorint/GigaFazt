@@ -18,6 +18,7 @@ import { decodeMove, decodeUnit } from "../stock/model"
 import { decodeSurvey } from "../survey/model"
 import { decodeTool, toolLabel } from "../tools/model"
 import type { SyncKind } from "./protocol"
+import { decodeAdjustment } from "../adjustments/model"
 
 export function recordLabel(kind: SyncKind, data: unknown): string {
   switch (kind) {
@@ -76,6 +77,10 @@ export function recordLabel(kind: SyncKind, data: unknown): string {
     case "proyectos": {
       const p = decodeProject(data)
       return p ? `${projectLabel(p)} · ${p.kind === "kit" ? "kit" : p.status} · ${p.lines.length} líneas` : "—"
+    }
+    case "ajustes": {
+      const a = decodeAdjustment(data)
+      return a ? `${a.from}${a.to ? ` → ${a.to}` : ""} · ${a.kind} · $${a.amount}${a.reason ? ` · ${a.reason}` : ""}` : "—"
     }
     case "instalaciones": {
       const j = decodeInstallation(data)

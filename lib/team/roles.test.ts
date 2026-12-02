@@ -56,3 +56,15 @@ describe("Phase 14: roles", () => {
     expect(apiAllowed(oficina, "/api/interno/routers")).toBe(true)
   })
 })
+
+describe("ajustes: only admins change them (owner, 2026-12-02)", () => {
+  it("admins write; Oficina and Cobranza read only; técnico doesn't even read", async () => {
+    const { kindAllowed, kindWritable } = await import("./roles")
+    expect(kindWritable({ admin: true, role: "oficina" }, "ajustes")).toBe(true)
+    expect(kindAllowed({ admin: false, role: "oficina" }, "ajustes")).toBe(true)
+    expect(kindWritable({ admin: false, role: "oficina" }, "ajustes")).toBe(false)
+    expect(kindAllowed({ admin: false, role: "cobranza" }, "ajustes")).toBe(true)
+    expect(kindWritable({ admin: false, role: "cobranza" }, "ajustes")).toBe(false)
+    expect(kindAllowed({ admin: false, role: "tecnico" }, "ajustes")).toBe(false)
+  })
+})

@@ -11,6 +11,7 @@ import { newId } from "../survey/id"
 import { clientLabel, type Client } from "../clients/model"
 import { GRACE_DAYS, ledger, type Payment } from "../payments/model"
 import { decodeCfdi, decodePayments, day, emptyCfdi, idOf, isObj, legacyRep, money, pick, str, type Cfdi, type FinPayment } from "./common"
+import type { Adjustment } from "@/lib/adjustments/model"
 
 export const CHARGE_CATEGORIES = ["proyecto", "equipo", "instalacion", "servicio", "otro"] as const
 export type ChargeCategory = (typeof CHARGE_CATEGORIES)[number]
@@ -52,10 +53,10 @@ const plusDays = (d: string, n: number) => {
 }
 
 /** Every month of service still owed, per client, as Cobranza computes it (oldest first). */
-export function serviceReceivables(clients: Client[], payments: Payment[], today: string): ServiceDue[] {
+export function serviceReceivables(clients: Client[], payments: Payment[], today: string, adj: Adjustment[] = []): ServiceDue[] {
   const out: ServiceDue[] = []
   for (const c of clients) {
-    const l = ledger(c, payments, today)
+    const l = ledger(c, payments, today, adj)
     for (const m of l.months) {
       const left = Math.round((m.charge - m.paid) * 100) / 100
       if (left > 0.005) out.push({ clientId: c.id, name: clientLabel(c), month: m.month, due: m.due, lastDay: plusDays(m.due, GRACE_DAYS - 1), amount: left })

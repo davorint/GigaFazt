@@ -19,6 +19,7 @@ import { hoursToSolve, isOpen as reportOpen } from "@/lib/reports/model"
 import { clientLabel } from "@/lib/clients/model"
 import { mxn } from "@/lib/materials/catalog"
 import { localToday } from "@/lib/clients/from-lead"
+import { adjustmentsStore } from "@/lib/adjustments/store"
 
 const MONTHS = 12
 const TH = "px-3 py-2 text-left font-mono text-[0.7rem] font-normal uppercase tracking-wide text-zinc-400"
@@ -48,6 +49,7 @@ export function NumbersApp() {
   const t = useTranslations("numeros")
   const clients = useSyncExternalStore(subscribeClients, clientsSnapshot, clientsServerSnapshot)
   const payments = useSyncExternalStore(paymentsStore.subscribe, paymentsStore.snapshot, paymentsStore.serverSnapshot)
+  const adjustments = useSyncExternalStore(adjustmentsStore.subscribe, adjustmentsStore.snapshot, adjustmentsStore.serverSnapshot)
   const reports = useSyncExternalStore(reportsStore.subscribe, reportsStore.snapshot, reportsStore.serverSnapshot)
   const sites = useSyncExternalStore(subscribeSites, sitesSnapshot, sitesServerSnapshot)
   const payables = useSyncExternalStore(payablesStore.subscribe, payablesStore.snapshot, payablesStore.serverSnapshot)
@@ -56,7 +58,7 @@ export function NumbersApp() {
   if (!clients.loaded || !payments.loaded || !reports.loaded || !sites.loaded || !payables.loaded || !receivables.loaded || !agenda.loaded) return null
   const today = localToday()
   const months = lastMonths(today.slice(0, 7), MONTHS)
-  const rows = monthNumbers(clients.list, payments.list, reports.list, months)
+  const rows = monthNumbers(clients.list, payments.list, reports.list, months, adjustments.list)
   const now = rows[rows.length - 1]
   const prev = rows[rows.length - 2]
   const bySite = siteNumbers(sites.list, clients.list)
@@ -73,7 +75,7 @@ export function NumbersApp() {
   const churnNow = churnRate(rows, rows.length - 1)
   const churnPrev = churnRate(rows, rows.length - 2)
   const receivableOverdue = (() => {
-    const a = agingTotals([...receivables.list.filter(isOpenDoc).map((x) => ({ due: x.dueDate, amount: balanceOf(x) })), ...serviceReceivables(clients.list, payments.list, today).map((s) => ({ due: s.lastDay, amount: s.amount }))], today)
+    const a = agingTotals([...receivables.list.filter(isOpenDoc).map((x) => ({ due: x.dueDate, amount: balanceOf(x) })), ...serviceReceivables(clients.list, payments.list, today, adjustments.list).map((s) => ({ due: s.lastDay, amount: s.amount }))], today)
     return a.d0_30 + a.d31_60 + a.d61_90 + a.d90
   })()
   const payableOverdue = payables.list.filter((x) => isOpenDoc(x) && x.dueDate && x.dueDate < today).reduce((a, x) => a + balanceOf(x), 0)
@@ -83,7 +85,7 @@ export function NumbersApp() {
   const solved = reports.list.filter((r) => r.status === "resuelto" && r.resolvedAt && Date.parse(r.resolvedAt) >= last30).map(hoursToSolve).filter((h): h is number => h !== null)
   const mttr = solved.length ? solved.reduce((a, b) => a + b, 0) / solved.length : null
   const reasons = cancelReasons(clients.list, months)
-  const atRisk = clientsAtRisk(clients.list, payments.list, reports.list, today)
+  const atRisk = clientsAtRisk(clients.list, payments.list, reports.list, today, adjustments.list)
   const apartments = bySite.reduce((a, s) => a + s.apartments, 0)
   const activeInSites = bySite.reduce((a, s) => a + s.active, 0)
   return (
@@ -111,7 +113,7 @@ export function NumbersApp() {
         </div>
       </section>
 
-      <Outlook rows={rows} clients={clients.list} />
+      <Outlook rows={rows} clients={clients.list} adjustments={adjustments.list} />
 
       <section aria-label={t("monthly")} className="grid gap-2">
         <h2 className="text-base font-medium text-foreground">{t("monthly")}</h2>
@@ -239,10 +241,10 @@ export function NumbersApp() {
  * Phase 10: the next months' billing (an estimate: current clients at their dated prices, and the same with the average
  * churn of the last 3 months), three 12-month trends and the weekly summary on demand.
  */
-function Outlook({ rows, clients }: { rows: ReturnType<typeof monthNumbers>; clients: Parameters<typeof forecast>[0] }) {
+function Outlook({ rows, clients, adjustments }: { rows: ReturnType<typeof monthNumbers>; clients: Parameters<typeof forecast>[0]; adjustments: Parameters<typeof forecast>[3] }) {
   const t = useTranslations("numeros.outlook")
   const [msg, setMsg] = useState("")
-  const f = forecast(clients, rows, rows[rows.length - 1].month)
+  const f = forecast(clients, rows, rows[rows.length - 1].month, adjustments)
   const times = rows.map((r) => `${r.month}-15T12:00:00`)
   const when = (x: string) => monthName(x.slice(0, 7))
   const churn = rows.map((_, i) => {

@@ -19,6 +19,7 @@ import { todayInMexico } from "../lead"
 import { decodePayment, ledger, type PayStatus, type Payment } from "../payments/model"
 import { hashSalt, hit, underLimit } from "../reports/limits"
 import { phoneKey, reportCode, type ReportCategory, type ReportStatus } from "../reports/model"
+import { loadAdjustments } from "@/lib/adjustments/server"
 
 export const LOOKUPS_PER_HOUR = 30
 export const BALANCE_PER_HOUR = 20
@@ -113,7 +114,7 @@ export async function lookupBalance(phone: string, pppoe: string, sender: string
     .filter((p): p is Payment => p !== null)
     .map((p) => ({ ...p, clientId: client.id }))
   const today = todayInMexico()
-  const l = ledger(client, payments, today)
+  const l = ledger(client, payments, today, await loadAdjustments([client.id]))
   return {
     kind: "ok",
     balance: { firstName: client.name.trim().split(/\s+/)[0] ?? "", status: l.status, monthly: l.monthly, owed: Math.round(l.owed * 100) / 100, lateMonths: l.lateMonths, coveredUntil: l.coveredUntil, nextDue: l.nextDue },

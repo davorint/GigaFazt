@@ -15,6 +15,8 @@ import { paymentsStore } from "@/lib/payments/store"
 import { siteLabel } from "@/lib/sites/model"
 import { sitesServerSnapshot, sitesSnapshot, subscribeSites } from "@/lib/sites/store"
 import { readState } from "@/lib/sync/state"
+import { adjustmentsStore } from "@/lib/adjustments/store"
+import { AdjustmentsPanel } from "./AdjustmentsPanel"
 
 type T = ReturnType<typeof useTranslations>
 const SMALL = "inline-flex min-h-9 w-fit items-center rounded-full border border-white/15 px-3 text-xs text-zinc-100 hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -101,7 +103,7 @@ export function PaymentForm({ t, client, l, onDone }: { t: T; client: Client; l:
     if (date > localToday()) return setError(t("pay.form.futureDate"))
     const p = newPayment({ clientId: client.id, amount, date, method, reference: reference.trim(), notes: notes.trim(), by: readState().name })
     paymentsStore.save(p)
-    const after = ledger(client, [...paymentsStore.list()], localToday())
+    const after = ledger(client, [...paymentsStore.list()], localToday(), adjustmentsStore.list())
     // Paid up: the promise (and its note) is done.
     if (after.owed <= 0.005 && (client.promiseDate || client.promiseNote)) saveClient({ ...client, promiseDate: "", promiseNote: "", updatedAt: new Date().toISOString() })
     onDone(t("pay.form.saved", { amount: mxn(amount), name: clientLabel(client), covered: after.coveredUntil ? monthName(after.coveredUntil) : "—" }))
@@ -160,6 +162,7 @@ export function receiptText(t: T, p: Payment, c: Client | undefined, l: Ledger |
 /** The payments of one client, newest first, each removable. */
 function PaymentList({ t, clientId, limit = 12 }: { t: T; clientId?: string; limit?: number }) {
   const payments = useSyncExternalStore(paymentsStore.subscribe, paymentsStore.snapshot, paymentsStore.serverSnapshot).list
+  const adjustments = useSyncExternalStore(adjustmentsStore.subscribe, adjustmentsStore.snapshot, adjustmentsStore.serverSnapshot).list
   const clients = useSyncExternalStore(subscribeClients, clientsSnapshot, clientsServerSnapshot).list
   const [copied, setCopied] = useState("")
   const mine = payments.filter((p) => !clientId || p.clientId === clientId).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
@@ -180,7 +183,7 @@ function PaymentList({ t, clientId, limit = 12 }: { t: T; clientId?: string; lim
             {(p.reference || p.notes || p.by) && <span className="text-xs text-zinc-300">{[p.reference && t("pay.history.ref", { ref: p.reference }), p.notes, p.by && t("pay.history.by", { by: p.by })].filter(Boolean).join(" · ")}</span>}
             <span className="flex flex-wrap gap-2">
               {(() => {
-                const text = () => receiptText(t, p, c, c ? ledger(c, payments, localToday()) : null)
+                const text = () => receiptText(t, p, c, c ? ledger(c, payments, localToday(), adjustments) : null)
                 const wa = waDigits(c)
                 return (
                   <>
@@ -210,10 +213,11 @@ function PaymentList({ t, clientId, limit = 12 }: { t: T; clientId?: string; lim
 /** Inside a client's page: where it stands, "Cobrar desde", record a payment, its payments. */
 export function ClientBilling({ t, c, onChange }: { t: T; c: Client; onChange: (p: Partial<Client>) => void }) {
   const payments = useSyncExternalStore(paymentsStore.subscribe, paymentsStore.snapshot, paymentsStore.serverSnapshot).list
+  const adjustments = useSyncExternalStore(adjustmentsStore.subscribe, adjustmentsStore.snapshot, adjustmentsStore.serverSnapshot).list
   const [form, setForm] = useState(false)
   const [msg, setMsg] = useState("")
   const id = useId()
-  const l = ledger(c, payments, localToday())
+  const l = ledger(c, payments, localToday(), adjustments)
   return (
     <div className="grid gap-3">
       <p className="flex flex-wrap items-center gap-2 text-sm text-zinc-100">
@@ -257,6 +261,7 @@ export function ClientBilling({ t, c, onChange }: { t: T; c: Client; onChange: (
           {t("pay.record")}
         </button>
       )}
+      <AdjustmentsPanel c={c} all={adjustments} monthly={l.monthly} />
       <PaymentList t={t} clientId={c.id} limit={6} />
     </div>
   )
@@ -313,6 +318,7 @@ export function PaymentsPanel({ onClient }: { onClient: (id: string) => void }) 
   const t = useTranslations("clientes")
   const clients = useSyncExternalStore(subscribeClients, clientsSnapshot, clientsServerSnapshot)
   const payments = useSyncExternalStore(paymentsStore.subscribe, paymentsStore.snapshot, paymentsStore.serverSnapshot).list
+  const adjustments = useSyncExternalStore(adjustmentsStore.subscribe, adjustmentsStore.snapshot, adjustmentsStore.serverSnapshot).list
   const sites = useSyncExternalStore(subscribeSites, sitesSnapshot, sitesServerSnapshot).list
   const [filter, setFilter] = useState<PayStatus | "" | "cobro" | "sinprecio">("cobro")
   const [site, setSite] = useState("")
@@ -332,10 +338,10 @@ export function PaymentsPanel({ onClient }: { onClient: (id: string) => void }) 
   const standing = useMemo(() => {
     if (!today) return { all: [], st: null, morosos: "" }
     const all = list
-      .map((c) => ({ c, l: ledger(c, payments, today), text: fold([c.name, c.phone, c.whatsapp, c.building, c.tower, c.apartment, ...c.services.map((s) => s.pppoeUser)].join(" ")) }))
+      .map((c) => ({ c, l: ledger(c, payments, today, adjustments), text: fold([c.name, c.phone, c.whatsapp, c.building, c.tower, c.apartment, ...c.services.map((s) => s.pppoeUser)].join(" ")) }))
       .sort((a, b) => RANK[a.l.status] - RANK[b.l.status] || b.l.owed - a.l.owed || BY_NAME.compare(clientLabel(a.c), clientLabel(b.c)))
-    return { all, st: collectionStats(list, payments, today), morosos: morososLines(list, payments, today) }
-  }, [list, payments, today])
+    return { all, st: collectionStats(list, payments, today, adjustments), morosos: morososLines(list, payments, today, adjustments) }
+  }, [list, payments, adjustments, today])
   const needle = fold(query.trim())
   const rows = useMemo(() => standing.all.filter(({ c, l, text }) => (filter === "" ? true : filter === "cobro" ? l.status !== "sin-cobro" : filter === "sinprecio" ? hasUnpriced(c) : l.status === filter) && (!site || c.siteId === site) && (!needle || text.includes(needle))), [standing, filter, site, needle])
   // A hundred at a time (a phone drew 300 rows on every keystroke).

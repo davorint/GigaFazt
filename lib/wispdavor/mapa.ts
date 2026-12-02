@@ -8,11 +8,12 @@ import type { Client } from "../clients/model"
 import { ledger, type Payment } from "../payments/model"
 import { siteLabel, type Site } from "../sites/model"
 import type { Survey } from "../survey/model"
+import type { Adjustment } from "@/lib/adjustments/model"
 
 export type MapSite = { id: string; name: string; lat: number | null; lng: number | null; clients: number; late: number; suspended: number }
 export type Tone = "ok" | "late" | "suspended" | "empty"
 
-export function mapSites(sites: Site[], surveys: Survey[], clients: Client[], payments: Payment[], today: string): MapSite[] {
+export function mapSites(sites: Site[], surveys: Survey[], clients: Client[], payments: Payment[], today: string, adj: Adjustment[] = []): MapSite[] {
   return sites
     .map((s) => {
       const sv = surveys.find((x) => x.siteId === s.id && x.ident.lat !== null && x.ident.lng !== null)
@@ -24,7 +25,7 @@ export function mapSites(sites: Site[], surveys: Survey[], clients: Client[], pa
         lat: (s.lat ?? null) !== null && (s.lng ?? null) !== null ? s.lat : (sv?.ident.lat ?? null),
         lng: (s.lat ?? null) !== null && (s.lng ?? null) !== null ? s.lng : (sv?.ident.lng ?? null),
         clients: mine.length,
-        late: mine.filter((c) => ledger(c, payments, today).status === "atrasado").length,
+        late: mine.filter((c) => ledger(c, payments, today, adj).status === "atrasado").length,
         suspended: mine.filter((c) => c.services.some((x) => x.status === "suspendido")).length,
       }
     })

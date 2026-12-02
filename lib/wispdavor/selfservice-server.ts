@@ -13,6 +13,7 @@ import { portalAddress } from "./db-server"
 import { NOTIFY_STATUSES, STATUS_WORDS, decodeNotices, payBy, reminderRef, reminderToday, reportRef, type AutoNotices } from "./selfservice"
 import { waNumber } from "./whatsapp"
 import { sendTemplate, whatsappConfigured } from "./whatsapp-server"
+import { loadAdjustments } from "@/lib/adjustments/server"
 
 const KEY = "autoavisos"
 const BY = "Avisos automáticos"
@@ -54,8 +55,9 @@ export async function runReminders(today: string): Promise<ReminderRun> {
   const payments = ((await pool.query(`select data from payments where deleted_at is null`)).rows as { data: unknown }[]).map((r) => decodePayment(r.data)).filter((p): p is Payment => p !== null)
   const autopay = new Set(((await pool.query(`select client_id from stripe_customers where autopay and payment_method_id <> ''`).catch(() => ({ rows: [] }))).rows as { client_id: string }[]).map((r) => r.client_id))
   const ref = reminderRef(template, today)
+  const adjustments = await loadAdjustments()
   for (const c of clients) {
-    const l = ledger(c, payments, today)
+    const l = ledger(c, payments, today, adjustments)
     const to = waNumber(c.whatsapp || c.phone)
     const promised = Boolean(c.promiseDate && c.promiseDate >= today)
     // The cut-off notice only to someone who still has service to lose (one already suspended gets nothing from it).

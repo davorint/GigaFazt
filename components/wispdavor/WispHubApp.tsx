@@ -30,8 +30,8 @@ export function WispHubApp() {
   if (!d.loaded) return null
   const today = localToday()
   const withService = d.clients.filter((c) => c.services.some((s) => s.status !== "cancelado"))
-  const late = withService.filter((c) => ledger(c, d.payments, today).status === "atrasado")
-  const cuts = cutLists(d.clients, d.payments, today)
+  const late = withService.filter((c) => ledger(c, d.payments, today, d.adjustments).status === "atrasado")
+  const cuts = cutLists(d.clients, d.payments, today, d.adjustments)
   const noPhone = withService.filter((c) => !waNumber(c.whatsapp || c.phone))
   // Before this phone has the data, a dash, not a reassuring 0.
   const n = (x: number) => (d.clients.length ? String(x) : "—")

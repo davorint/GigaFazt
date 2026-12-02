@@ -67,6 +67,7 @@
         "agenda": "Agenda",
         "porpagar": "Cuentas por pagar",
         "porcobrar": "Cuentas por cobrar",
+        "ajustes": "Ajustes",
         "contratos": "Contratos",
         "proyectos": "Nuevos proyectos",
         "instalaciones": "Instalaciones"
@@ -102,6 +103,7 @@
         "agenda": "Cita de la agenda",
         "porpagar": "Cuenta por pagar",
         "porcobrar": "Cuenta por cobrar",
+        "ajustes": "Ajuste",
         "contratos": "Contrato",
         "proyectos": "Kit o proyecto",
         "instalaciones": "Instalación"

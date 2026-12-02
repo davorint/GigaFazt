@@ -26,11 +26,14 @@ import type { Receivable } from "../finance/receivables"
 import { balanceOf, complementPending, isOpenDoc } from "../finance/common"
 import { contractStatus, datesFromSite, type Contract } from "../contracts/model"
 import { providerName, type Provider } from "../providers/model"
+import type { Adjustment } from "@/lib/adjustments/model"
 
 export type TodayInput = {
   reports: Report[]
   clients: Client[]
   payments: Payment[]
+  /** Ajustes (credits and charges): optional, none when left out. */
+  adjustments?: Adjustment[]
   tools: Tool[]
   items: Item[]
   moves: Move[]
@@ -79,7 +82,7 @@ export function todaySummary(d: TodayInput, today: string, now = Date.now()): To
   const stale = open.filter((r) => now - Date.parse(r.createdAt) > STALE_HOURS * 3600e3).length
 
   const late = d.clients
-    .map((c) => ({ c, l: ledger(c, d.payments, today) }))
+    .map((c) => ({ c, l: ledger(c, d.payments, today, d.adjustments) }))
     .filter((x) => x.l.status === "atrasado")
     .sort((a, b) => b.l.owed - a.l.owed)
     .map((x) => ({ id: x.c.id, label: clientLabel(x.c), owed: x.l.owed }))
@@ -134,7 +137,7 @@ export function todaySummary(d: TodayInput, today: string, now = Date.now()): To
 
   return {
     reports: { fresh, urgent, stale, open: open.length },
-    payments: { late, lateAmount: collectionStats(d.clients, d.payments, today).lateAmount },
+    payments: { late, lateAmount: collectionStats(d.clients, d.payments, today, d.adjustments).lateAmount },
     tools,
     lowStock,
     pinned,

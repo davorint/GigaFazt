@@ -9,6 +9,7 @@ import { canChangeRouters, editorOf, json, requireArea, requireInterno } from "@
 import { getNotices, saveNotices } from "@/lib/wispdavor/selfservice-server"
 import { MAX_PER_SEND, TEMPLATES, waNumber, type TemplateId } from "@/lib/wispdavor/whatsapp"
 import { sendTemplate, whatsappConfigured } from "@/lib/wispdavor/whatsapp-server"
+import { loadAdjustments } from "@/lib/adjustments/server"
 
 /** What staff send by hand (Avisos, Alta); "pago recibido" and "cobro fallido" only go from the server, with the real payment. */
 const MANUAL = ["recordatorio", "corte", "reconexion", "mantenimiento", "bienvenida"] as const satisfies readonly TemplateId[]
@@ -25,7 +26,7 @@ async function serverValues(template: (typeof MANUAL)[number], c: Client, sent: 
   if (template === "mantenimiento") return [first, own(1), own(2), own(3)]
   const portal = await portalAddress(c.id)
   if (template === "bienvenida") return [first, own(1), portal]
-  const l = ledger(c, await loadPayments(c.id), todayInMexico())
+  const l = ledger(c, await loadPayments(c.id), todayInMexico(), await loadAdjustments([c.id]))
   if (template === "corte") return l.owed > 0.005 ? [first, mxn(l.owed), own(2), portal] : "nothing-owed"
   return [first, mxn(l.owed > 0.005 ? l.owed : l.monthly), own(2), portal]
 }

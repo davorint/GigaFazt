@@ -218,6 +218,20 @@
       "when": 1795905502004,
       "tag": "0030_instalaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796235128505,
+      "tag": "0031_equipment_tests",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796236357019,
+      "tag": "0032_adjustments",
+      "breakpoints": true
     }
   ]
 }

@@ -36,7 +36,7 @@ export function CutsApp() {
     })()
   }, [])
   if (!d.loaded) return null
-  const lists = cutLists(d.clients, d.payments, localToday())
+  const lists = cutLists(d.clients, d.payments, localToday(), d.adjustments)
   const siteName = (id: string) => {
     const s = d.sites.find((x) => x.id === id)
     return s ? siteLabel(s) : t("noSite")
