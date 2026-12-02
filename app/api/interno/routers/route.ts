@@ -52,6 +52,11 @@ export async function POST(request: NextRequest) {
   const b = (await request.json().catch(() => ({}))) as Body
   const by = await editorOf(request)
   const id = text(b.id, 64)
+  // Router changes are for admins (owner 2026-11-21): adding one, a new key (its script carries the key: whoever has it
+  // can speak as that router), its settings, removing it. Anyone signed in may still turn automatic changes off (the
+  // safe way) or ask for a configuration copy (review 2026-12-01: these were open to every role).
+  const onlyStops = b.action === "update" && b.auto === false && ["name", "pppoe", "hotspot", "siteId", "pollMinutes"].every((k) => b[k as keyof Body] === undefined)
+  if ((b.action === "create" || b.action === "rotate" || b.action === "delete" || (b.action === "update" && !onlyStops)) && !(await canChangeRouters(request))) return json({ error: "admin-only" }, 403)
   try {
     if (b.action === "create") {
       const name = text(b.name, 60)
@@ -66,8 +71,6 @@ export async function POST(request: NextRequest) {
       return json({ ok: true, script: agentScript({ url: agentUrl(request), routerId: id, key: await rotateKey(id), pollMinutes: r?.pollMinutes }) })
     }
     if (b.action === "update") {
-      // Switching automatic changes on is a change to the router: admins only.
-      if (b.auto === true && !(await canChangeRouters(request))) return json({ error: "admin-only" }, 403)
       await updateRouter(id, {
         ...(typeof b.name === "string" ? { name: text(b.name, 60) } : {}),
         ...(typeof b.auto === "boolean" ? { auto: b.auto } : {}),

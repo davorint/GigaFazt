@@ -84,30 +84,33 @@ export function RoutersApp() {
           {msg}
         </p>
       )}
-      <section aria-labelledby="wd-r-add" className="grid gap-3 rounded-2xl border border-white/10 p-4">
-        <h2 id="wd-r-add" className="text-lg font-light text-foreground">
-          {t("add")}
-        </h2>
-        <div className="grid items-start gap-3 sm:grid-cols-2">
-          <TextField label={t("name")} value={form.name} onChange={(name) => setForm((f) => ({ ...f, name: name.slice(0, 60) }))} />
-          <PickField label={t("site")} value={form.siteId} onChange={(siteId) => setForm((f) => ({ ...f, siteId }))} options={[{ value: "", label: t("noSite") }, ...d.sites.map((s) => ({ value: s.id, label: siteLabel(s) }))]} />
-          <PickField label={t("poll")} value={String(form.pollMinutes)} onChange={(v) => setForm((f) => ({ ...f, pollMinutes: pollOf(v) }))} options={POLL_CHOICES.map((m) => ({ value: String(m), label: t("pollOption", { m }) }))} hint={t("pollHint")} />
-        </div>
-        <fieldset className="flex flex-wrap gap-4 text-sm text-zinc-200">
-          <legend className="mb-1 font-mono text-xs text-zinc-300">{t("roles")}</legend>
-          <label className="flex min-h-10 items-center gap-2">
-            <input type="checkbox" checked={form.pppoe} onChange={(e) => setForm((f) => ({ ...f, pppoe: e.target.checked }))} className="size-5 accent-white" />
-            {t("pppoe")}
-          </label>
-          <label className="flex min-h-10 items-center gap-2">
-            <input type="checkbox" checked={form.hotspot} onChange={(e) => setForm((f) => ({ ...f, hotspot: e.target.checked }))} className="size-5 accent-white" />
-            {t("hotspot")}
-          </label>
-        </fieldset>
-        <button type="button" disabled={!form.name.trim()} onClick={create} className={`${PRIMARY} disabled:opacity-40`}>
-          {t("create")}
-        </button>
-      </section>
+      {/* Adding a router, its settings, a new key and removing it are admins' (the server refuses them to others). */}
+      {canChange && (
+        <section aria-labelledby="wd-r-add" className="grid gap-3 rounded-2xl border border-white/10 p-4">
+          <h2 id="wd-r-add" className="text-lg font-light text-foreground">
+            {t("add")}
+          </h2>
+          <div className="grid items-start gap-3 sm:grid-cols-2">
+            <TextField label={t("name")} value={form.name} onChange={(name) => setForm((f) => ({ ...f, name: name.slice(0, 60) }))} />
+            <PickField label={t("site")} value={form.siteId} onChange={(siteId) => setForm((f) => ({ ...f, siteId }))} options={[{ value: "", label: t("noSite") }, ...d.sites.map((s) => ({ value: s.id, label: siteLabel(s) }))]} />
+            <PickField label={t("poll")} value={String(form.pollMinutes)} onChange={(v) => setForm((f) => ({ ...f, pollMinutes: pollOf(v) }))} options={POLL_CHOICES.map((m) => ({ value: String(m), label: t("pollOption", { m }) }))} hint={t("pollHint")} />
+          </div>
+          <fieldset className="flex flex-wrap gap-4 text-sm text-zinc-200">
+            <legend className="mb-1 font-mono text-xs text-zinc-300">{t("roles")}</legend>
+            <label className="flex min-h-10 items-center gap-2">
+              <input type="checkbox" checked={form.pppoe} onChange={(e) => setForm((f) => ({ ...f, pppoe: e.target.checked }))} className="size-5 accent-white" />
+              {t("pppoe")}
+            </label>
+            <label className="flex min-h-10 items-center gap-2">
+              <input type="checkbox" checked={form.hotspot} onChange={(e) => setForm((f) => ({ ...f, hotspot: e.target.checked }))} className="size-5 accent-white" />
+              {t("hotspot")}
+            </label>
+          </fieldset>
+          <button type="button" disabled={!form.name.trim()} onClick={create} className={`${PRIMARY} disabled:opacity-40`}>
+            {t("create")}
+          </button>
+        </section>
+      )}
       {rows && !rows.length && <p className="text-sm text-zinc-400">{t("none")}</p>}
       <ul className="grid gap-4">
         {rows?.map((r) => (
@@ -162,47 +165,49 @@ function RouterCard({
       {r.pollMinutes !== r.pollScript && <p className="rounded-lg border border-amber-400/30 px-3 py-2 text-xs text-amber-100">{t("pollPending", { now: r.pollScript, next: r.pollMinutes })}</p>}
       <RestPanel routerId={r.id} />
       <BackupsPanel routerId={r.id} pollMinutes={r.pollScript} />
-      <details className="rounded-xl border border-white/10 p-3">
-        <summary className="cursor-pointer py-2.5 text-sm text-zinc-200">{t("edit")}</summary>
-        <div className="mt-3 grid gap-3">
-          <PickField
-            label={t("site")}
-            value={r.siteId}
-            onChange={async (siteId) => {
-              await post({ action: "update", id: r.id, siteId })
-              await reload()
-            }}
-            options={[{ value: "", label: t("noSite") }, ...sites]}
-          />
-          <PickField
-            label={t("poll")}
-            value={String(r.pollMinutes)}
-            onChange={async (v) => {
-              await post({ action: "update", id: r.id, pollMinutes: pollOf(v) })
-              setMsg(t("pollChanged"))
-              await reload()
-            }}
-            options={POLL_CHOICES.map((m) => ({ value: String(m), label: t("pollOption", { m }) }))}
-            hint={t("pollHint")}
-          />
-          <div className="flex flex-wrap gap-4 text-sm text-zinc-200">
-            {(["pppoe", "hotspot"] as const).map((k) => (
-              <label key={k} className="flex min-h-10 items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={r[k]}
-                  onChange={async (e) => {
-                    await post({ action: "update", id: r.id, [k]: e.target.checked })
-                    await reload()
-                  }}
-                  className="size-5 accent-white"
-                />
-                {t(k)}
-              </label>
-            ))}
+      {canChange && (
+        <details className="rounded-xl border border-white/10 p-3">
+          <summary className="cursor-pointer py-2.5 text-sm text-zinc-200">{t("edit")}</summary>
+          <div className="mt-3 grid gap-3">
+            <PickField
+              label={t("site")}
+              value={r.siteId}
+              onChange={async (siteId) => {
+                await post({ action: "update", id: r.id, siteId })
+                await reload()
+              }}
+              options={[{ value: "", label: t("noSite") }, ...sites]}
+            />
+            <PickField
+              label={t("poll")}
+              value={String(r.pollMinutes)}
+              onChange={async (v) => {
+                await post({ action: "update", id: r.id, pollMinutes: pollOf(v) })
+                setMsg(t("pollChanged"))
+                await reload()
+              }}
+              options={POLL_CHOICES.map((m) => ({ value: String(m), label: t("pollOption", { m }) }))}
+              hint={t("pollHint")}
+            />
+            <div className="flex flex-wrap gap-4 text-sm text-zinc-200">
+              {(["pppoe", "hotspot"] as const).map((k) => (
+                <label key={k} className="flex min-h-10 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={r[k]}
+                    onChange={async (e) => {
+                      await post({ action: "update", id: r.id, [k]: e.target.checked })
+                      await reload()
+                    }}
+                    className="size-5 accent-white"
+                  />
+                  {t(k)}
+                </label>
+              ))}
+            </div>
           </div>
-        </div>
-      </details>
+        </details>
+      )}
       {r.pppoe && (
         <div className="grid gap-1">
         <label className="flex min-h-10 items-center gap-2 text-sm text-zinc-200">
@@ -321,30 +326,32 @@ function RouterCard({
           </pre>
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={async () => {
-            if (!window.confirm(t("confirmRotate", { name: r.name }))) return
-            const b = await post({ action: "rotate", id: r.id })
-            if (b) setScript(String(b.script))
-          }}
-          className={SMALL}
-        >
-          {t("rotate")}
-        </button>
-        <button
-          type="button"
-          onClick={async () => {
-            if (!window.confirm(t("confirmRemove", { name: r.name }))) return
-            await post({ action: "delete", id: r.id })
-            await reload()
-          }}
-          className={DANGER}
-        >
-          {t("remove")}
-        </button>
-      </div>
+      {canChange && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={async () => {
+              if (!window.confirm(t("confirmRotate", { name: r.name }))) return
+              const b = await post({ action: "rotate", id: r.id })
+              if (b) setScript(String(b.script))
+            }}
+            className={SMALL}
+          >
+            {t("rotate")}
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              if (!window.confirm(t("confirmRemove", { name: r.name }))) return
+              await post({ action: "delete", id: r.id })
+              await reload()
+            }}
+            className={DANGER}
+          >
+            {t("remove")}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

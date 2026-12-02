@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server"
-import { hasDatabase } from "@/lib/db/client"
+import { decodeClient } from "@/lib/clients/model"
+import { getPool, hasDatabase } from "@/lib/db/client"
 import { canChangeRouters, editorOf, json, requireArea, requireInterno } from "@/lib/internal-api"
 import { getNotices, saveNotices } from "@/lib/wispdavor/selfservice-server"
 import { MAX_PER_SEND, TEMPLATES, TEMPLATE_IDS, waNumber, type TemplateId } from "@/lib/wispdavor/whatsapp"
@@ -42,6 +43,14 @@ export async function POST(request: NextRequest) {
     const values = Array.isArray(it.values) ? it.values.slice(0, TEMPLATES[template].params.length).map((x) => String(x ?? "")) : []
     if (!to) {
       results.push({ clientId, ok: false, error: "phone" })
+      continue
+    }
+    // Only to a client's own number, as the database has it: the request names the client, not where it goes (review
+    // 2026-12-01: any number could get the business's templates).
+    const row = /^[\w-]{1,64}$/.test(clientId) ? ((await getPool().query(`select data from clients where id = $1 and deleted_at is null`, [clientId])).rows[0] as { data: unknown } | undefined) : undefined
+    const c = row ? decodeClient({ ...(row.data as object), id: clientId }) : null
+    if (!c || ![c.whatsapp, c.phone].map((x) => waNumber(x)).includes(to)) {
+      results.push({ clientId, ok: false, error: "not-the-client" })
       continue
     }
     const r = await sendTemplate(to, template, values, { clientId, by })

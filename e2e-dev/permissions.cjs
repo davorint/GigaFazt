@@ -15,7 +15,7 @@ const TECH = "Prueba Campo tecnico"
 ;(async () => {
   const db = new Pool({ connectionString: process.env.DATABASE_URL })
   const ids = {}
-  for (const r of ["tecnico", "cobranza"]) ids[r] = (await db.query(`insert into team_members (name, pass_hash, admin, role) values ($1, 'x', false, $2) returning id`, ["Prueba Campo " + r, r])).rows[0].id
+  for (const r of ["tecnico", "cobranza", "oficina"]) ids[r] = (await db.query(`insert into team_members (name, pass_hash, admin, role) values ($1, 'x', false, $2) returning id`, ["Prueba Campo " + r, r])).rows[0].id
   try {
     // The sessions, made by the site's own code with the dev secrets (as run.mjs does for the admin one).
     const slash = (p) => p.split(path.sep).join("/")
@@ -69,6 +69,10 @@ const TECH = "Prueba Campo tecnico"
       return `${r.status} ${(await r.json().catch(() => ({}))).error ?? ""}`.trim()
     }
     console.log("reading to another's job:", await post(theirs.id), "to a missing job:", await post("wdtest-fld-nojob"), "stored:", (await db.query(`select count(*)::int n from install_readings where id = 'wdtest-fld-read'`)).rows[0].n)
+    // Router changes are admins' (owner 2026-11-21): an office account can't add one or point one somewhere else.
+    const O = { cookie: `gf_interno=${cookie("oficina")}`, "content-type": "application/json", "x-interno-nombre": "Prueba" }
+    const rt = async (url, body) => { const r = await fetch(B + url, { method: "POST", headers: O, body: JSON.stringify(body) }); return `${r.status} ${(await r.json().catch(() => ({}))).error ?? ""}`.trim() }
+    console.log("oficina adds router:", await rt("/api/interno/routers", { action: "create", name: "Prueba Campo R" }), "rotates:", await rt("/api/interno/routers", { action: "rotate", id: "wdtest-fld-router" }), "moves access:", await rt("/api/interno/routers/rest", { action: "save", id: "wdtest-fld-router", host: "example.org", fingerprint: "AA" }))
     console.log("cobranza edits site:", JSON.stringify(await put(cookie("cobranza"), "sites", { ...site, name: "x", updatedAt: now() }, (await ver("sites", site.id)).version)))
   } finally {
     for (const id of ["wdtest-fld-j1", "wdtest-fld-j2", "wdtest-fld-j3"]) {
@@ -81,6 +85,7 @@ const TECH = "Prueba Campo tecnico"
     }
     await db.query(`delete from client_versions where client_id = 'wdtest-fld-c'`).catch(() => {})
     await db.query(`delete from clients where id = 'wdtest-fld-c'`).catch(() => {})
+    await db.query(`delete from routers where name = 'Prueba Campo R'`).catch(() => {})
     console.log("cleanup accounts:", (await db.query(`delete from team_members where name like 'Prueba Campo %'`)).rowCount)
     await db.end()
   }

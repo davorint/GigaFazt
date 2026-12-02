@@ -103,7 +103,7 @@ export function RestPanel({ routerId, onSaved }: { routerId: string; onSaved?: (
                 type="button"
                 role="radio"
                 aria-checked={form.protocol === m}
-                disabled={busy || !loaded}
+                disabled={busy || !loaded || !canChange}
                 onClick={() => {
                   setForm((f) => ({ ...f, protocol: m }))
                   if (view) void post({ action: "save", protocol: m }).then((ok) => ok && load())
@@ -116,23 +116,30 @@ export function RestPanel({ routerId, onSaved }: { routerId: string; onSaved?: (
           </div>
           <p className="text-xs text-zinc-400">{t(`modeHint.${form.protocol}`)}</p>
         </fieldset>
-        <div className="grid items-start gap-3 sm:grid-cols-2">
-          <TextField label={t("host")} value={form.host} onChange={set("host")} hint={t("hostHint")} />
-          {form.protocol === "rest" ? (
-            <TextField label={t("port")} value={form.port} onChange={(v) => set("port")(v.replace(/\D/g, "").slice(0, 5))} />
-          ) : (
-            <TextField label={t("apiPort")} value={form.apiPort} onChange={(v) => set("apiPort")(v.replace(/\D/g, "").slice(0, 5))} />
-          )}
-          <TextField label={t("readUser")} value={form.readUser} onChange={set("readUser")} />
-          <TextField type="password" label={t("readPass")} value={form.readPass} onChange={set("readPass")} hint={view?.hasReadPass ? t("passKept") : ""} />
-          <TextField label={t("writeUser")} value={form.writeUser} onChange={set("writeUser")} hint={t("writeHint")} />
-          <TextField type="password" label={t("writePass")} value={form.writePass} onChange={set("writePass")} hint={view?.hasWritePass ? t("passKept") : ""} />
-        </div>
-        <TextField label={t("fingerprint")} value={form.fingerprint} onChange={set("fingerprint")} hint={t("fingerprintHint")} />
+        {/* The connection itself is set by admins (the server refuses it to others, review 2026-12-01). */}
+        {canChange && (
+        <>
+          <div className="grid items-start gap-3 sm:grid-cols-2">
+            <TextField label={t("host")} value={form.host} onChange={set("host")} hint={t("hostHint")} />
+            {form.protocol === "rest" ? (
+              <TextField label={t("port")} value={form.port} onChange={(v) => set("port")(v.replace(/\D/g, "").slice(0, 5))} />
+            ) : (
+              <TextField label={t("apiPort")} value={form.apiPort} onChange={(v) => set("apiPort")(v.replace(/\D/g, "").slice(0, 5))} />
+            )}
+            <TextField label={t("readUser")} value={form.readUser} onChange={set("readUser")} />
+            <TextField type="password" label={t("readPass")} value={form.readPass} onChange={set("readPass")} hint={view?.hasReadPass ? t("passKept") : ""} />
+            <TextField label={t("writeUser")} value={form.writeUser} onChange={set("writeUser")} hint={t("writeHint")} />
+            <TextField type="password" label={t("writePass")} value={form.writePass} onChange={set("writePass")} hint={view?.hasWritePass ? t("passKept") : ""} />
+          </div>
+          <TextField label={t("fingerprint")} value={form.fingerprint} onChange={set("fingerprint")} hint={t("fingerprintHint")} />
+        </>
+        )}
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={() => void save()} className={SMALL}>
-            {t("save")}
-          </button>
+          {canChange && (
+            <button type="button" disabled={busy} onClick={() => void save()} className={SMALL}>
+              {t("save")}
+            </button>
+          )}
           <button type="button" disabled={busy || !view?.host || dirty} onClick={() => void test()} className={SMALL}>
             {busy ? t("testing") : t("test")}
           </button>

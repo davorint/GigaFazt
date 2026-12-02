@@ -38,14 +38,12 @@ export async function POST(request: NextRequest) {
   try {
     switch (b.action) {
       case "save": {
-        // Opening a router to changes (read-only off, a write user) is for admins; closing it (read-only on, removing
-        // the write user) and the rest of the settings are for anyone.
-        const cur = (await restViews())[id]
-        const opening =
-          (b.readOnly === false && cur?.readOnly !== false) ||
-          (typeof b.writeUser === "string" && b.writeUser.trim() !== "" && b.writeUser.trim() !== (cur?.writeUser ?? "")) ||
-          (typeof b.writePass === "string" && b.writePass !== "")
-        if (opening && !(await canChangeRouters(request))) return json({ error: "admin-only" }, 403)
+        // Closing a router (read-only on, removing the write user) is for anyone; every other setting is for admins.
+        // Address, ports, certificate pin and users used to be open to everyone: pointing a router's address at another
+        // machine (with that machine's pin) and pressing "Probar" sent it the saved read password (review 2026-12-01).
+        const sent = Object.keys(b).filter((k) => k !== "action" && k !== "id")
+        const closingOnly = sent.length > 0 && sent.every((k) => (k === "readOnly" && b.readOnly === true) || (k === "clearWrite" && b.clearWrite === true))
+        if (!closingOnly && !(await canChangeRouters(request))) return json({ error: "admin-only" }, 403)
         const err = await saveRest(
           id,
           {
