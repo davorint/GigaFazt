@@ -65,7 +65,8 @@ export function TeamApp() {
   }
   return (
     <div className="mt-6 grid gap-6">
-      {!st.accounts && <p className="rounded-xl border border-amber-400/30 p-3 text-sm text-amber-100">{t("noAccounts")}</p>}
+      {/* Setting up the first account is for the shared password's session, not for someone already in their own. */}
+      {!st.accounts && !st.me && <p className="rounded-xl border border-amber-400/30 p-3 text-sm text-amber-100">{t("noAccounts")}</p>}
       {msg && (
         <p role="status" className={`text-sm ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>
           {msg.text}{" "}
@@ -77,7 +78,7 @@ export function TeamApp() {
           )}
         </p>
       )}
-      {(st.admin || !st.accounts) && <AddForm t={t} first={!st.accounts} onAdd={create} />}
+      {(st.admin || (!st.accounts && !st.me)) && <AddForm t={t} first={!st.accounts && !st.me} onAdd={create} />}
       <ul className="grid gap-2">
         {st.members.map((m) => (
           <li key={m.id}>

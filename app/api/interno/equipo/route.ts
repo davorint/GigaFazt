@@ -41,7 +41,9 @@ export async function POST(request: NextRequest) {
   if (!hasDatabase()) return json({ error: "no-database" }, 503)
   const b = await body(request)
   if (!b) return json({ error: "bad-json" }, 400)
-  const first = !(await accountsOn())
+  // The first account (an admin) is made with the shared password; a person already signed in with an account that
+  // isn't an admin never makes one, even while no active admin exists (review 2026-12-01).
+  const first = !(await accountsOn()) && !w.member
   if (!first && !w.member?.admin) return fail("forbidden")
   const r = await createMember(String(b.name ?? ""), String(b.password ?? ""), first || b.admin === true, decodeRole(b.role))
   return typeof r === "string" ? fail(r) : json({ member: r })

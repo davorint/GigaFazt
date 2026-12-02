@@ -167,7 +167,8 @@ export function InstallsApp() {
         )}
       </section>
       <VideoPanel jobs={jobs.list} />
-      <LimitsPanel />
+      {/* The light limits are admins' to set; a técnico sees them in each reading form. */}
+      {!tech && <LimitsPanel />}
     </div>
   )
 }

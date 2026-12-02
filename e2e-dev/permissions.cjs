@@ -69,6 +69,9 @@ const TECH = "Prueba Campo tecnico"
       return `${r.status} ${(await r.json().catch(() => ({}))).error ?? ""}`.trim()
     }
     console.log("reading to another's job:", await post(theirs.id), "to a missing job:", await post("wdtest-fld-nojob"), "stored:", (await db.query(`select count(*)::int n from install_readings where id = 'wdtest-fld-read'`)).rows[0].n)
+    // No admin account on dev: still, a técnico can't make one (only the shared password makes the first).
+    const made = await fetch(B + "/api/interno/equipo", { method: "POST", headers: { cookie: `gf_interno=${T}`, "content-type": "application/json" }, body: JSON.stringify({ name: "Prueba Campo Jefe", password: "una-clave-larga-123", admin: true }) })
+    console.log("tecnico makes an admin:", made.status, "made:", (await db.query(`select count(*)::int n from team_members where name = 'Prueba Campo Jefe'`)).rows[0].n)
     // Router changes are admins' (owner 2026-11-21): an office account can't add one or point one somewhere else.
     const O = { cookie: `gf_interno=${cookie("oficina")}`, "content-type": "application/json", "x-interno-nombre": "Prueba" }
     const rt = async (url, body) => { const r = await fetch(B + url, { method: "POST", headers: O, body: JSON.stringify(body) }); return `${r.status} ${(await r.json().catch(() => ({}))).error ?? ""}`.trim() }
