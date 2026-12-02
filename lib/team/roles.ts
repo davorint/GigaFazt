@@ -26,8 +26,11 @@ export type Access = { admin: boolean; role: Role }
 const TECH_KINDS: SyncKind[] = ["surveys", "materials", "providers", "clients", "sites", "tools", "stock", "units", "reports", "notes", "rolls", "toolbuys", "agenda", "proyectos", "instalaciones"]
 const COBRANZA_KINDS: SyncKind[] = ["clients", "sites", "reports", "payments", "notes", "agenda", "porcobrar"]
 
-/** Kinds a role reads but doesn't change (none now: técnico used to read payments; owner 2026-12-01: not at all). */
-const READ_ONLY: Record<Exclude<Role, "oficina">, SyncKind[]> = { tecnico: [], cobranza: [] }
+/**
+ * Kinds a role reads but doesn't change: cobranza sees deployments (a client's building) but doesn't edit them (its
+ * pages don't; review 2026-12-01). Técnico used to read payments; owner 2026-12-01: not at all.
+ */
+const READ_ONLY: Record<Exclude<Role, "oficina">, SyncKind[]> = { tecnico: [], cobranza: ["sites"] }
 
 /** The kinds of records a session may sync (read; see kindWritable for changes). */
 export function kindAllowed(a: Access, kind: SyncKind): boolean {

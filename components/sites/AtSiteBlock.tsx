@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react"
 import { RecordHistory } from "@/components/interno/RecordHistory"
+import { useAccess } from "@/lib/team/me-client"
 import { clientsSnapshot } from "@/lib/clients/store"
 import { catalogSnapshot } from "@/lib/materials/store"
 import { notesStore } from "@/lib/notes/store"
@@ -19,6 +20,8 @@ const NOTES = "/interno/admin/notas"
 
 /** What is at the location now (tools left here, open notes), its change history, and deleting it. */
 export function AtSiteBlock({ t, s, onDeleted }: { t: T; s: Site; onDeleted: () => void }) {
+  const access = useAccess()
+  const canDelete = !!access && (access.admin || access.role !== "tecnico")
   const tools = useSyncExternalStore(subscribeTools, toolsSnapshot, toolsServerSnapshot).list.filter((x) => x.holderKind === "despliegue" && x.siteId === s.id && x.quantity > 0)
   const notes = useSyncExternalStore(notesStore.subscribe, notesStore.snapshot, notesStore.serverSnapshot).list.filter((n) => n.linkKind === "site" && n.linkId === s.id && !n.doneAt)
   // What still points to this location, said in the question so nothing is left behind by surprise.
@@ -60,15 +63,18 @@ export function AtSiteBlock({ t, s, onDeleted }: { t: T; s: Site; onDeleted: () 
         </div>
       </div>
       <RecordHistory kind="sites" id={s.id} />
-      <ConfirmRemove
-        label={t("general.remove")}
-        question={t("general.confirmRemove", { name: siteLabel(s) })}
-        detail={left.length ? `${t("general.leftTitle")} ${left.join(", ")}. ${t("general.leftHint")}` : undefined}
-        onRemove={() => {
-          deleteSite(s.id)
-          onDeleted()
-        }}
-      />
+      {/* A técnico doesn't delete deployments (the server refuses it, review 2026-12-01). */}
+      {canDelete && (
+        <ConfirmRemove
+          label={t("general.remove")}
+          question={t("general.confirmRemove", { name: siteLabel(s) })}
+          detail={left.length ? `${t("general.leftTitle")} ${left.join(", ")}. ${t("general.leftHint")}` : undefined}
+          onRemove={() => {
+            deleteSite(s.id)
+            onDeleted()
+          }}
+        />
+      )}
     </SheetBlock>
   )
 }

@@ -172,7 +172,7 @@ export function SyncBar() {
           <ul className="grid gap-2">
             {s.rejected.map((r) => {
               const name = r.label || t("rejected.noName")
-              const why = r.reason === "bad-id" || r.reason === "bad-data" ? t(`rejected.reasons.${r.reason}`) : t("rejected.reasons.other", { detail: r.reason || "—" })
+              const why = ["bad-id", "bad-data", "solo-lectura", "no-permitido"].includes(r.reason) ? t(`rejected.reasons.${r.reason}`) : t("rejected.reasons.other", { detail: r.reason || "—" })
               return (
                 <li key={`${r.kind}:${r.id}`} className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-zinc-200">

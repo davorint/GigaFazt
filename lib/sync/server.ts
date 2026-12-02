@@ -275,13 +275,24 @@ function editTime(iso: string): Date {
 /** Phase 9: a report whose status changed (the client may hear about it after the commit). */
 type ReportChange = { id: string; clientId: string; status: string }
 
-async function applyOne(c: PoolClient, kind: SyncKind, ch: Change, editor: string, changed: ReportChange[] = []): Promise<Outcome> {
+/**
+ * What a role may do to a kind beyond reading and writing it (the route decides it from the session, lib/team/roles.ts):
+ * refuse deletes, and reshape a change with the database's copy (a técnico can't change what a client is charged).
+ */
+export type Policy = { refuseDelete?: boolean; shape?: (data: unknown, current: unknown | null) => unknown }
+
+async function applyOne(c: PoolClient, kind: SyncKind, ch: Change, editor: string, changed: ReportChange[] = [], policy?: Policy): Promise<Outcome> {
   const spec = SPECS[kind]
   if (!ID.test(ch.id)) return { id: ch.id, outcome: "rejected", reason: "bad-id" }
-  const read = ch.deleted ? null : spec.read(ch.id, ch.data)
+  let read = ch.deleted ? null : spec.read(ch.id, ch.data)
   if (!ch.deleted && !read) return { id: ch.id, outcome: "rejected", reason: "bad-data" }
   const at = editTime(ch.editedAt)
   const cur = (await c.query(`select version, updated_at, data from "${spec.table}" where id = $1 for update`, [ch.id])).rows[0] as { version: number; updated_at: Date; data: unknown } | undefined
+  if (policy?.refuseDelete && ch.deleted) return { id: ch.id, outcome: "rejected", reason: "no-permitido" }
+  if (policy?.shape && read) {
+    read = spec.read(ch.id, policy.shape(read.data, cur && !("deleted_at" in cur && cur.deleted_at) ? cur.data : null))
+    if (!read) return { id: ch.id, outcome: "rejected", reason: "bad-data" }
+  }
 
   if (!cur) {
     // A starter record (fixed id, created by every browser on its own) deleted before anyone edited it: store the
@@ -344,7 +355,7 @@ async function applyOne(c: PoolClient, kind: SyncKind, ch: Change, editor: strin
 }
 
 /** Applies the changes (each in its own transaction) and returns everything changed since `since`. */
-export async function sync(kind: SyncKind, since: number, changes: Change[], editor: string): Promise<SyncResponse> {
+export async function sync(kind: SyncKind, since: number, changes: Change[], editor: string, policy?: Policy): Promise<SyncResponse> {
   const pool = getPool()
   const results: Outcome[] = []
   const reportChanges: ReportChange[] = []
@@ -354,7 +365,7 @@ export async function sync(kind: SyncKind, since: number, changes: Change[], edi
       const mine: ReportChange[] = []
       try {
         await c.query("begin")
-        results.push(await applyOne(c, kind, ch, editor, mine))
+        results.push(await applyOne(c, kind, ch, editor, mine, policy))
         await c.query("commit")
         reportChanges.push(...mine)
       } catch (e) {

@@ -76,6 +76,8 @@
       "reasons": {
         "bad-id": "identificador inválido",
         "bad-data": "datos incompletos o inválidos",
+        "solo-lectura": "tu rol solo puede ver esta información, no cambiarla",
+        "no-permitido": "tu rol no puede borrar este registro",
         "other": "error del servidor: {detail}"
       },
       "kinds": {

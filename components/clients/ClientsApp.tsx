@@ -396,7 +396,7 @@ function Editor({ t, c, pays }: { t: T; c: Client; pays: boolean }) {
         <legend className="mb-1 text-sm font-medium text-foreground">{t("services.title")}</legend>
         {!c.services.length && <p className="text-sm text-zinc-400">{t("services.none")}</p>}
         {c.services.map((s, i) => (
-          <ServiceCard key={s.id} t={t} c={c} s={s} n={i + 1} onChange={setService} onRemove={() => window.confirm(t("services.confirmRemove", { name: clientLabel(c) })) && up({ services: c.services.filter((x) => x.id !== s.id) })} />
+          <ServiceCard key={s.id} t={t} c={c} s={s} n={i + 1} billing={pays} onChange={setService} onRemove={() => window.confirm(t("services.confirmRemove", { name: clientLabel(c) })) && up({ services: c.services.filter((x) => x.id !== s.id) })} />
         ))}
         <div className="flex flex-wrap gap-2">
           {SERVICE_TYPES.map((type) => (
@@ -430,9 +430,12 @@ function Editor({ t, c, pays }: { t: T; c: Client; pays: boolean }) {
         {t("list.newReport")}
       </a>
       <RecordHistory kind="clients" id={c.id} />
-      <button type="button" onClick={() => window.confirm(t("list.confirmRemove", { name: clientLabel(c) })) && deleteClient(c.id)} className={DANGER}>
-        {t("list.remove")}
-      </button>
+      {/* A técnico doesn't delete clients (the server refuses it, review 2026-12-01). */}
+      {pays && (
+        <button type="button" onClick={() => window.confirm(t("list.confirmRemove", { name: clientLabel(c) })) && deleteClient(c.id)} className={DANGER}>
+          {t("list.remove")}
+        </button>
+      )}
     </div>
   )
 }
@@ -455,7 +458,18 @@ function LightHistory({ t, s }: { t: T; s: Service }) {
   )
 }
 
-function ServiceCard({ t, c, s, n, onChange, onRemove }: { t: T; c: Client; s: Service; n: number; onChange: (s: Service) => void; onRemove: () => void }) {
+/** A value shown, not edited (what a role can't change). */
+function ReadOnly({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid content-start gap-1.5">
+      <span className="font-mono text-xs text-zinc-300">{label}</span>
+      <span className="flex min-h-10 items-center text-sm text-zinc-100">{value}</span>
+    </div>
+  )
+}
+
+/** `billing`: the session may change what's charged (a técnico can't: the server keeps those fields, review 2026-12-01). */
+function ServiceCard({ t, c, s, n, onChange, onRemove, billing }: { t: T; c: Client; s: Service; n: number; onChange: (s: Service) => void; onRemove: () => void; billing: boolean }) {
   const up = (p: Partial<Service>) => onChange({ ...s, ...p })
   const net = s.type === "internet"
   const field = (f: "ontModel" | "pppoeUser" | "deployment" | "oltPort") => (
@@ -468,17 +482,20 @@ function ServiceCard({ t, c, s, n, onChange, onRemove }: { t: T; c: Client; s: S
         {s.type === "iptv" && <p className="text-xs text-zinc-400">{onOurFiber(c) ? t("services.fiberOurs") : t("services.fiberOther")}</p>}
       </div>
       <div className={GRID}>
-        <PickField
-          label={t("services.status")}
-          value={s.status}
-          onChange={(status) => {
-            // Leaving "suspendido" ends a manual hold today (its paused months stay in the history).
-            const h = status === "suspendido" ? {} : (({ hold, holds }) => ({ hold, holds }))(withHold(s, false, localToday()))
-            up(status === "cancelado" ? { status, cancelledAt: s.cancelledAt || localToday(), ...h } : { status, cancelledAt: "", cancelReason: "", cancelNote: "", ...h })
-          }}
-          options={SERVICE_STATUSES.map((x) => ({ value: x, label: t(`statuses.${x}`) }))}
-        />
-        {s.type === "internet" && s.status === "suspendido" && (
+        {!billing && <ReadOnly label={t("services.status")} value={t(`statuses.${s.status}`)} />}
+        {billing && (
+          <PickField
+            label={t("services.status")}
+            value={s.status}
+            onChange={(status) => {
+              // Leaving "suspendido" ends a manual hold today (its paused months stay in the history).
+              const h = status === "suspendido" ? {} : (({ hold, holds }) => ({ hold, holds }))(withHold(s, false, localToday()))
+              up(status === "cancelado" ? { status, cancelledAt: s.cancelledAt || localToday(), ...h } : { status, cancelledAt: "", cancelReason: "", cancelNote: "", ...h })
+            }}
+            options={SERVICE_STATUSES.map((x) => ({ value: x, label: t(`statuses.${x}`) }))}
+          />
+        )}
+        {billing && s.type === "internet" && s.status === "suspendido" && (
           <label className="flex min-h-10 items-center gap-2 self-end text-sm text-zinc-200">
             <input
               type="checkbox"
@@ -499,13 +516,13 @@ function ServiceCard({ t, c, s, n, onChange, onRemove }: { t: T; c: Client; s: S
             {t("services.holds", { list: s.holds.map((h) => (h.to ? t("services.holdPeriod", { from: h.from, to: h.to }) : t("services.holdOpen", { from: h.from }))).join(" · ") })}
           </p>
         )}
-        {s.status === "cancelado" && (
+        {billing && s.status === "cancelado" && (
           <div className="grid gap-1">
             <DateField label={t("services.cancelledAt")} value={s.cancelledAt} onChange={(v) => up({ cancelledAt: v })} />
             <p className="text-xs text-zinc-400">{t("services.cancelledAtHint")}</p>
           </div>
         )}
-        {s.status === "cancelado" && (
+        {billing && s.status === "cancelado" && (
           <PickField
             label={t("services.cancelReason")}
             value={s.cancelReason}
@@ -513,20 +530,23 @@ function ServiceCard({ t, c, s, n, onChange, onRemove }: { t: T; c: Client; s: S
             options={CANCEL_REASONS.map((x) => ({ value: x, label: t(`services.cancelReasons.${x || "none"}`) }))}
           />
         )}
-        {s.status === "cancelado" && <TextField label={t("services.cancelNote")} value={s.cancelNote} onChange={(v) => up({ cancelNote: v })} hint={t("services.cancelNoteHint")} />}
+        {billing && s.status === "cancelado" && <TextField label={t("services.cancelNote")} value={s.cancelNote} onChange={(v) => up({ cancelNote: v })} hint={t("services.cancelNoteHint")} />}
         <TextField label={t(`services.plan.${s.type}`)} value={s.plan} onChange={(v) => up({ plan: v })} hint={t(`services.planHint.${s.type}`)} />
         <DateField label={t("services.start")} value={s.start} onChange={(v) => up({ start: v })} />
-        <div className="grid gap-1">
-          <NumberField label={t("services.monthly")} unit={t("list.perMonth")} optional max={1e7} value={s.monthly} onChange={(v) => onChange(setPrice(s, v, localToday().slice(0, 7)))} hint={s.monthly !== null ? mxn(s.monthly) : undefined} />
-          {s.priceHistory.length > 0 && (
-            <ul className="grid gap-0.5 text-xs text-zinc-400">
-              {s.priceHistory.map((p) => (
-                <li key={p.until}>{t("services.priceUntil", { price: p.monthly === null ? "—" : mxn(p.monthly), month: p.until })}</li>
-              ))}
-              <li>{t("services.priceFrom", { month: nextMonth(s.priceHistory[s.priceHistory.length - 1].until) })}</li>
-            </ul>
-          )}
-        </div>
+        {!billing && <ReadOnly label={t("services.monthly")} value={s.monthly !== null ? `${mxn(s.monthly)} ${t("list.perMonth")}` : "—"} />}
+        {billing && (
+          <div className="grid gap-1">
+            <NumberField label={t("services.monthly")} unit={t("list.perMonth")} optional max={1e7} value={s.monthly} onChange={(v) => onChange(setPrice(s, v, localToday().slice(0, 7)))} hint={s.monthly !== null ? mxn(s.monthly) : undefined} />
+            {s.priceHistory.length > 0 && (
+              <ul className="grid gap-0.5 text-xs text-zinc-400">
+                {s.priceHistory.map((p) => (
+                  <li key={p.until}>{t("services.priceUntil", { price: p.monthly === null ? "—" : mxn(p.monthly), month: p.until })}</li>
+                ))}
+                <li>{t("services.priceFrom", { month: nextMonth(s.priceHistory[s.priceHistory.length - 1].until) })}</li>
+              </ul>
+            )}
+          </div>
+        )}
         {net && (
           <>
             {field("ontModel")}
@@ -542,9 +562,11 @@ function ServiceCard({ t, c, s, n, onChange, onRemove }: { t: T; c: Client; s: S
         )}
       </div>
       <AreaField label={t("services.notes")} value={s.notes} onChange={(v) => up({ notes: v })} rows={2} />
-      <button type="button" onClick={onRemove} className={DANGER}>
-        {t("services.remove")}
-      </button>
+      {billing && (
+        <button type="button" onClick={onRemove} className={DANGER}>
+          {t("services.remove")}
+        </button>
+      )}
     </div>
   )
 }

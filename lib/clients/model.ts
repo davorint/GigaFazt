@@ -262,6 +262,25 @@ function decodeContact(v: unknown): Contact | null {
   return { id: idOf(v.id), name: str(v.name, 200), role: str(v.role, 80), phone: str(v.phone, 40), email: str(v.email, 200) }
 }
 
+/**
+ * A técnico's save of a client (owner 2026-12-01: "his job is only to install"; review 2026-12-01): everything of the
+ * installation goes through (contact, place, plan, installation day, ONT, PPPoE user, OLT port, light, notes), but not
+ * what's charged: the monthly price and its history, the service's status, cancellation and holds, and the client's
+ * billing settings keep the database's copy (`cur`). A service the técnico adds comes without a price; one they took
+ * out stays (removing it would stop its charges).
+ */
+export function keepBilling(next: Client, cur: Client | null): Client {
+  const base = cur ?? newClient()
+  const charged = (n: Service, c: Service | undefined): Service =>
+    c
+      ? { ...n, monthly: c.monthly, priceHistory: c.priceHistory, status: c.status, cancelledAt: c.cancelledAt, cancelReason: c.cancelReason, cancelNote: c.cancelNote, hold: c.hold, holds: c.holds }
+      : { ...n, monthly: null, priceHistory: [], cancelledAt: "", cancelReason: "", cancelNote: "", hold: false, holds: [], status: n.status === "cancelado" ? "activo" : n.status }
+  const byId = new Map((cur?.services ?? []).map((x) => [x.id, x]))
+  const services = next.services.map((x) => charged(x, byId.get(x.id)))
+  const kept = (cur?.services ?? []).filter((x) => !next.services.some((y) => y.id === x.id))
+  return { ...next, services: [...services, ...kept], payDay: base.payDay, payMethod: base.payMethod, billingFrom: base.billingFrom, promiseDate: base.promiseDate, promiseNote: base.promiseNote, remindedAt: base.remindedAt, fiscal: base.fiscal }
+}
+
 export function decodeClient(v: unknown): Client | null {
   if (!isObj(v)) return null
   const list = <T,>(x: unknown, f: (y: unknown) => T | null, max: number) => (Array.isArray(x) ? x.slice(0, max).map(f).filter((y): y is T => y !== null) : [])

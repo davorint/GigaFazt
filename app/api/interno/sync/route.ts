@@ -1,7 +1,21 @@
 import type { NextRequest } from "next/server"
 import { hasDatabase } from "@/lib/db/client"
 import { accessOf, editorOf, json, requireInterno } from "@/lib/internal-api"
-import { kindAllowed, kindWritable } from "@/lib/team/roles"
+import { kindAllowed, kindWritable, type Access } from "@/lib/team/roles"
+import { decodeClient, keepBilling, type Client } from "@/lib/clients/model"
+import type { Policy } from "@/lib/sync/server"
+
+/**
+ * A técnico (owner 2026-12-01: "his job is only to install"; review 2026-12-01): doesn't delete clients or deployments,
+ * and a client's save keeps what's charged from the database's copy (lib/clients/model.ts keepBilling). Admins and
+ * other roles: no policy.
+ */
+function policyOf(a: Access, kind: SyncKind): Policy | undefined {
+  if (a.admin || a.role !== "tecnico") return undefined
+  if (kind === "clients") return { refuseDelete: true, shape: (data, current) => keepBilling(data as Client, current ? decodeClient(current) : null) }
+  if (kind === "sites") return { refuseDelete: true }
+  return undefined
+}
 import { MAX_BODY_BYTES, MAX_CHANGES, SYNC_KINDS, type Change, type SyncKind } from "@/lib/sync/protocol"
 import { sync } from "@/lib/sync/server"
 
@@ -51,7 +65,7 @@ export async function POST(request: NextRequest) {
     }
   }
   try {
-    return json(await sync(b.kind as SyncKind, since, changes, await editorOf(request)))
+    return json(await sync(b.kind as SyncKind, since, changes, await editorOf(request), access ? policyOf(access, b.kind as SyncKind) : undefined))
   } catch (e) {
     return json({ error: "server", detail: e instanceof Error ? e.message.slice(0, 160) : "error" }, 500)
   }

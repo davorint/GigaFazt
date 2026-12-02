@@ -21,6 +21,9 @@ describe("Phase 14: roles", () => {
     expect(kindWritable(tecnico, "stock")).toBe(true)
     expect(kindAllowed(tecnico, "porpagar")).toBe(false)
     expect(kindAllowed(cobranza, "payments")).toBe(true)
+    // Review 2026-12-01: cobranza sees deployments but doesn't change them.
+    expect(kindAllowed(cobranza, "sites")).toBe(true)
+    expect(kindWritable(cobranza, "sites")).toBe(false)
     expect(kindAllowed(cobranza, "stock")).toBe(false)
     expect(kindAllowed(cobranza, "porpagar")).toBe(false)
   })
