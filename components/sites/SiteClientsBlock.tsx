@@ -6,7 +6,7 @@ import { NOTE, type T } from "./sheet-ui"
 /** Towers with more clients than this show their list closed. */
 const OPEN_UP_TO = 12
 
-const TONE: Record<string, string> = { activo: "text-emerald-300", suspendido: "text-amber-200", cancelado: "text-zinc-500", "sin-servicio": "text-zinc-400" }
+const TONE: Record<string, string> = { activo: "text-emerald-300", suspendido: "text-amber-200", cancelado: "text-zinc-400", "sin-servicio": "text-zinc-400" }
 
 /** The deployment's clients by tower (read only: they are edited in Clientes). */
 export function SiteClientsBlock({ t, s, clients }: { t: T; s: Site; clients: Client[] }) {

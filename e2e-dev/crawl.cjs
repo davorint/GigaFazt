@@ -7,7 +7,9 @@
 // SHARD=k/n splits the pages, SEED=file.json fills this browser with records.
 const { createRequire } = require("node:module")
 const req = createRequire(require("node:path").join(__dirname, "..", "package.json"))
-const { chromium } = req("playwright")
+// BROWSER=webkit|firefox: Safari's and Firefox's engines (default Chromium).
+const pw = req("playwright")
+const chromium = pw[process.env.BROWSER || "chromium"]
 const fs = require("node:fs"), path = require("node:path")
 const SP = process.env.SP, BASE = "http://localhost:3000"
 const root = path.join(__dirname, "..")

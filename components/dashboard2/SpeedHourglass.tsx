@@ -78,7 +78,7 @@ export function SpeedHourglass({ glasses, lines }: { glasses: Glass[]; lines: (g
               <dt className="truncate text-sm text-zinc-100">{g.name}</dt>
               {lines(g).map((l) => (
                 <dd key={l.label} className="grid">
-                  <span className="text-zinc-500">{l.label}</span>
+                  <span className="text-zinc-400">{l.label}</span>
                   <span className={`font-mono tabular-nums ${l.tone === "bad" ? "text-red-300" : l.tone === "warn" ? "text-amber-200" : "text-zinc-100"}`}>{l.value}</span>
                 </dd>
               ))}

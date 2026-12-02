@@ -65,7 +65,7 @@ export function Proposal() {
 
       <article className="grid gap-6 rounded-xl bg-white p-6 text-zinc-900 sm:p-10 print:rounded-none print:p-0">
         <header className="grid gap-1 border-b border-zinc-200 pb-4">
-          <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">GigaFazt · {t("kind")}</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-zinc-400 print:text-zinc-600">GigaFazt · {t("kind")}</p>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("title", { name: s.ident.name || s.ident.address || t("building") })}</h1>
           <p className="text-sm text-zinc-600">
             {[s.ident.address, s.ident.municipality, s.ident.state].filter(Boolean).join(", ")} · {today}
@@ -98,9 +98,9 @@ export function Proposal() {
             {plans.map((p) => (
               <div key={p.id} className="grid content-start gap-1 rounded-lg border border-zinc-200 p-4">
                 <p className="text-lg font-semibold">{speedLabel(p.downMbps)}</p>
-                <p className="text-xs text-zinc-500">{t("symmetric")}</p>
+                <p className="text-xs text-zinc-400 print:text-zinc-600">{t("symmetric")}</p>
                 <p className="mt-1 font-mono text-xl">{isPlaceholder(p.priceMxn) ? "—" : `$${formatMxn(p.priceMxn, "es")}`}</p>
-                <p className="text-xs text-zinc-500">{t("perMonth")}</p>
+                <p className="text-xs text-zinc-400 print:text-zinc-600">{t("perMonth")}</p>
                 {Array.isArray(p.includes) && p.includes.map((inc) => <p key={inc} className="text-xs text-zinc-700">{tp(`include.${inc}`)}</p>)}
               </div>
             ))}
@@ -115,7 +115,7 @@ export function Proposal() {
         <footer className="grid gap-1 border-t border-zinc-200 pt-4 text-sm text-zinc-700">
           <p>{t("next")}</p>
           {wa && <p className="font-mono">{t("contact", { phone: wa })}</p>}
-          <p className="text-xs text-zinc-500">{t("fine")}</p>
+          <p className="text-xs text-zinc-400 print:text-zinc-600">{t("fine")}</p>
         </footer>
       </article>
     </div>

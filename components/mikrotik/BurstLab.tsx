@@ -462,7 +462,7 @@ export function BurstLab({ page }: { page: LabPage }) {
             <ol className="surface grid content-start gap-5 rounded-2xl p-5 sm:p-7">
               {(t.raw("how.points") as string[]).map((point, i) => (
                 <li key={i} className="flex gap-4 text-sm leading-relaxed text-zinc-200 sm:text-base">
-                  <span aria-hidden className="font-mono text-xs leading-6 text-zinc-500">
+                  <span aria-hidden className="font-mono text-xs leading-6 text-zinc-400">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <span>{point}</span>

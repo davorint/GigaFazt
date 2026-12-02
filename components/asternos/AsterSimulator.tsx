@@ -145,7 +145,7 @@ function Chart({ series, peak, sustained, label }: { series: { t: number; mbps: 
   return (
     <figure className="grid gap-1">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-48 w-full rounded-lg border border-white/10 bg-black/30">
-        <line x1={0} x2={W} y1={y(peak)} y2={y(peak)} stroke="currentColor" className="text-zinc-500" strokeDasharray="4 4" />
+        <line x1={0} x2={W} y1={y(peak)} y2={y(peak)} stroke="currentColor" className="text-zinc-400" strokeDasharray="4 4" />
         <line x1={0} x2={W} y1={y(sustained)} y2={y(sustained)} stroke="currentColor" className="text-amber-300/70" strokeDasharray="4 4" />
         <path d={path} fill="none" stroke="currentColor" strokeWidth={2} className="text-cyan-300" />
       </svg>

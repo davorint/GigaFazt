@@ -185,7 +185,7 @@ export function SetupPanel({ state, onSetup, onWans }: Props) {
           <div className="grid gap-3 rounded-xl border border-white/10 p-4">
             <p className="text-sm font-medium text-foreground">{t("install.title")}</p>
             <p className="max-w-3xl text-xs leading-snug text-zinc-400">{t("install.lead")}</p>
-            <ol className="grid list-decimal gap-1.5 pl-5 text-sm leading-relaxed text-zinc-200 marker:text-zinc-500">
+            <ol className="grid list-decimal gap-1.5 pl-5 text-sm leading-relaxed text-zinc-200 marker:text-zinc-400">
               {ontInstall(s).map((it) => (
                 <li key={it.key}>{t(`install.items.${it.key}`, { value: it.value ?? "" })}</li>
               ))}

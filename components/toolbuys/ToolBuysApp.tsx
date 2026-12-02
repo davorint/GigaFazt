@@ -27,7 +27,7 @@ const DANGER = "inline-flex min-h-9 w-fit items-center rounded-full border borde
 const LINK = "inline-flex min-h-9 w-fit items-center text-xs text-zinc-100 underline decoration-white/30 underline-offset-4 hover:decoration-white"
 const SHOW = ["abiertas", "todas", "compradas", "descartadas"] as const
 type Show = (typeof SHOW)[number]
-const STATUS_TONE: Record<BuyStatus, string> = { idea: "text-zinc-400", cotizado: "text-sky-300", aprobado: "text-amber-200", comprado: "text-emerald-300", descartado: "text-zinc-500 line-through" }
+const STATUS_TONE: Record<BuyStatus, string> = { idea: "text-zinc-400", cotizado: "text-sky-300", aprobado: "text-amber-200", comprado: "text-emerald-300", descartado: "text-zinc-400 line-through" }
 
 const fold = (s: string) =>
   s

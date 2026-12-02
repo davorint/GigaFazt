@@ -78,7 +78,7 @@ export function FiguresPanel({
         <p className="mt-1 text-5xl font-light tracking-tight tabular-nums text-foreground sm:text-6xl">{durationValue}</p>
         {durationSub && <p className="mt-2 text-sm text-zinc-400">{durationSub}</p>}
         {f.durationS > 0 && Number.isFinite(f.approxS) && (
-          <p className="mt-1 font-mono text-xs text-zinc-500">{t("figures.approx", { value: fmtSec(f.approxS) })}</p>
+          <p className="mt-1 font-mono text-xs text-zinc-400">{t("figures.approx", { value: fmtSec(f.approxS) })}</p>
         )}
       </div>
 
@@ -87,7 +87,7 @@ export function FiguresPanel({
           <div key={tile.k} className="surface-cell p-4">
             <dt className="text-xs text-zinc-400">{t(`figures.${tile.k}`)}</dt>
             <dd className="mt-1 font-mono text-xl tabular-nums text-foreground">{tile.v}</dd>
-            <dd className="mt-1 text-xs leading-snug text-zinc-500">{tile.sub}</dd>
+            <dd className="mt-1 text-xs leading-snug text-zinc-400">{tile.sub}</dd>
           </div>
         ))}
       </dl>
@@ -109,7 +109,7 @@ export function FiguresPanel({
               {test.backgroundMbps > 0 ? t("figures.testBg", { s: fmtSec(test.testS), bg: fmtRate(test.backgroundMbps) }) : t("figures.test", { s: fmtSec(test.testS) })}
             </dt>
             <dd className="mt-1 font-mono text-xl tabular-nums text-foreground">{fmtRate(test.first.trimmedMbps)}</dd>
-            <dd className="mt-1 text-xs leading-snug text-zinc-500">
+            <dd className="mt-1 text-xs leading-snug text-zinc-400">
               {t("figures.testSub", { plain: fmtRate(test.first.plainMbps) })}
               {ofPlan(test.first.trimmedMbps)}
             </dd>
@@ -117,13 +117,13 @@ export function FiguresPanel({
           <div className="surface-cell p-4">
             <dt className="text-xs text-zinc-400">{t("figures.again", { s: fmtSec(test.gapS) })}</dt>
             <dd className="mt-1 font-mono text-xl tabular-nums text-foreground">{fmtRate(test.again.trimmedMbps)}</dd>
-            <dd className="mt-1 text-xs leading-snug text-zinc-500">
+            <dd className="mt-1 text-xs leading-snug text-zinc-400">
               {t("figures.testSub", { plain: fmtRate(test.again.plainMbps) })}
               {ofPlan(test.again.trimmedMbps)}
             </dd>
           </div>
         </dl>
-        <p className="text-xs leading-snug text-zinc-500">
+        <p className="text-xs leading-snug text-zinc-400">
           {t("figures.testNote")} {t("figures.overhead")}
         </p>
       </div>

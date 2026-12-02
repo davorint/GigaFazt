@@ -80,7 +80,7 @@ function Kpi({ label, value, hint, trend, color, demo, meter }: { label: string;
           <div role="img" aria-label={meter.label} className="relative h-2 overflow-hidden rounded-full bg-white/[0.08]">
             <div className="t2-grow absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.max(0, Math.min(1, meter.share)) * 100}%`, background: color }} />
           </div>
-          <p aria-hidden className="text-[0.7rem] text-zinc-500">{meter.label}</p>
+          <p aria-hidden className="text-[0.7rem] text-zinc-400">{meter.label}</p>
         </div>
       ) : (
         <Spark values={trend} color={color} label={`${label}: ${value}. ${hint}`} />
@@ -534,7 +534,7 @@ export function Tablero2App() {
                 ))}
               </div>
               <Legend items={[[t("live.legend.flow"), LIVE_COLOR.flow, "line"], [t("live.legend.full"), LIVE_COLOR.full, "line"], [t("live.legend.saturated"), LIVE_COLOR.saturated, "line"], [t("live.legend.online"), LIVE_COLOR.online, "ring"], [t("live.legend.justo"), LIVE_COLOR.justo, "dot"], [t("live.legend.bad"), LIVE_COLOR.bad, "dot"]]} />
-              <p className="text-[0.7rem] text-zinc-500">{t("live.note")}</p>
+              <p className="text-[0.7rem] text-zinc-400">{t("live.note")}</p>
             </>
           )}
         </Panel>
@@ -575,7 +575,7 @@ export function Tablero2App() {
                 </p>
                 <PaymentDays days={payDays.days} today={today} label={t("today.pay.chart")} channelLabel={(c) => t(`today.pay.channels.${c}`)} dayTitle={dayTitle} money={mxn} countLabel={(n) => t("today.pay.count", { n })} todayLabel={t("today.today")} />
                 <Legend items={CHANNELS.map((c) => [t(`today.pay.channels.${c}`), CHANNEL_COLOR[c], "bar"] as [string, string, "bar"])} />
-                <p className="text-[0.7rem] text-zinc-500">{t("today.pay.note")}</p>
+                <p className="text-[0.7rem] text-zinc-400">{t("today.pay.note")}</p>
               </Panel>
             )
           })()}
@@ -600,7 +600,7 @@ export function Tablero2App() {
                 <p className="mt-1 text-xs text-zinc-400">{t("today.tickets.chart", { month: monthNow })}</p>
                 <TicketDays days={tickets.days} today={today} label={t("today.tickets.chart", { month: monthNow })} stateLabel={(x) => t(`today.tickets.states.${x}`)} dayTitle={dayTitle} countLabel={(n) => t("today.tickets.count", { n })} todayLabel={t("today.today")} />
                 <Legend items={MONTH_STATES.map((x) => [t(`today.tickets.states.${x}`), MONTH_COLOR[x], "bar"] as [string, string, "bar"])} />
-                <p className="text-[0.7rem] text-zinc-500">{t("today.tickets.note")}</p>
+                <p className="text-[0.7rem] text-zinc-400">{t("today.tickets.note")}</p>
               </Panel>
             )
           })()}
@@ -617,7 +617,7 @@ export function Tablero2App() {
           table={{ head: [t("flow.from"), t("flow.to"), t("cols.amount")], rows: flow.links.map((l) => { const n = (id: string) => flow.nodes.find((x) => x.id === id); const s = n(l.source); const d2 = n(l.target); return [s ? nodeName(s.kind, s.label) : "", d2 ? nodeName(d2.kind, d2.label) : "", mxn(l.value)] }) }}
         >
           <MoneySankey flow={flow} label={t("flow.title")} name={nodeName} />
-          <p className="text-[0.7rem] text-zinc-500">{t("flow.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("flow.note")}</p>
         </Panel>
         <Panel
           demo={tag}
@@ -629,7 +629,7 @@ export function Tablero2App() {
         >
           <Streamgraph streams={streams} label={t("streams.title")} name={streamName} color={streamColor} totalLabel={t("streams.total")} />
           <Legend items={streams.keys.map((key) => [streamName(key), streamColor(key), "bar"] as [string, string, "bar"])} />
-          <p className="text-[0.7rem] text-zinc-500">{t("streams.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("streams.note")}</p>
         </Panel>
         <Panel
           demo={tag}
@@ -648,8 +648,8 @@ export function Tablero2App() {
           {built.length > 0 && <TowerView sites={built} margins={treeMargins} labels={towerLabels} />}
           {built.length === 0 && tree && tree.children.length > 0 && <p className="text-sm text-zinc-400">{t("tower.noApartments")}</p>}
           <Legend items={[[t("tree.legend.paid"), TONE_COLOR["al-corriente"], "dot"], [t("tree.legend.due"), TONE_COLOR["por-vencer"], "ring"], [t("tree.legend.late"), TONE_COLOR.atrasado, "dot"], [t("tree.legend.suspended"), TONE_COLOR.suspendido, "dot"], [t("tower.legend.empty"), "#14171c", "dot"], [t("tower.legend.guessed"), "#8fa3c2", "ring"], [t("tower.legend.report"), "#fab219", "dot"], [t("tower.legend.loss"), MARGIN_COLOR.loss, "hatch"]]} />
-          {treeStats && treeStats.clients > builtShown && <p className="text-[0.7rem] text-zinc-500">{t("tower.hidden", { n: treeStats.clients - builtShown })}</p>}
-          <p className="text-[0.7rem] text-zinc-500">{t("tree.note")}</p>
+          {treeStats && treeStats.clients > builtShown && <p className="text-[0.7rem] text-zinc-400">{t("tower.hidden", { n: treeStats.clients - builtShown })}</p>}
+          <p className="text-[0.7rem] text-zinc-400">{t("tree.note")}</p>
         </Panel>
         <div className="grid gap-3 lg:grid-cols-2">
           <Panel
@@ -689,7 +689,7 @@ export function Tablero2App() {
             table={{ head: [t("cols.month"), t("cols.clients"), ...months.map((_, i) => t("cohorts.age", { k: i }))], rows: cohortRows.filter((r) => r.size).map((r) => [short(r.month), r.size, ...r.cells.map((v) => (v === null ? "—" : pct(v)))]) }}
           >
             <CohortGrid rows={cohortRows} label={t("cohorts.title")} ageLabel={(kk) => t("cohorts.age", { k: kk })} sizeLabel={t("cohorts.size")} tipTitle={(m, kk) => t("cohorts.tip", { month: short(m), k: kk })} tipKept={t("cohorts.kept")} />
-            <p className="text-[0.7rem] text-zinc-500">{t("cohorts.note")}</p>
+            <p className="text-[0.7rem] text-zinc-400">{t("cohorts.note")}</p>
           </Panel>
         </div>
         <Panel
@@ -702,7 +702,7 @@ export function Tablero2App() {
         >
           <StatusAlluvial flows={flows} label={t("flows.title")} stateLabel={(x) => t(`flows.states.${x}`)} clientsLabel={(n) => t("flows.clients", { n })} />
           <Legend items={FLOW_STATES.map((x) => [t(`flows.states.${x}`), FLOW_COLOR[x], "bar"] as [string, string, "bar"])} />
-          <p className="text-[0.7rem] text-zinc-500">{t("flows.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("flows.note")}</p>
         </Panel>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <Panel
@@ -723,7 +723,7 @@ export function Tablero2App() {
               tipRows={(x) => ({ title: x.site || t("rings.noSite"), rows: [{ label: t("galaxy.plan"), value: x.plan || "—" }, { label: t("galaxy.since"), value: dayLong(x.start) }, { label: t("galaxy.months"), value: String(x.months) }, { label: x.live ? t("galaxy.pays") : t("galaxy.paid"), value: mxn(x.monthly) }, ...(x.live ? [] : [{ label: t("galaxy.gone"), value: "" }])] })}
             />
             <Legend items={[...streams.keys.map((key) => [streamName(key), streamColor(key), "dot"] as [string, string, "dot"]), [t("galaxy.gone"), INK.muted, "ring"] as [string, string, "ring"]]} />
-            <p className="text-[0.7rem] text-zinc-500">{t("galaxy.note")}</p>
+            <p className="text-[0.7rem] text-zinc-400">{t("galaxy.note")}</p>
           </Panel>
           <Panel
             demo={tag}
@@ -734,7 +734,7 @@ export function Tablero2App() {
             table={{ head: [t("cols.site"), t("cols.tower"), t("cols.apartments"), t("cols.clients")], rows: sky.flatMap((x) => x.towers.map((tw) => [x.name, tw.name, tw.apartments, tw.lit])) }}
           >
             <Skyline sites={sky} towerLabel={(tw) => t("skyline.tower", { name: tw.name, lit: tw.lit, apartments: tw.apartments })} siteLine={(x) => t("skyline.site", { active: x.active, apartments: x.apartments, pct: pct(Math.min(1, x.active / x.apartments)) })} looseLabel={(n) => t("skyline.loose", { n })} />
-            <p className="text-[0.7rem] text-zinc-500">{t("skyline.note")}</p>
+            <p className="text-[0.7rem] text-zinc-400">{t("skyline.note")}</p>
           </Panel>
         </div>
       </Section>
@@ -750,7 +750,7 @@ export function Tablero2App() {
             table={network ? { head: [t("cols.day"), ...Array.from({ length: 24 }, (_, h) => `${h}h`)], rows: network.heat.map((r, i) => [days[i], ...r.map((v) => (v === null ? "—" : v))]) } : undefined}
           >
             {network && <RadialClock heat={network.heat} label={t("clock.title")} days={days} nowHour={nowHour} peakLabel={t("clock.peak")} unit={t("clock.unit")} noData={t("clock.noData")} />}
-            <p className="text-[0.7rem] text-zinc-500">{t("clock.note")}</p>
+            <p className="text-[0.7rem] text-zinc-400">{t("clock.note")}</p>
           </Panel>
           <Panel
             demo={tag}
@@ -773,7 +773,7 @@ export function Tablero2App() {
         >
           <LightSwarm rows={light} label={t("light.title")} name={(r) => r.name || t("light.noSite")} zoneLabel={(z) => t(`light.zones.${z}`)} unknownPlace={t("light.noPlace")} dotTitle={(x) => ({ rx: t("light.rx", { v: x.rx.toLocaleString("es-MX") }), drop: x.drop !== null && x.drop >= 1 && x.first !== null ? t("light.drop", { d: x.drop.toLocaleString("es-MX"), first: x.first.toLocaleString("es-MX") }) : null })} />
           <Legend items={(["bien", "justo", "baja", "satura"] as const).map((z) => [t(`light.zones.${z}`), LIGHT_COLOR[z], "dot"] as [string, string, "dot"])} />
-          <p className="text-[0.7rem] text-zinc-500">{t("light.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("light.note")}</p>
         </Panel>
         <Panel
           demo={tag}
@@ -785,7 +785,7 @@ export function Tablero2App() {
         >
           <HorizonChart rows={horizonRows} from={nowMs - 7 * 864e5} now={nowMs} label={t("horizon.title")} tipFor={(r, h) => ({ title: `${r.name} · ${new Date(h.t - 1800000).toLocaleString("es-MX", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`, rows: [{ label: t("horizon.down"), value: speedText(h.down) }, ...(r.link ? [{ label: t("horizon.ofLink"), value: pct(h.down / r.link) }] : [])] })} />
           <Legend items={(t.raw("horizon.bands") as string[]).map((b, i) => [b, BAND_COLOR[i], "bar"] as [string, string, "bar"])} />
-          <p className="text-[0.7rem] text-zinc-500">{t("horizon.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("horizon.note")}</p>
         </Panel>
       </Section>
 
@@ -799,7 +799,7 @@ export function Tablero2App() {
           table={{ head: [t("cols.carrier"), t("cols.site"), t("pulse.median"), t("pulse.lost")], rows: pulseRows.map((r) => [r.title, r.sub, r.rtt === null ? "—" : ms(r.rtt), pct(r.loss, 2)]) }}
         >
           {carriers && <CarrierPulse rows={pulseRows} from={nowMs - 7 * 864e5} now={nowMs} label={t("pulse.title")} tip={pulseTip} noLatency={t("pulse.noLatency")} />}
-          <p className="text-[0.7rem] text-zinc-500">{t("pulse.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("pulse.note")}</p>
         </Panel>
         <Panel
           demo={tag}
@@ -811,7 +811,7 @@ export function Tablero2App() {
         >
           <ContinuityStrips rows={stripRows} label={t("continuity.title")} cellLabel={cellLabel} hourLabel={(tt) => new Date(tt).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} />
           <Legend items={([1, 2, 3, 0] as const).map((c) => [cellLabel(c), CELL_COLOR[c], "bar"] as [string, string, "bar"])} />
-          <p className="text-[0.7rem] text-zinc-500">{t("continuity.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("continuity.note")}</p>
         </Panel>
         <Panel
           demo={tag}
@@ -822,7 +822,7 @@ export function Tablero2App() {
           table={{ head: [t("cols.site"), t("cols.sold"), t("cols.link"), t("cols.ratio"), t("hourglass.busy"), t("hourglass.each")], rows: glasses.map((g) => [g.name, speedText(g.sold), g.link ? speedText(g.link) : "—", g.ratio === null ? "—" : ratioText(g.ratio), g.busy === null ? "—" : speedText(g.busy), g.each === null ? "—" : speedText(g.each)]) }}
         >
           <SpeedHourglass glasses={glasses} lines={glassLines} />
-          <p className="text-[0.7rem] text-zinc-500">{t("hourglass.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("hourglass.note")}</p>
         </Panel>
         <Panel
           demo={tag}
@@ -833,7 +833,7 @@ export function Tablero2App() {
           table={{ head: [t("cols.site"), t("path.home"), "p90", t("cols.carrier"), t("cols.latency")], rows: pathRows.map((r) => [r.name, r.ont === null ? "—" : ms(r.ont), r.ontP90 === null ? "—" : ms(r.ontP90), r.carrier, r.gateway === null ? "—" : ms(r.gateway)]) }}
         >
           <PacketPath rows={pathRows} label={t("path.title")} names={{ home: t("path.home"), router: t("path.router"), internet: t("path.internet"), unmeasured: t("path.unmeasured") }} ms={ms} />
-          <p className="text-[0.7rem] text-zinc-500">{t("path.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("path.note")}</p>
         </Panel>
         <Panel
           demo={tag}
@@ -866,7 +866,7 @@ export function Tablero2App() {
         >
           <RepairGantt bars={repairs.bars} lanes={repairs.lanes} from={repairs.from} now={nowMs} label={t("repairs.title")} backlogLabel={(n) => t("repairs.backlog", { n })} tipFor={repairTip} />
           <Legend items={REPAIR_GROUPS.map((g) => [t(`repairs.groups.${g}`), REPAIR_COLOR[g], "bar"] as [string, string, "bar"])} />
-          <p className="text-[0.7rem] text-zinc-500">{t("repairs.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("repairs.note")}</p>
         </Panel>
         <Panel
           demo={tag}
@@ -897,7 +897,7 @@ export function Tablero2App() {
             />
           )}
           {quake && quake.total > 0 && <Legend items={[[t("chord.legend.open"), "#f0efec", "ring"] as [string, string, "ring"], ...(quake.repeatClients ? ([[t("chord.legend.quick"), "#c3c2b7", "line"], [t("chord.legend.slow"), "#898781", "line"]] as [string, string, "line"][]) : [])]} />}
-          <p className="text-[0.7rem] text-zinc-500">{t("chord.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("chord.note")}</p>
         </Panel>
       </Section>
 
@@ -923,7 +923,7 @@ export function Tablero2App() {
           table={prints ? { head: [t("cols.day"), t("cols.payments")], rows: Array.from({ length: 31 }, (_, i) => [i + 1, prints.points.filter((x) => x.day === i + 1).length]) } : undefined}
         >
           {prints && <PayContours points={prints.points} maxTenure={prints.maxTenure} due={10} label={t("prints.title")} dueLabel={t("prints.due")} xLabel={t("prints.x")} yLabel={t("prints.y")} cellTip={(day, months, n) => ({ title: t("prints.tip", { day, months }), rows: [{ label: t("prints.near"), value: String(n) }] })} />}
-          <p className="text-[0.7rem] text-zinc-500">{t("prints.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("prints.note")}</p>
         </Panel>
       </Section>
 
@@ -948,7 +948,7 @@ export function Tablero2App() {
             tipFor={boardTip}
           />
           <Legend items={[[t("compare.legend.better"), SCORE_COLOR.better, "bar"], [t("compare.legend.worse"), SCORE_COLOR.worse, "bar"]]} />
-          <p className="text-[0.7rem] text-zinc-500">{t("compare.note")}</p>
+          <p className="text-[0.7rem] text-zinc-400">{t("compare.note")}</p>
         </Panel>
       </Section>
     </div>
@@ -965,7 +965,7 @@ function LiveStat({ label, value, hint, alert }: { label: string; value: string;
         {label}
       </p>
       <p className="font-mono text-lg tabular-nums text-zinc-50">{value}</p>
-      <p className="truncate text-[0.7rem] text-zinc-500">{hint}</p>
+      <p className="truncate text-[0.7rem] text-zinc-400">{hint}</p>
     </div>
   )
 }

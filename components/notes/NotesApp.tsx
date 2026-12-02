@@ -143,7 +143,7 @@ function Composer({ t }: { t: T }) {
         onChange={(e) => setBody(e.target.value)}
         aria-invalid={error || undefined}
         aria-describedby={error ? `${id}-err` : undefined}
-        className={`${TEXTAREA} border-input bg-transparent text-foreground placeholder:text-zinc-500 focus-visible:border-ring focus-visible:ring-ring/50`}
+        className={`${TEXTAREA} border-input bg-transparent text-foreground placeholder:text-zinc-400 focus-visible:border-ring focus-visible:ring-ring/50`}
       />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <ColorPick t={t} value={color} onChange={setColor} />

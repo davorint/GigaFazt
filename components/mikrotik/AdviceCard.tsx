@@ -104,7 +104,7 @@ export function AdviceCard({ fields, name }: { fields: DeploymentFields; name: s
           )
         })}
       </ul>
-      <p className="max-w-3xl text-xs leading-snug text-zinc-500">{t("sources")}</p>
+      <p className="max-w-3xl text-xs leading-snug text-zinc-400">{t("sources")}</p>
     </section>
   )
 }

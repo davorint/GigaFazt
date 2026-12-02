@@ -172,7 +172,7 @@ function Checks({ items }: { items: CliCheck[] }) {
             </code>
             <span className="text-xs leading-snug text-zinc-400">
               {expect(c)}
-              {c.msg && <span className="text-zinc-500"> · {t("ifNot", { msg: c.msg })}</span>}
+              {c.msg && <span className="text-zinc-400"> · {t("ifNot", { msg: c.msg })}</span>}
             </span>
           </div>
           <CopyButton text={c.cmd} label={tc("copy")} done={tc("copied")} />

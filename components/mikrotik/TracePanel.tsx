@@ -64,7 +64,7 @@ export function NatFields({ setup: s, wans, onSetup, onWans, where }: Props) {
                   return (
                     <tr key={i} className="border-t border-white/5 align-top">
                       <td className={`${cell} font-mono whitespace-nowrap text-zinc-200`}>
-                        {w.name} <span className="text-zinc-500">· {w.iface}</span>
+                        {w.name} <span className="text-zinc-400">· {w.iface}</span>
                       </td>
                       <td className={cell}>
                         <Input

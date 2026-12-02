@@ -68,7 +68,7 @@ export function FaultQuake({ q, label, labels }: { q: Quake; label: string; labe
             >
               {k && <span aria-hidden className="size-2 rounded-full" style={{ background: REPAIR_COLOR[k], boxShadow: pressed ? `0 0 8px ${REPAIR_COLOR[k]}` : undefined }} />}
               {k ? labels.kind(k) : labels.all}
-              <span className="font-mono tabular-nums text-zinc-500">{n}</span>
+              <span className="font-mono tabular-nums text-zinc-400">{n}</span>
             </button>
           )
         })}

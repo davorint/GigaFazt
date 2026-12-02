@@ -43,7 +43,7 @@ export default async function Ipv4Page({ params }: PageProps<"/[locale]/interno/
         <AdminLinks current="guias" />
       </section>
       <div className="mt-6 grid gap-8">
-        <p className="-mb-6 font-mono text-xs text-zinc-500 sm:hidden">{t.swipe}</p>
+        <p className="-mb-6 font-mono text-xs text-zinc-400 sm:hidden">{t.swipe}</p>
         {/* Scrolls sideways inside its own box on a phone; the page itself never does. */}
         <div className="overflow-x-auto rounded-xl border border-white/10" tabIndex={0} role="region" aria-label={t.caption}>
           <table className="w-full min-w-[46rem] border-collapse text-left text-sm">
@@ -66,7 +66,7 @@ export default async function Ipv4Page({ params }: PageProps<"/[locale]/interno/
                   <td className="px-3 py-2.5 font-mono whitespace-nowrap text-zinc-100">{r.mask}</td>
                   <td className="px-3 py-2.5 text-right font-mono whitespace-nowrap">
                     <span className="text-zinc-100">{num(r.usable)}</span>
-                    <span className="block text-[11px] text-zinc-500">{r.total === 1 ? t.totalOne : fill(t.total, { n: num(r.total) })}</span>
+                    <span className="block text-[11px] text-zinc-400">{r.total === 1 ? t.totalOne : fill(t.total, { n: num(r.total) })}</span>
                   </td>
                   <td className="px-3 py-2.5 font-mono whitespace-nowrap text-zinc-300">{fill(t.blockIn, { n: num(r.block), octet: r.octet })}</td>
                   <td className="min-w-[18rem] px-3 py-2.5 leading-relaxed text-zinc-300">{NOTES[String(r.prefix)]}</td>

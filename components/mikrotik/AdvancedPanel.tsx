@@ -627,7 +627,7 @@ function Sheet({ t, ctx }: { t: T; ctx: AdvContext }) {
         <ul className="grid max-w-3xl gap-1.5 text-sm leading-relaxed text-zinc-300">
           {(t.raw("ficha.how") as string[]).map((x, k) => (
             <li key={k} className="flex gap-2">
-              <span aria-hidden className="text-zinc-500">
+              <span aria-hidden className="text-zinc-400">
                 ·
               </span>
               {x}

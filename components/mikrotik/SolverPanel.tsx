@@ -118,7 +118,7 @@ export function SolverPanel({ state, onApply }: { state: LabState; onApply: (v: 
             </Button>
           </div>
         )}
-        <p className="font-mono text-xs text-zinc-500">{t("solver.formula")}</p>
+        <p className="font-mono text-xs text-zinc-400">{t("solver.formula")}</p>
       </div>
 
       <div className="grid content-start gap-4 rounded-xl border border-white/10 bg-black/20 p-5" aria-live="polite">

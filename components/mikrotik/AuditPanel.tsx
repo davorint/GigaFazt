@@ -103,11 +103,11 @@ export function AuditPanel({ state }: { state: LabState }) {
                       <tr key={`${e.kind}-${e.index}`} className="border-t border-white/5">
                         <th scope="row" className="px-3 py-2.5 text-left font-mono font-normal text-foreground">
                           {e.name}
-                          {e.target && <span className="block text-zinc-500">{e.target}</span>}
+                          {e.target && <span className="block text-zinc-400">{e.target}</span>}
                         </th>
                         <td className="px-3 py-2.5 whitespace-nowrap text-zinc-300">
                           {t(`bulk.audit.kinds.${e.kind}`)}
-                          {e.direction && <span className="block text-zinc-500">{t(`params.${e.direction}`)}</span>}
+                          {e.direction && <span className="block text-zinc-400">{t(`params.${e.direction}`)}</span>}
                         </td>
                         <td className="px-3 py-2.5 whitespace-nowrap text-zinc-100">{e.planMbps ? speedLabel(e.planMbps) : "—"}</td>
                         <td className="px-3 py-2.5 font-mono whitespace-nowrap text-zinc-300">

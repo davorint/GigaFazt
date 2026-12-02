@@ -588,7 +588,7 @@ export function CapacityPanel({ state, onCapacity, onStatus, measuredAverages }:
               <div key={tile.k} className="surface-cell p-4">
                 <dt className="text-xs text-zinc-400">{t(`capacity.stats.${tile.k}`)}</dt>
                 <dd className="mt-1 font-mono text-xl tabular-nums text-foreground">{tile.v}</dd>
-                <dd className="mt-1 text-xs leading-snug text-zinc-500">{tile.sub}</dd>
+                <dd className="mt-1 text-xs leading-snug text-zinc-400">{tile.sub}</dd>
               </div>
             ))}
           </dl>

@@ -25,7 +25,7 @@ const PRIMARY = "inline-flex min-h-10 w-fit items-center rounded-full bg-white p
 const DANGER = "inline-flex min-h-9 w-fit items-center rounded-full border border-red-400/30 px-3 text-xs text-red-200 hover:bg-red-400/10 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 const LINK = "inline-flex min-h-9 w-fit items-center text-xs text-zinc-100 underline decoration-white/30 underline-offset-4 hover:decoration-white"
 const TAB = "inline-flex min-h-10 items-center rounded-full px-4 text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-const STATUS_TONE: Record<ProjectStatus, string> = { planeacion: "text-zinc-300", compras: "text-amber-200", listo: "text-emerald-300", cerrado: "text-zinc-500" }
+const STATUS_TONE: Record<ProjectStatus, string> = { planeacion: "text-zinc-300", compras: "text-amber-200", listo: "text-emerald-300", cerrado: "text-zinc-400" }
 
 /**
  * Nuevos proyectos (/interno/nuevos_proyectos, owner 2026-11-26): kits (the minimum equipment of a technician plus the

@@ -1,5 +1,6 @@
 {
   "wireguard": {
+    "interfacesTable": "Interfaces del router",
     "back": "← Equipos de Telecom",
     "kicker": "Uso interno · Equipos de Telecom · WireGuard",
     "title": "WireGuard",

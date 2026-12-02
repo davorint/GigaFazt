@@ -129,7 +129,7 @@ function Months({ all }: { all: FunnelMonth[] }) {
       <h2 id="fu-months" className="text-xl font-light text-foreground">
         {t("monthsTitle")}
       </h2>
-      <div className="overflow-x-auto">
+      <div tabIndex={0} role="region" aria-labelledby="fu-months" className="overflow-x-auto rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
         <table className="w-full min-w-[36rem] text-left text-sm text-zinc-200">
           <thead>
             <tr className="text-xs text-zinc-400">

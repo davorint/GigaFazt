@@ -20,7 +20,7 @@ const PRIMARY = "h-10 w-fit rounded-full bg-white px-5 text-sm font-medium text-
 const OTHER = "otra"
 const COUNTS = Array.from({ length: 20 }, (_, i) => i + 1)
 type Spec = Pick<Roll, RollSpec>
-const STATE_TONE: Record<RollState, string> = { llena: "text-emerald-300", "en-uso": "text-sky-300", vacia: "text-zinc-500" }
+const STATE_TONE: Record<RollState, string> = { llena: "text-emerald-300", "en-uso": "text-sky-300", vacia: "text-zinc-400" }
 
 /** Fiber rolls: add several at once, what is left of each (menus, no typing), totals per kind of cable. */
 export function RollsPanel() {

@@ -120,7 +120,7 @@ export function InlineField(props: InlineFieldProps) {
           className="group grid w-full min-w-0 gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-white/[0.05] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <span className="font-mono text-[0.7rem] text-zinc-400">{props.label}</span>
-          <span className={cn("text-sm wrap-anywhere", empty ? "text-zinc-500 group-hover:text-cyan-200" : "text-zinc-100", props.kind === "area" && "whitespace-pre-line")}>{empty ? t("add") : shown}</span>
+          <span className={cn("text-sm wrap-anywhere", empty ? "text-zinc-400 group-hover:text-cyan-200" : "text-zinc-100", props.kind === "area" && "whitespace-pre-line")}>{empty ? t("add") : shown}</span>
         </button>
       ) : (
         <div className="grid gap-1.5 rounded-md bg-white/[0.04] p-2">

@@ -170,7 +170,7 @@ export function VideoPanel({ jobs }: { jobs: Installation[] }) {
             {videos.map((v) => (
               <li key={v.id} className="grid gap-2 rounded-xl border border-white/10 p-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className={`text-sm ${v.deletedAt ? "text-zinc-500 line-through" : "text-zinc-100"}`}>{v.name}</span>
+                  <span className={`text-sm ${v.deletedAt ? "text-zinc-400 line-through" : "text-zinc-100"}`}>{v.name}</span>
                   <span className="font-mono text-xs text-zinc-400">{t("by", { who: v.member || "—", size: size(v.size) })}</span>
                 </div>
                 {v.deletedAt ? (

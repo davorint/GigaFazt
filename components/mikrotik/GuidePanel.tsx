@@ -226,7 +226,7 @@ export function GuidePanel({ state, boundId, saved, actions, onWans, onBalance, 
                     {w.type === "static" ? (
                       <Input className={`${input} w-32`} value={w.gateway} aria-label={label(t("upstreams.cols.gateway"))} onChange={(e) => setWan(k, { gateway: e.target.value.trim() })} />
                     ) : (
-                      <span className="block px-1 py-2 text-xs text-zinc-500">{t(`upstreams.gatewayAuto.${w.type}`)}</span>
+                      <span className="block px-1 py-2 text-xs text-zinc-400">{t(`upstreams.gatewayAuto.${w.type}`)}</span>
                     )}
                   </td>
                   <td className={cell}>
@@ -542,7 +542,7 @@ export function GuidePanel({ state, boundId, saved, actions, onWans, onBalance, 
                   <li key={k}>
                     <label className="flex cursor-pointer gap-3 text-sm leading-relaxed text-zinc-200">
                       <Checkbox className="mt-0.5" checked={checked.has(ids[k])} onCheckedChange={(on) => toggle(ids[k], on === true)} />
-                      <span className={checked.has(ids[k]) ? "text-zinc-500 line-through" : undefined}>
+                      <span className={checked.has(ids[k]) ? "text-zinc-400 line-through" : undefined}>
                         {item.replace("{perIp}", fmtNum(perIp, 0)).replace("{limit}", fmtNum(CONN_LIMIT, 0))}
                       </span>
                     </label>

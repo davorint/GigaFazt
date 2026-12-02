@@ -205,9 +205,9 @@ export function TowerView({ sites, margins, labels }: { sites: BuiltSite[]; marg
       </div>
 
       <div role="group" aria-label={labels.fields.label} className="flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="mr-1 text-zinc-500">{labels.fields.label}</span>
+        <span className="mr-1 text-zinc-400">{labels.fields.label}</span>
         {FIELDS.map((f) => (
-          <button key={f} type="button" aria-pressed={shown[f]} onClick={() => toggle(f)} className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none ${shown[f] ? "border-white/30 bg-white/8 text-zinc-50" : "border-white/8 text-zinc-500 hover:text-zinc-200"}`}>
+          <button key={f} type="button" aria-pressed={shown[f]} onClick={() => toggle(f)} className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none ${shown[f] ? "border-white/30 bg-white/8 text-zinc-50" : "border-white/8 text-zinc-400 hover:text-zinc-200"}`}>
             <span aria-hidden className={`size-1.5 rounded-full ${shown[f] ? "bg-[#5598e7]" : "bg-zinc-600"}`} />
             {labels.fields[f]}
           </button>
@@ -219,13 +219,13 @@ export function TowerView({ sites, margins, labels }: { sites: BuiltSite[]; marg
           {view === "fachada" ? (
             <>
               <Facade key={site.id} site={site} only={only} sel={sel} zoom={open} shown={shown} labels={labels} onPick={chooseOnFacade} onFloor={(tower, floor) => setZoom({ tower, floor })} label={labels.svg({ name: site.name, residents: st.residents, apartments: st.apartments, paid: pct(st.owed ? st.paid / st.owed : null) })} />
-              {open ? <FloorStrip site={site} at={open} only={only} sel={sel} shown={shown} labels={labels} onPick={choose} onFloor={(floor) => setZoom({ ...open, floor })} onClose={() => setZoom(null)} /> : <p className="mt-2 text-[0.7rem] text-zinc-500">{labels.zoom.hint}</p>}
+              {open ? <FloorStrip site={site} at={open} only={only} sel={sel} shown={shown} labels={labels} onPick={choose} onFloor={(floor) => setZoom({ ...open, floor })} onClose={() => setZoom(null)} /> : <p className="mt-2 text-[0.7rem] text-zinc-400">{labels.zoom.hint}</p>}
             </>
           ) : (
             <Stack key={site.id} site={site} only={only} sel={sel} shown={shown} detailed={detailed} labels={labels} onPick={choose} />
           )}
           {(site.misplaced > 0 || site.overflow > 0) && (
-            <p className="mt-2 text-[0.7rem] text-zinc-500">
+            <p className="mt-2 text-[0.7rem] text-zinc-400">
               {site.misplaced > 0 && labels.misplaced(site.misplaced)} {site.overflow > 0 && labels.overflow(site.overflow)}
             </p>
           )}
@@ -234,7 +234,7 @@ export function TowerView({ sites, margins, labels }: { sites: BuiltSite[]; marg
         <div className="grid gap-5 rounded-2xl border border-white/8 bg-white/[0.02] p-4">
           {selApt && <AptCard tower={site.towers.find((t) => t.id === sel?.tower) as BuiltTower} a={selApt} shown={shown} labels={labels} onClose={() => setSel(null)} />}
           <div>
-            <p className="text-[0.7rem] tracking-wide text-zinc-500 uppercase">{labels.monthly}</p>
+            <p className="text-[0.7rem] tracking-wide text-zinc-400 uppercase">{labels.monthly}</p>
             <p className="mt-1 font-mono text-3xl font-semibold tracking-tight text-zinc-50 tabular-nums">{pesos(st.value)}</p>
             <p className="mt-1 flex items-center gap-2 text-xs text-zinc-400">
               {labels.occupancy(st.residents, st.apartments)}
@@ -263,7 +263,7 @@ export function TowerView({ sites, margins, labels }: { sites: BuiltSite[]; marg
                       {labels.tones[k]}
                     </span>
                     <span className="font-mono text-sm text-zinc-100 tabular-nums">
-                      {pesos(amount(k))} <span className="text-[0.7rem] text-zinc-500">· {st.byTone[k].n}</span>
+                      {pesos(amount(k))} <span className="text-[0.7rem] text-zinc-400">· {st.byTone[k].n}</span>
                     </span>
                   </button>
                 )
@@ -284,7 +284,7 @@ export function TowerView({ sites, margins, labels }: { sites: BuiltSite[]; marg
                     <span className="absolute inset-y-0 left-0 rounded-full bg-white/25" style={{ width: `${(tt.residents / Math.max(1, tt.apartments)) * 100}%` }} />
                     <span className="absolute inset-y-0 left-0 rounded-full bg-[#3987e5]" style={{ width: `${(tt.byTone["al-corriente"].n / Math.max(1, tt.apartments)) * 100}%` }} />
                   </span>
-                  <span className="flex justify-between gap-2 text-[0.7rem] text-zinc-500">
+                  <span className="flex justify-between gap-2 text-[0.7rem] text-zinc-400">
                     <span>{labels.occupancy(tt.residents, tt.apartments)}</span>
                     <span>{labels.source[t.source]}</span>
                   </span>
@@ -292,7 +292,7 @@ export function TowerView({ sites, margins, labels }: { sites: BuiltSite[]; marg
               )
             })}
           </div>
-          {!selApt && <p className="text-[0.7rem] text-zinc-500">{labels.apt.pick}</p>}
+          {!selApt && <p className="text-[0.7rem] text-zinc-400">{labels.apt.pick}</p>}
         </div>
       </div>
     </div>
@@ -328,7 +328,7 @@ function AptCard({ tower, a, shown, labels, onClose }: { tower: BuiltTower; a: A
         </button>
       </div>
       <TipBody title="" rows={aptRows(a, shown, labels)} />
-      {a.resident && !a.resident.exact && <p className="text-[0.7rem] text-zinc-500">{labels.apt.guessed(a.resident.written)}</p>}
+      {a.resident && !a.resident.exact && <p className="text-[0.7rem] text-zinc-400">{labels.apt.guessed(a.resident.written)}</p>}
     </div>
   )
 }
@@ -645,7 +645,7 @@ function Stack({ site, only, sel, shown, detailed, labels, onPick }: { site: Bui
                     return (
                       <tr key={f.floor}>
                         {/* The floor and its money stay in view while the row scrolls sideways. */}
-                        <th scope="row" className="sticky left-0 z-10 bg-[#0e0e10] pr-1 text-right font-mono text-[0.7rem] font-normal text-zinc-500 tabular-nums">
+                        <th scope="row" className="sticky left-0 z-10 bg-[#0e0e10] pr-1 text-right font-mono text-[0.7rem] font-normal text-zinc-400 tabular-nums">
                           {labels.floor(f.floor)}
                         </th>
                         {Array.from({ length: cols }, (_, i) => {

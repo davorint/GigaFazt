@@ -126,7 +126,7 @@ export function InvoicesApp() {
                 </span>
                 {x.status === "cancelled" && <span className="text-xs text-red-300">{t("cancelled")}</span>}
               </span>
-              <span className="font-mono text-[0.7rem] break-all text-zinc-500">{x.uuid}</span>
+              <span className="font-mono text-[0.7rem] break-all text-zinc-400">{x.uuid}</span>
               <span className="flex flex-wrap gap-2">
                 <a href={`/api/interno/facturas/archivo?id=${encodeURIComponent(x.id)}&formato=pdf`} className={SMALL}>
                   {t("pdf")}

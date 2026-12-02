@@ -114,7 +114,7 @@ export function DeploymentsPanel({ state, saved, boundId, actions, onName }: Pro
                           </span>
                         )}
                       </span>
-                      <span className="mt-1 block text-xs text-zinc-500">{t("updatedAt", { date: DATE.format(d.updatedAt) })}</span>
+                      <span className="mt-1 block text-xs text-zinc-400">{t("updatedAt", { date: DATE.format(d.updatedAt) })}</span>
                     </th>
                     <td className="px-3 py-2.5 font-sans text-zinc-200">
                       {f.capacity.pon === "none" ? tc("pons.none") : `${tc(`deployment.models.${f.capacity.oltModel}`)} · ${tc(`pons.${f.capacity.pon}`)}`}

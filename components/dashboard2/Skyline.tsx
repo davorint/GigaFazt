@@ -44,7 +44,7 @@ export function Skyline({ sites, towerLabel, siteLine, looseLabel }: { sites: Sk
             <p className="max-w-56 text-xs leading-snug">
               <span className="block truncate text-zinc-100">{s.name}</span>
               <span className="text-zinc-400">{siteLine(s)}</span>
-              {s.unassigned > 0 && <span className="block text-zinc-500">{looseLabel(s.unassigned)}</span>}
+              {s.unassigned > 0 && <span className="block text-zinc-400">{looseLabel(s.unassigned)}</span>}
             </p>
           </li>
         )

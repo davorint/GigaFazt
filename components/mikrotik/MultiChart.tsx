@@ -385,7 +385,7 @@ export function MultiChart(props: Props) {
                       return (
                         <td key={s.key} className="px-3 py-1.5 whitespace-nowrap text-zinc-100">
                           {fmtRate(s.values[i])}
-                          {extra && <span className="ml-1.5 font-sans text-zinc-500">{extra}</span>}
+                          {extra && <span className="ml-1.5 font-sans text-zinc-400">{extra}</span>}
                         </td>
                       )
                     })}

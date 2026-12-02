@@ -89,7 +89,7 @@ export function LiveBlock({ routerId, saver }: { routerId: string; saver: boolea
               </div>
             ))}
           </dl>
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label={t("interfacesTable")} className="overflow-x-auto rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
             <table className="w-full text-left font-mono text-xs">
               <thead className="text-zinc-400">
                 <tr>

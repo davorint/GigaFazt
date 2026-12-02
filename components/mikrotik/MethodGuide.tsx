@@ -46,7 +46,7 @@ export function MethodGuide() {
             </tbody>
           </table>
         </div>
-        <p className="max-w-3xl text-xs leading-relaxed text-zinc-500">{t("note")}</p>
+        <p className="max-w-3xl text-xs leading-relaxed text-zinc-400">{t("note")}</p>
       </div>
     </details>
   )

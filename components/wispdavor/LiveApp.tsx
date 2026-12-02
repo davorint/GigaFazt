@@ -203,7 +203,7 @@ export function LiveApp() {
                 <h2 id="lv-if" className="text-xl font-light text-foreground">
                   {t("interfaces")}
                 </h2>
-                <div className="overflow-x-auto">
+                <div tabIndex={0} role="region" aria-labelledby="lv-if" className="overflow-x-auto rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                   <table className="w-full min-w-[30rem] text-left text-sm text-zinc-200">
                     <thead>
                       <tr className="text-xs text-zinc-400">
@@ -219,7 +219,7 @@ export function LiveApp() {
                         <tr key={i.name} className="border-t border-white/5">
                           <td className="py-1.5 pr-3">{i.name}</td>
                           <td className="py-1.5 pr-3 text-zinc-400">{i.type}</td>
-                          <td className={`py-1.5 pr-3 ${i.disabled ? "text-zinc-500" : i.running ? "text-emerald-300" : "text-red-300"}`}>{i.disabled ? t("disabled") : i.running ? t("running") : t("down")}</td>
+                          <td className={`py-1.5 pr-3 ${i.disabled ? "text-zinc-400" : i.running ? "text-emerald-300" : "text-red-300"}`}>{i.disabled ? t("disabled") : i.running ? t("running") : t("down")}</td>
                           <td className="py-1.5 pr-3 text-right">{i.running ? bps(i.rx) : "—"}</td>
                           <td className="py-1.5 text-right">{i.running ? bps(i.tx) : "—"}</td>
                         </tr>

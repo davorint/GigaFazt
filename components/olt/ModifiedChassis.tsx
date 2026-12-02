@@ -81,7 +81,7 @@ export function ModifiedChassis() {
         </div>
         <div className="surface grid content-start gap-3 rounded-xl p-5">
           <h3 className="text-base font-medium text-foreground">{t("testTitle")}</h3>
-          <ol className="grid list-decimal gap-2 pl-5 text-sm leading-relaxed text-zinc-300 marker:text-zinc-500">
+          <ol className="grid list-decimal gap-2 pl-5 text-sm leading-relaxed text-zinc-300 marker:text-zinc-400">
             {(t.raw("test") as string[]).map((x, k) => (
               <li key={k}>{x}</li>
             ))}
