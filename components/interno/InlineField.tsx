@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { useTranslations } from "next-intl"
 import { cn } from "cn"
 import type { TextKind } from "@/components/mikrotik/TextField"
+import { parseNumber } from "@/lib/number"
 
 type Common = {
   label: string
@@ -75,12 +76,13 @@ export function InlineField(props: InlineFieldProps) {
     if (props.kind === "number") {
       const min = props.min ?? 0
       const max = props.max ?? 1e7
-      const s = text.replace(/[,\s$]/g, "")
+      const s = text.trim()
       if (s === "") {
         if (props.value !== null) props.onSave(null)
         return close(back)
       }
-      const n = Number(s)
+      // "396,50" is 396.50 and "1,000" a thousand (lib/number.ts).
+      const n = parseNumber(s)
       if (!Number.isFinite(n) || n < min || n > max || (props.integer && !Number.isInteger(n))) return setError(t(props.integer ? "invalidInteger" : "invalidNumber", { min, max }))
       if (n !== props.value) props.onSave(n)
       return close(back)

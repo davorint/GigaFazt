@@ -9,6 +9,7 @@ import { mxn } from "@/lib/materials/catalog"
 import { readState } from "@/lib/sync/state"
 import { planIssues, type VoucherPlan } from "@/lib/wispdavor/hotspot"
 import { randomCode } from "@/lib/wispdavor/routers"
+import { parseNumber } from "@/lib/number"
 
 type Voucher = { code: string; password: string; router_id: string; plan_id: string; plan_name: string; price: number | null; status: string; uptime: string; bytes: string; created_at: string; sold_at: string | null }
 type Data = { plans: VoucherPlan[]; vouchers: Voucher[]; routers: { id: string; name: string }[] }
@@ -40,7 +41,8 @@ export function HotspotApp() {
     void load()
   }, [load])
   const setPlan = (i: number, p: Partial<VoucherPlan>) => setPlans((ps) => ps.map((x, k) => (k === i ? { ...x, ...p } : x)))
-  const num = (v: string) => (v.trim() === "" ? 0 : Math.max(0, Number(v.replace(",", ".")) || 0))
+  // "1,000" is a thousand, "25,50" twenty-five fifty (lib/number.ts); not a number reads as 0.
+  const num = (v: string) => (v.trim() === "" ? 0 : Math.max(0, parseNumber(v) || 0))
   const save = async () => {
     const r = await fetch("/api/interno/hotspot", { method: "PUT", headers: headers(), body: JSON.stringify({ plans }) }).catch(() => null)
     setMsg(r?.ok ? t("saved") : t("error"))

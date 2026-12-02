@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useSyncExternalStore } from "react"
 import { useTranslations } from "next-intl"
-import { discardLocal, localIds, setSaverMode, startSync, subscribeSync, syncNow, syncServerSnapshot, syncSnapshot } from "@/lib/sync/engine"
+import { clearKept, discardLocal, localIds, setSaverMode, startSync, subscribeSync, syncNow, syncServerSnapshot, syncSnapshot } from "@/lib/sync/engine"
 import { adoptLocal, readState, setName } from "@/lib/sync/state"
 import { fetchMe } from "@/lib/team/me-client"
 import { storageFullServerSnapshot, storageFullSnapshot, subscribeStorageFull } from "@/lib/sync/storage-full"
@@ -164,6 +164,22 @@ export function SyncBar() {
             {t("signinLink")}
           </a>
         </p>
+      )}
+      {!askName && s.kept.length > 0 && (
+        <div role="status" className="grid gap-2 rounded-lg border border-amber-400/40 p-3">
+          <p className="text-sm text-amber-100">{t("kept.title", { n: s.kept.length })}</p>
+          <p className="text-xs leading-snug text-zinc-300">{t("kept.hint")}</p>
+          <ul className="grid gap-1 text-xs text-zinc-200">
+            {s.kept.map((k) => (
+              <li key={`${k.kind}:${k.id}`}>
+                {t(`rejected.kinds.${k.kind}`)} · {k.label || t("rejected.noName")}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className={`${BTN} w-fit`} onClick={() => clearKept()}>
+            {t("kept.ok")}
+          </button>
+        </div>
       )}
       {!askName && s.rejected.length > 0 && (
         <div role="alert" className="grid gap-2 rounded-lg border border-red-400/30 p-3">

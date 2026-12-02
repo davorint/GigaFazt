@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { Input } from "@/components/ui/input"
 import { cn } from "cn"
+import { parseNumber } from "@/lib/number"
 
 type Props = {
   label: ReactNode
@@ -22,7 +23,8 @@ type Props = {
   className?: string
 }
 
-const parse = (text: string) => Number(text.replace(/,/g, "").trim())
+// "396,50" is 396.50, "1,000" is 1000 (lib/number.ts).
+const parse = (text: string) => parseNumber(text)
 const show = (v: number | null, precision = 3) => (v === null ? "" : String(Math.round(v * 10 ** precision) / 10 ** precision))
 
 /**

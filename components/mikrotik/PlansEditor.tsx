@@ -8,6 +8,7 @@ import type { PlanRule } from "@/lib/mikrotik/burst"
 import { rateLimit } from "@/lib/mikrotik/routeros"
 import { MAX_PLANS, planLabel, setupPlans, type SetupPlan } from "@/lib/mikrotik/setup"
 import { RuleFields } from "./RuleFields"
+import { parseNumber } from "@/lib/number"
 
 type Props = {
   plans: SetupPlan[]
@@ -25,7 +26,7 @@ export function PlansEditor({ plans, rule, onPlans, onRule, label }: Props) {
   const t = useTranslations("mikrotik.config.plans")
   const set = (k: number, patch: Partial<SetupPlan>) => onPlans(plans.map((p, i) => (i === k ? { ...p, ...patch } : p)))
   const speed = (text: string) => {
-    const v = Number(text.replace(",", "."))
+    const v = parseNumber(text)
     return Number.isFinite(v) && v > 0 ? v : 0
   }
   const built = setupPlans(plans, rule)

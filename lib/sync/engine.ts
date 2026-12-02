@@ -168,9 +168,15 @@ export type SyncStatus = {
   rejected: Rejected[]
   /** The team turned automatic syncing off (saving mode): no timed checks; a page opening, an edit and the button still sync. */
   saver: boolean
+  /**
+   * This phone's edits that lost to a newer one made elsewhere at the same time (newest edit wins): told, not silently
+   * replaced (review 2026-12-01); the lost copy is in the record's history. Kept until the person dismisses it.
+   */
+  kept: Kept[]
 }
 export type Rejected = { kind: SyncKind; id: string; reason: string; label: string }
-let status: SyncStatus = { phase: "idle", pending: 0, unsent: 0, name: "", adopted: false, lastOk: null, error: "", rejected: [], saver: false }
+export type Kept = { kind: SyncKind; id: string; label: string }
+let status: SyncStatus = { phase: "idle", pending: 0, unsent: 0, name: "", adopted: false, lastOk: null, error: "", rejected: [], saver: false, kept: [] }
 const statusListeners = new Set<() => void>()
 const setStatus = (p: Partial<SyncStatus>) => {
   status = { ...status, ...p }
@@ -238,6 +244,7 @@ async function syncKind(kind: SyncKind, name: string): Promise<void> {
 
     // Outcomes of what was sent.
     const merged: [string, string][] = []
+    const lost: Kept[] = []
     updateState((st) => {
       for (const r of body.results) {
         const m = st.meta[kind][r.id]
@@ -248,7 +255,10 @@ async function syncKind(kind: SyncKind, name: string): Promise<void> {
           // Saved: this copy is that version. Kept-server: the base stays, so the server's copy coming back is applied,
           // unless it was edited here again while this ran: that newer edit is sent next (and wins, being newer).
           else if (r.outcome === "saved") st.meta[kind][r.id] = { ...m, v: r.version, dirty: stillSame ? 0 : m.dirty }
-          else st.meta[kind][r.id] = { ...m, dirty: stillSame ? 0 : m.dirty }
+          else {
+            st.meta[kind][r.id] = { ...m, dirty: stillSame ? 0 : m.dirty }
+            if (stillSame) lost.push({ kind, id: r.id, label: labelOf(a.get(r.id)) })
+          }
         } else if (r.outcome === "merged") {
           delete st.meta[kind][r.id]
           merged.push([r.id, r.into])
@@ -256,6 +266,7 @@ async function syncKind(kind: SyncKind, name: string): Promise<void> {
       }
     })
     for (const [from, to] of merged) remapItem(from, to)
+    if (lost.length) setStatus({ kept: [...status.kept.filter((x) => !lost.some((y) => y.kind === x.kind && y.id === x.id)), ...lost] })
 
     // What changed elsewhere (and what was just saved, which comes back too).
     const upserts: unknown[] = []
@@ -465,6 +476,9 @@ export function startSync(): () => void {
     if (timer) clearTimeout(timer)
   }
 }
+
+/** "Entendido" on the edits that lost to a newer one (SyncBar). */
+export const clearKept = () => setStatus({ kept: [] })
 
 /** The switch was just changed on this phone (SyncBar): apply it here without waiting for the next check. */
 export const setSaverMode = (on: boolean) => setStatus({ saver: on })

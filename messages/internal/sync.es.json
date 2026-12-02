@@ -1,5 +1,10 @@
 {
   "sync": {
+    "kept": {
+      "title": "{n, plural, one {Un cambio tuyo no quedó} other {# cambios tuyos no quedaron}}",
+      "hint": "Otra persona cambió lo mismo después que tú y se quedó su versión. La tuya está en el «Historial de cambios» de cada registro, por si hay que volver a ella.",
+      "ok": "Entendido"
+    },
     "storageFull": "Este teléfono ya no tiene espacio para guardar los datos de /interno: lo que cambies se pierde al cerrar la página si no se sincroniza antes. Mantén la señal y toca «Sincronizar ahora», y avisa al administrador.",
     "label": "Sincronización",
     "whoTitle": "¿Quién eres?",
