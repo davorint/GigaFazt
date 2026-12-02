@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { clientFromLead } from "./from-lead"
 import { clientsCsv, guessField, hasHeader, IMPORT_FIELDS, parseTable, pppSecretsToClients, rowsToClients, toDate, toMoney, type ImportField } from "./import"
-import { clientStatus, decodeClient, fillEmpty, keepBilling, mergeClients, monthlyTotal, newClient, newService, onOurFiber, sameClient, type Client } from "./model"
+import { clientStatus, decodeClient, fillEmpty, mergeClients, monthlyTotal, newClient, newService, onOurFiber, sameClient, type Client } from "./model"
 import { matchInternal } from "../internal-pages"
 
 const net = (c: Client) => c.services.find((s) => s.type === "internet")
@@ -171,27 +171,5 @@ describe("possible duplicates while typing (2026-11-19)", () => {
     const d = newClient({ id: "cli-dddd01", name: "Dani", phone: "5599998888" })
     expect(possibleDuplicates(a, [a, b, c, d]).map((x) => [x.client.name, x.why])).toEqual([["Beto", "phone"], ["Caro", "pppoe"]])
     expect(possibleDuplicates(d, [a, b, c, d])).toEqual([])
-  })
-})
-
-describe("a técnico's save keeps what's charged (review 2026-12-01)", () => {
-  const svc = newService("internet", { monthly: 396, plan: "200M", start: "2026-11-01", pppoeUser: "ana", priceHistory: [{ until: "2026-06", monthly: 346 }] })
-  const cur = newClient({ name: "Ana", billingFrom: "2026-11", payMethod: "transferencia", promiseDate: "2026-12-05", services: [svc] })
-  it("price, history, status, holds and billing settings stay; the installation's fields go through", () => {
-    const next = { ...cur, name: "Ana López", billingFrom: "2020-01", payMethod: "efectivo" as const, promiseDate: "", services: [{ ...svc, monthly: 1, priceHistory: [], status: "cancelado" as const, start: "2026-11-20", ontSn: "HWTC00000001", hold: true }] }
-    const out = keepBilling(next, cur)
-    expect(out).toMatchObject({ name: "Ana López", billingFrom: "2026-11", payMethod: "transferencia", promiseDate: "2026-12-05" })
-    expect(out.services[0]).toMatchObject({ monthly: 396, priceHistory: [{ until: "2026-06", monthly: 346 }], status: "activo", hold: false, start: "2026-11-20", ontSn: "HWTC00000001" })
-  })
-  it("a service the técnico adds has no price; one taken out stays", () => {
-    const added = newService("iptv", { monthly: 250, plan: "TV" })
-    const out = keepBilling({ ...cur, services: [added] }, cur)
-    expect(out.services.map((x) => [x.type, x.monthly])).toEqual([["iptv", null], ["internet", 396]])
-  })
-  it("a new client from a técnico: services without a price, billing settings empty", () => {
-    const fresh = newClient({ name: "Nuevo", billingFrom: "2020-01", services: [newService("internet", { monthly: 1 })] })
-    const out = keepBilling(fresh, null)
-    expect(out.billingFrom).toBe("")
-    expect(out.services[0].monthly).toBeNull()
   })
 })

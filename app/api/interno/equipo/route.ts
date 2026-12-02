@@ -29,7 +29,10 @@ export async function GET(request: NextRequest) {
   const w = await whoIs(request)
   if (!w) return json({ error: "signin" }, 401)
   if (!hasDatabase()) return json({ error: "no-database" }, 503)
-  return json({ members: await members(true), me: w.member?.id ?? null, admin: !!w.member?.admin, accounts: await accountsOn() })
+  // A técnico sees only their own account (to change their password), not the team (review 2026-12-01).
+  const all = await members(true)
+  const shown = w.member && !w.member.admin && w.member.role === "tecnico" ? all.filter((m) => m.id === w.member?.id) : all
+  return json({ members: shown, me: w.member?.id ?? null, admin: !!w.member?.admin, accounts: await accountsOn() })
 }
 
 export async function POST(request: NextRequest) {

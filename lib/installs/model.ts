@@ -75,6 +75,19 @@ const pick = <T extends string>(list: readonly T[], v: unknown, d: T): T => ((li
 const date = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "")
 const iso = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v) ? v.slice(0, 40) : "")
 
+const fold = (x: string) => x.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase()
+
+/** A job assigned to this person: their name is one of its installers (accents and case aside). */
+export const assignedTo = (job: Pick<Installation, "installers">, name: string) => !!fold(name) && job.installers.some((x) => fold(x) === fold(name))
+
+/**
+ * A técnico's save of an assigned job (owner 2026-12-01: admins assign, the técnico installs): its progress goes through
+ * (finished or reopened, notes, which elements were built), what was assigned stays as the database has it (`cur`).
+ */
+export function keepAssignment(next: Installation, cur: Installation): Installation {
+  return { ...cur, status: next.status, closedAt: next.closedAt, closedBy: next.closedBy, notes: next.notes, nodeIds: next.nodeIds, updatedAt: next.updatedAt }
+}
+
 export function decodeInstallation(v: unknown): Installation | null {
   if (!isObj(v)) return null
   return {

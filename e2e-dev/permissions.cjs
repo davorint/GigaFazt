@@ -1,7 +1,8 @@
-// Field and delete permissions through sync (review 2026-12-01; owner: the técnico only installs): a técnico's save of a
-// client keeps its price and billing settings but takes the installation's fields; a técnico can't delete a client or a
-// deployment; cobranza reads deployments but can't change them. Throwaway records (wdtest-fld-*) and accounts, removed
-// at the end. Sessions minted like run.mjs does.
+// Role permissions through sync (owner 2026-12-01: "the technician's job is only to install what is previously assigned
+// by the admins… he only needs to see the instalaciones tab"). A técnico: no clients; receives only the installations
+// assigned to them and only the network part of their buildings; changes only a job's progress and adds only field
+// elements; creates and deletes nothing. Cobranza reads deployments without changing them. Throwaway records
+// (wdtest-fld-*) and accounts, removed at the end; sessions minted like run.mjs does.
 const { createRequire } = require("node:module")
 const req = createRequire(require("node:path").join(__dirname, "..", "package.json"))
 const { Pool } = req("pg")
@@ -10,6 +11,7 @@ const { execFileSync } = require("node:child_process")
 const SP = process.env.SP, B = "http://localhost:3000"
 const root = path.join(__dirname, "..")
 const admin = fs.readFileSync(path.join(SP, "cookie.txt"), "utf8")
+const TECH = "Prueba Campo tecnico"
 ;(async () => {
   const db = new Pool({ connectionString: process.env.DATABASE_URL })
   const ids = {}
@@ -21,31 +23,55 @@ const admin = fs.readFileSync(path.join(SP, "cookie.txt"), "utf8")
     fs.writeFileSync(path.join(SP, "mint-roles.test.ts"), ['import { it } from "vitest"', 'import { writeFileSync } from "node:fs"', 'it("mint", async () => {', `  const auth = await import(${JSON.stringify(slash(path.join(root, "lib", "internal-auth.ts")))})`, ...lines, "})", ""].join("\n"))
     execFileSync(process.execPath, ["--env-file=.env.local", "node_modules/vitest/vitest.mjs", "run", "--root", SP, "--dir", SP, path.join(SP, "mint-roles.test.ts")], { cwd: root, stdio: "ignore" })
     const cookie = (r) => fs.readFileSync(path.join(SP, `cookie-${r}.txt`), "utf8")
-    const sync = async (c, kind, changes) => (await fetch(B + "/api/interno/sync", { method: "POST", headers: { cookie: `gf_interno=${c}`, "content-type": "application/json", "x-interno-nombre": "Prueba" }, body: JSON.stringify({ kind, since: 0, changes }) })).json()
+    const call = async (c, kind, changes) => {
+      const r = await fetch(B + "/api/interno/sync", { method: "POST", headers: { cookie: `gf_interno=${c}`, "content-type": "application/json", "x-interno-nombre": "Prueba" }, body: JSON.stringify({ kind, since: 0, changes }) })
+      return r.ok ? r.json() : { status: r.status }
+    }
     const now = () => new Date().toISOString()
-    const client = { id: "wdtest-fld-c", kind: "residencial", name: "Prueba Campos", phone: "", services: [{ id: "wdtest-fld-s", type: "internet", status: "activo", plan: "200M", monthly: 396, start: "2026-11-01", pppoeUser: "fld.user" }], createdAt: now(), updatedAt: now() }
-    const site = { id: "wdtest-fld-site", name: "Sitio Campos", rent: 3500, createdAt: now(), updatedAt: now() }
-    const put = async (c, kind, data, base, deleted = false) => (await sync(c, kind, [{ id: data.id, baseVersion: base, data: deleted ? null : data, deleted, editedAt: now() }])).results[0]
-    console.log("admin creates:", JSON.stringify(await put(admin, "clients", client, null)), JSON.stringify(await put(admin, "sites", site, null)))
+    const put = async (c, kind, data, base, deleted = false) => {
+      const r = await call(c, kind, [{ id: data.id, baseVersion: base, data: deleted ? null : data, deleted, editedAt: now() }])
+      return r.results ? r.results[0] : r
+    }
     const ver = async (t, id) => (await db.query(`select version, data, deleted_at from ${t} where id = $1`, [id])).rows[0]
-    let v = await ver("clients", client.id)
-    // Técnico: change the monthly price and billing settings.
-    const cheap = { ...client, billingFrom: "2020-01", services: [{ ...client.services[0], monthly: 1, start: "2026-11-20", ontSn: "HWTC00000001" }], updatedAt: now() }
-    console.log("tecnico edits price:", JSON.stringify(await put(cookie("tecnico"), "clients", cheap, v.version)))
-    v = await ver("clients", client.id)
-    console.log("  stored monthly:", v.data.services[0].monthly, "billingFrom:", JSON.stringify(v.data.billingFrom), "start:", v.data.services[0].start, "ontSn:", v.data.services[0].ontSn)
-    console.log("tecnico deletes client:", JSON.stringify(await put(cookie("tecnico"), "clients", client, v.version, true)))
-    v = await ver("clients", client.id)
-    console.log("  deleted:", !!v.deleted_at)
-    const s = await ver("sites", site.id)
-    console.log("cobranza edits site:", JSON.stringify(await put(cookie("cobranza"), "sites", { ...site, rent: 1, updatedAt: now() }, s.version)))
-    console.log("tecnico deletes site:", JSON.stringify(await put(cookie("tecnico"), "sites", site, (await ver("sites", site.id)).version, true)))
+    const node = { id: "wdtest-fld-n1", kind: "plc", ratio: "1:8", parent: { portId: "wdtest-fld-p1", nodeId: "", output: 0 }, origin: "diseño", reviewed: true }
+    const site = { id: "wdtest-fld-site", name: "Sitio Campos", rentMonthly: 3500, keys: "Portería", rooms: [{ id: "wdtest-fld-r1", name: "Cuarto", ports: [{ id: "wdtest-fld-p1", port: "0/1/0" }] }], optical: [node], createdAt: now(), updatedAt: now() }
+    const other = { ...site, id: "wdtest-fld-site2", name: "Otro Sitio", optical: [] }
+    const mine = { id: "wdtest-fld-j1", type: "departamento", siteId: site.id, apartment: "302", installers: [TECH], date: "2026-12-01", status: "abierta", updatedAt: now() }
+    const theirs = { ...mine, id: "wdtest-fld-j2", siteId: other.id, installers: ["Otra Persona"] }
+    const client = { id: "wdtest-fld-c", kind: "residencial", name: "Prueba Campos", services: [], createdAt: now(), updatedAt: now() }
+    console.log("admin creates:", [await put(admin, "sites", site, null), await put(admin, "sites", other, null), await put(admin, "instalaciones", mine, null), await put(admin, "instalaciones", theirs, null), await put(admin, "clients", client, null)].map((r) => r.outcome).join(","))
+    const T = cookie("tecnico")
+    console.log("tecnico clients:", JSON.stringify(await call(T, "clients", [])))
+    const jobs = (await call(T, "instalaciones", [])).records.filter((r) => r.id.startsWith("wdtest-fld-"))
+    console.log("tecnico jobs:", JSON.stringify(jobs.map((r) => [r.id, r.deleted])))
+    const sites = (await call(T, "sites", [])).records.filter((r) => r.id.startsWith("wdtest-fld-"))
+    const view = sites.find((r) => r.id === site.id)
+    console.log("tecnico sites:", JSON.stringify(sites.map((r) => [r.id, r.deleted])), "rent:", view?.data?.rentMonthly ?? null, "keys:", JSON.stringify(view?.data?.keys ?? ""), "ports:", view?.data?.rooms?.[0]?.ports?.length)
+    let v = await ver("installations", mine.id)
+    console.log("tecnico finishes job:", JSON.stringify(await put(T, "instalaciones", { ...mine, apartment: "999", installers: [TECH, "Otro"], status: "terminada", closedBy: TECH, closedAt: now(), notes: "listo", updatedAt: now() }, v.version)))
+    v = await ver("installations", mine.id)
+    console.log("  stored:", JSON.stringify({ apartment: v.data.apartment, installers: v.data.installers, status: v.data.status, notes: v.data.notes }))
+    console.log("tecnico edits another's job:", JSON.stringify(await put(T, "instalaciones", { ...theirs, notes: "x" }, (await ver("installations", theirs.id)).version)))
+    console.log("tecnico creates job:", JSON.stringify(await put(T, "instalaciones", { ...mine, id: "wdtest-fld-j3" }, null)))
+    console.log("tecnico deletes job:", JSON.stringify(await put(T, "instalaciones", mine, v.version, true)))
+    const field = { id: "wdtest-fld-n2", kind: "caja", parent: { portId: "", nodeId: node.id, output: 1 }, origin: "diseño", reviewed: true }
+    console.log("tecnico adds field element:", JSON.stringify(await put(T, "sites", { ...view.data, name: "Cambiado", optical: [...view.data.optical, field] }, (await ver("sites", site.id)).version)))
+    const s = (await ver("sites", site.id)).data
+    console.log("  stored:", JSON.stringify({ name: s.name, rent: s.rentMonthly, keys: s.keys, added: s.optical.find((n) => n.id === field.id) ? [s.optical.find((n) => n.id === field.id).origin, s.optical.find((n) => n.id === field.id).reviewed] : null }))
+    console.log("tecnico deletes site:", JSON.stringify(await put(T, "sites", site, (await ver("sites", site.id)).version, true)))
+    console.log("cobranza edits site:", JSON.stringify(await put(cookie("cobranza"), "sites", { ...site, name: "x", updatedAt: now() }, (await ver("sites", site.id)).version)))
   } finally {
-    for (const t of ["client_versions"]) await db.query(`delete from ${t} where client_id = 'wdtest-fld-c'`).catch(() => {})
-    await db.query(`delete from clients where id = 'wdtest-fld-c'`)
-    await db.query(`delete from site_versions where site_id = 'wdtest-fld-site'`).catch(() => {})
-    await db.query(`delete from sites where id = 'wdtest-fld-site'`)
+    for (const id of ["wdtest-fld-j1", "wdtest-fld-j2", "wdtest-fld-j3"]) {
+      await db.query(`delete from installation_versions where installation_id = $1`, [id]).catch(() => {})
+      await db.query(`delete from installations where id = $1`, [id]).catch(() => {})
+    }
+    for (const id of ["wdtest-fld-site", "wdtest-fld-site2"]) {
+      await db.query(`delete from site_versions where site_id = $1`, [id]).catch(() => {})
+      await db.query(`delete from sites where id = $1`, [id]).catch(() => {})
+    }
+    await db.query(`delete from client_versions where client_id = 'wdtest-fld-c'`).catch(() => {})
+    await db.query(`delete from clients where id = 'wdtest-fld-c'`).catch(() => {})
     console.log("cleanup accounts:", (await db.query(`delete from team_members where name like 'Prueba Campo %'`)).rowCount)
     await db.end()
   }
-})()
+})().catch((e) => { console.error(e); process.exit(1) })

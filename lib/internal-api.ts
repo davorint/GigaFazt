@@ -10,7 +10,7 @@ import { createHash, timingSafeEqual } from "node:crypto"
 import { NextResponse, type NextRequest } from "next/server"
 import { AUTH_COOKIE, sessionOf } from "./internal-auth"
 import { INTERNAL_HEADERS } from "./internal-pages"
-import { areaAllowed, type Access, type Area } from "./team/roles"
+import { apiAllowed, areaAllowed, type Access, type Area } from "./team/roles"
 import { accountsOn, memberById, sessionCurrent, type Member } from "./team/server"
 
 export type Who = { member: Member | null }
@@ -65,13 +65,19 @@ export async function requireArea(request: NextRequest, area: Area): Promise<Nex
   if ((await check(request)) === "unverified") return json({ error: "no-database" }, 503)
   const a = await accessOf(request)
   if (!a) return NextResponse.json({ error: "signin" }, { status: 401, headers: INTERNAL_HEADERS })
-  return areaAllowed(a, area) ? null : NextResponse.json({ error: "forbidden" }, { status: 403, headers: INTERNAL_HEADERS })
+  return areaAllowed(a, area) && apiAllowed(a, request.nextUrl.pathname, request.method) ? null : NextResponse.json({ error: "forbidden" }, { status: 403, headers: INTERNAL_HEADERS })
 }
 
-/** null when the request is signed in; otherwise the 401 to return. */
+/**
+ * null when the request is signed in and its role may call this route (a técnico only Instalaciones' own, review
+ * 2026-12-01); otherwise the 401 / 403 to return.
+ */
 export async function requireInterno(request: NextRequest): Promise<NextResponse | null> {
   const c = await check(request)
-  return c === "unverified" ? json({ error: "no-database" }, 503) : c ? null : json({ error: "signin" }, 401)
+  if (c === "unverified") return json({ error: "no-database" }, 503)
+  if (!c) return json({ error: "signin" }, 401)
+  const a: Access = c.member ? { admin: c.member.admin, role: c.member.role } : { admin: true, role: "oficina" }
+  return apiAllowed(a, request.nextUrl.pathname, request.method) ? null : json({ error: "forbidden" }, 403)
 }
 
 /** Whether the session can't be checked right now (for routes that answer on their own, like /yo). */

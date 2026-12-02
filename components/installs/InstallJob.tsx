@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { useTranslations } from "next-intl"
 import { AreaField } from "@/components/surveys/SurveyFields"
-import { clientLabel, withReading } from "@/lib/clients/model"
-import { clientsServerSnapshot, clientsSnapshot, saveClient, subscribeClients } from "@/lib/clients/store"
+import { clientLabel } from "@/lib/clients/model"
+import { clientsServerSnapshot, clientsSnapshot, subscribeClients } from "@/lib/clients/store"
 import { installsStore } from "@/lib/installs/store"
 import { jobPoints, type Installation } from "@/lib/installs/model"
 import { waitingReadings } from "@/lib/installs/outbox"
@@ -77,15 +77,10 @@ export function InstallJob({ job, site, fresh, onQueued }: { job: Installation; 
     return [n ? nodeTitle(n, kinds) : "—", side, job.type === "departamento" ? t(p.at === "extremo" || n?.kind === "roseta" ? "job.atEnd" : "job.atBox") : "", p.apartment ? t("job.apartment", { a: p.apartment }) : ""].filter(Boolean).join(" · ")
   }
 
-  /** The drop's far end of a new apartment is the client's light: kept in Clientes too. */
-  const onSaved = (r: Reading, p: Point) => {
+  /** A reading kept. A new apartment's drop end is also the client's light: the server keeps it in Clientes and says so. */
+  const onSaved = (r: Reading, light: boolean) => {
     setSaved((s) => [...s, r])
-    const last = points[points.length - 1]
-    if (job.type !== "departamento" || r.dbm === null || !last || pointKey(last) !== pointKey(p) || !client || !job.serviceId) return
-    const c = clientsSnapshot().list.find((x) => x.id === client.id)
-    if (!c) return
-    saveClient({ ...c, services: c.services.map((s) => (s.id === job.serviceId ? withReading(s, r.dbm, s.oltRxDbm, r.measuredAt.slice(0, 10)) : s)), updatedAt: new Date().toISOString() })
-    setNote(t("job.lightSaved"))
+    if (light) setNote(t("job.lightSaved"))
   }
 
   const addNode = (n: OpticalNode) => {
@@ -198,7 +193,7 @@ export function InstallJob({ job, site, fresh, onQueued }: { job: Installation; 
                     limits={limits}
                     onDone={(res) => {
                       setMeasuring(null)
-                      if (res && typeof res === "object" && "reading" in res) onSaved(res.reading, p)
+                      if (res && typeof res === "object" && "reading" in res) onSaved(res.reading, !!res.light)
                       else {
                         setNote(t("reading.waiting"))
                         void loadQueued()

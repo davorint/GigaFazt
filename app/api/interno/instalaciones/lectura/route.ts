@@ -4,7 +4,7 @@ import { hasDatabase } from "@/lib/db/client"
 import { MAX_FIELD_BYTES } from "@/lib/field/model"
 import { saveFieldFile } from "@/lib/field/storage"
 import { WAVELENGTHS } from "@/lib/installs/reading"
-import { addReading, BadReading, replacesOk } from "@/lib/installs/server"
+import { addReading, BadReading, lightToClient, replacesOk } from "@/lib/installs/server"
 import { editorOf, json, requireArea, requireInterno, whoIs } from "@/lib/internal-api"
 import { newId } from "@/lib/survey/id"
 
@@ -94,7 +94,9 @@ export async function POST(request: NextRequest) {
       member: await editorOf(request),
       memberId: who?.member?.id ?? "",
     })
-    return json({ ok: true, reading, duplicate })
+    // A new apartment's drop end: the client's light in Clientes too (never fails the reading).
+    const light = duplicate ? false : await lightToClient(reading).catch(() => false)
+    return json({ ok: true, reading, duplicate, light })
   } catch (e) {
     if (e instanceof BadReading) return json({ error: e.message }, 400)
     return json({ error: "server", detail: e instanceof Error ? e.message.slice(0, 160) : "error" }, 500)

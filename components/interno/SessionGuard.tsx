@@ -5,7 +5,7 @@ import Link from "next/link"
 import interno from "@/messages/internal/interno.es.json"
 import { LOGIN_PATH } from "@/lib/internal-pages"
 import { fetchMe } from "@/lib/team/me-client"
-import { areaAllowed, pageAllowed, type Area } from "@/lib/team/roles"
+import { areaAllowed, pageAllowed, TECH_HOME, type Area } from "@/lib/team/roles"
 
 /**
  * When an internal page opens, asks the server whether this session still counts (owner review 2026-11-20): the proxy
@@ -35,6 +35,11 @@ export function SessionGuard() {
         }
         const access = r.access
         if (!access || !alive) return
+        // A técnico has one page (owner 2026-12-01): any other one, the home page included, takes them there.
+        if (!access.admin && access.role === "tecnico" && !pageAllowed(access, window.location.pathname)) {
+          window.location.replace(TECH_HOME)
+          return
+        }
         setBlocked(!pageAllowed(access, window.location.pathname))
         const hide = () => {
           for (const a of document.querySelectorAll<HTMLAnchorElement>("a[data-nav]")) {

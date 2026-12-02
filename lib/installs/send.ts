@@ -7,7 +7,8 @@ import { dropReading, keepReading, waitingReadings, type PendingReading } from "
 import type { Reading } from "./reading"
 
 /** Saved (with the server's verdict); "wait" (no signal or the server failed: kept in the outbox); "bad" (refused, with why). */
-export type SendResult = { reading: Reading } | "wait" | { bad: string }
+/** `light`: the server also kept it as the client's light (a new apartment's drop end). */
+export type SendResult = { reading: Reading; light?: boolean } | "wait" | { bad: string }
 
 async function post(p: PendingReading): Promise<SendResult> {
   const form = new FormData()
@@ -15,9 +16,9 @@ async function post(p: PendingReading): Promise<SendResult> {
   if (p.photo) form.set("foto", p.photo, p.photoName || "lectura.jpg")
   const r = await fetch("/api/interno/instalaciones/lectura", { method: "POST", headers: { "x-interno-nombre": encodeURIComponent(readState().name) }, body: form }).catch(() => null)
   if (!r || r.status >= 500 || r.status === 401) return "wait"
-  const b = (await r.json().catch(() => ({}))) as { reading?: Reading; error?: string }
+  const b = (await r.json().catch(() => ({}))) as { reading?: Reading; light?: boolean; error?: string }
   if (!r.ok) return { bad: b.error ?? String(r.status) }
-  return b.reading ? { reading: b.reading } : "wait"
+  return b.reading ? { reading: b.reading, light: !!b.light } : "wait"
 }
 
 /** Sends one reading; anything that can't go now waits in the outbox (false when the phone can't keep it either). */

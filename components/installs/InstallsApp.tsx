@@ -14,6 +14,7 @@ import { sitesServerSnapshot, sitesSnapshot, subscribeSites } from "@/lib/sites/
 import { InstallForm } from "./InstallForm"
 import { InstallJob } from "./InstallJob"
 import { LimitsPanel } from "./LimitsPanel"
+import { useAccess } from "@/lib/team/me-client"
 import { VideoPanel } from "./VideoPanel"
 
 export const BTN = "inline-flex min-h-11 w-fit items-center rounded-full border border-white/15 px-4 text-sm text-zinc-100 hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-40"
@@ -34,6 +35,8 @@ export function InstallsApp() {
   const [site, setSite] = useState("")
   const [openId, setOpenId] = useState("")
   const [creating, setCreating] = useState(false)
+  const access = useAccess()
+  const tech = !access || (!access.admin && access.role === "tecnico")
   // Readings waiting for signal in this phone, and the ones sent from the outbox (the open job adds them to its list).
   const [waiting, setWaiting] = useState(0)
   const [flushMsg, setFlushMsg] = useState("")
@@ -107,7 +110,8 @@ export function InstallsApp() {
     <div className="mt-6 grid gap-6">
       {outbox}
       {flushMsg && <p role="status" className="text-sm text-emerald-300">{flushMsg}</p>}
-      {creating ? (
+      {/* Admins and the office create and assign jobs; a técnico installs the ones assigned to them (owner 2026-12-01). */}
+      {!tech && creating ? (
         <InstallForm
           sites={sites.list}
           onCancel={() => setCreating(false)}
@@ -117,10 +121,12 @@ export function InstallsApp() {
             open(j.id)
           }}
         />
-      ) : (
+      ) : !tech ? (
         <button type="button" className={PRIMARY} onClick={() => setCreating(true)}>
           + {t("new")}
         </button>
+      ) : (
+        <p className="text-sm text-zinc-400">{t("assignedOnly")}</p>
       )}
       <section aria-label={t("filters.label")} className="grid gap-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t("filters.label")}>

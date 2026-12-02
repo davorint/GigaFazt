@@ -31,6 +31,8 @@ const HA = { cookie: `gf_interno=${admin}`, "content-type": "application/json", 
     console.log("whatsapp:", (await fetch(BASE + "/api/interno/whatsapp", { method: "POST", headers: HT, body: JSON.stringify({ template: "recordatorio", items: [] }) })).status)
     console.log("portal:", (await fetch(BASE + "/api/interno/portal", { method: "POST", headers: HT, body: JSON.stringify({ clientId: "x" }) })).status)
     console.log("activity:", (await fetch(BASE + "/api/interno/actividad", { headers: HT })).status, "backup:", (await fetch(BASE + "/api/interno/respaldo", { headers: HT })).status)
+    // Owner 2026-12-01: a técnico only has Instalaciones; the rest of the API refuses them.
+    console.log("other api:", JSON.stringify(await Promise.all(["routers", "leads", "monitoreo", "historial?kind=clients&borrados=1"].map((p) => fetch(BASE + "/api/interno/" + p, { headers: HT }).then((r) => r.status)))), "installs api:", (await fetch(BASE + "/api/interno/instalaciones/lecturas?limites=1", { headers: HT })).status)
     const browser = await chromium.launch()
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     await ctx.addCookies([{ name: "gf_interno", value: tech, domain: "localhost", path: "/" }])
@@ -38,15 +40,17 @@ const HA = { cookie: `gf_interno=${admin}`, "content-type": "application/json", 
     const page = await ctx.newPage()
     const errors = []
     page.on("pageerror", (e) => errors.push(e.message))
+    // Any other page, the home page included, takes a técnico to Instalaciones.
     await page.goto(`${BASE}/interno/admin/cuentas-por-pagar`)
-    await page.getByRole("alertdialog").waitFor({ timeout: 15000 })
-    console.log("blocked page:", await page.getByRole("heading", { name: "Sin acceso" }).count())
+    await page.waitForURL(/\/interno\/instalaciones/, { timeout: 15000 })
+    console.log("blocked page goes to:", new URL(page.url()).pathname)
     await page.goto(`${BASE}/interno`)
-    await page.waitForFunction(() => document.querySelector('nav a[href="/interno/admin/cuentas-por-pagar"]')?.closest("li")?.hidden === true, null, { timeout: 15000 })
+    await page.waitForURL(/\/interno\/instalaciones/, { timeout: 15000 })
+    console.log("home goes to:", new URL(page.url()).pathname)
+    await page.waitForFunction(() => document.querySelector('nav a[href="/interno/admin/clientes"]')?.closest("li")?.hidden === true, null, { timeout: 15000 })
     const shown = await page.evaluate(() => [...[...document.querySelectorAll("nav")].at(-1).querySelectorAll("a[data-nav]")].filter((a) => !a.closest("li").hidden).map((a) => a.textContent.trim()))
     console.log("menu:", JSON.stringify(shown))
-    console.log("backup buttons hidden:", await page.evaluate(() => document.querySelector('[data-area="backup"]')?.hidden), await page.evaluate(() => document.querySelector('[data-area="files"]')?.hidden))
-    console.log("home blocked:", await page.getByRole("alertdialog").count())
+    console.log("new job button:", await page.getByRole("button", { name: /Nueva instalación/ }).count(), "despliegues link hidden:", await page.evaluate(() => document.querySelector('main a[href="/interno/admin/despliegues"]')?.hidden ?? true))
     await browser.close()
     // Something to find in the log (the other scenarios clean up their records, history included).
     const nowIso = new Date().toISOString()

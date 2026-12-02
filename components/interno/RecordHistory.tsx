@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { restoreRecord } from "@/lib/sync/engine"
+import { useAccess } from "@/lib/team/me-client"
 import { recordLabel } from "@/lib/sync/labels"
 import type { SyncKind } from "@/lib/sync/protocol"
 
@@ -82,6 +83,13 @@ export function RecordHistory({ kind, id }: { kind: SyncKind; id: string }) {
 
 /** "Borrados recientemente" at the bottom of a list: the records deleted in the last 90 days, each with "Restaurar". */
 export function DeletedList({ kind, named }: { kind: SyncKind; named?: boolean }) {
+  const access = useAccess()
+  // A técnico doesn't restore records (the history isn't theirs to read, lib/team/roles.ts); nothing shown while unknown.
+  if (!access || (!access.admin && access.role === "tecnico")) return null
+  return <Deleted kind={kind} named={named} />
+}
+
+function Deleted({ kind, named }: { kind: SyncKind; named?: boolean }) {
   const t = useTranslations("sync.history")
   const h = useLoad<Deleted>(`/api/interno/historial?kind=${kind}&borrados=1`)
   const [back, setBack] = useState<string[]>([])

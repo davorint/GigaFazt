@@ -279,7 +279,7 @@ type ReportChange = { id: string; clientId: string; status: string }
  * What a role may do to a kind beyond reading and writing it (the route decides it from the session, lib/team/roles.ts):
  * refuse deletes, and reshape a change with the database's copy (a técnico can't change what a client is charged).
  */
-export type Policy = { refuseDelete?: boolean; shape?: (data: unknown, current: unknown | null) => unknown }
+export type Policy = { refuseDelete?: boolean; refuseCreate?: boolean; allow?: (current: unknown | null) => boolean; shape?: (data: unknown, current: unknown | null) => unknown }
 
 async function applyOne(c: PoolClient, kind: SyncKind, ch: Change, editor: string, changed: ReportChange[] = [], policy?: Policy): Promise<Outcome> {
   const spec = SPECS[kind]
@@ -289,6 +289,8 @@ async function applyOne(c: PoolClient, kind: SyncKind, ch: Change, editor: strin
   const at = editTime(ch.editedAt)
   const cur = (await c.query(`select version, updated_at, data from "${spec.table}" where id = $1 for update`, [ch.id])).rows[0] as { version: number; updated_at: Date; data: unknown } | undefined
   if (policy?.refuseDelete && ch.deleted) return { id: ch.id, outcome: "rejected", reason: "no-permitido" }
+  if (policy?.refuseCreate && !cur) return { id: ch.id, outcome: "rejected", reason: "no-permitido" }
+  if (policy?.allow && !policy.allow(cur ? cur.data : null)) return { id: ch.id, outcome: "rejected", reason: "no-permitido" }
   if (policy?.shape && read) {
     read = spec.read(ch.id, policy.shape(read.data, cur && !("deleted_at" in cur && cur.deleted_at) ? cur.data : null))
     if (!read) return { id: ch.id, outcome: "rejected", reason: "bad-data" }

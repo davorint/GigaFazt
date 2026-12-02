@@ -240,6 +240,35 @@ const decodeRoom = (v: Obj): Room => ({
   ports: list(v.ports, decodePort, 300),
 })
 
+/**
+ * What a técnico's phone gets of a deployment (owner 2026-12-01: the técnico only installs what admins assigned): the
+ * network to measure (towers, the rooms' PON ports, the optical tree and its figures), nothing of the agreement, rent,
+ * power, contacts, access, carriers or equipment.
+ */
+export function networkView(s: Site): Site {
+  return newSite({
+    id: s.id,
+    name: s.name,
+    address: s.address,
+    towers: s.towers,
+    rooms: s.rooms.map((r) => ({ ...newRoom(), id: r.id, name: r.name, ports: r.ports })),
+    optical: s.optical,
+    optics: s.optics,
+    createdAt: s.createdAt,
+    updatedAt: s.updatedAt,
+  })
+}
+
+/**
+ * A técnico's save of a deployment: only elements built in the field are added (marked "campo", not reviewed); the rest
+ * is the database's copy (`cur`), never the trimmed view the phone had (review 2026-12-01).
+ */
+export function keepSiteButFieldNodes(next: Site, cur: Site): Site {
+  const known = new Set(cur.optical.map((n) => n.id))
+  const added = next.optical.filter((n) => !known.has(n.id)).map((n) => ({ ...n, origin: "campo" as const, reviewed: false }))
+  return { ...cur, optical: [...cur.optical, ...added], updatedAt: next.updatedAt }
+}
+
 export function decodeSite(v: unknown): Site | null {
   if (!isObj(v)) return null
   const rooms = list(v.rooms, decodeRoom, 10)

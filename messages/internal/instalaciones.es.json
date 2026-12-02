@@ -9,6 +9,7 @@
     "statuses": { "abierta": "Abierta", "terminada": "Terminada" },
     "filters": { "label": "Mostrar", "abiertas": "Abiertas", "terminadas": "Terminadas", "todas": "Todas", "site": "Despliegue", "allSites": "Todos" },
     "new": "Nueva instalación",
+    "assignedOnly": "Aquí están las instalaciones que te asignaron. Si falta una, pídela a la oficina.",
     "none": "Sin instalaciones todavía.",
     "noneFiltered": "Ninguna con estos filtros.",
     "loading": "Cargando…",

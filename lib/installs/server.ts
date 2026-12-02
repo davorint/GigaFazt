@@ -8,6 +8,10 @@ import { getPool } from "../db/client"
 import { expectedAt, type PointAt } from "../optical/tree"
 import { decodeSite } from "../sites/model"
 import { decodeLimits, readingStatus, type Limits, type Reading, type ReadingStatus } from "./reading"
+import { decodeClient, withReading } from "../clients/model"
+import { pointKey } from "../optical/tree"
+import { sync } from "../sync/server"
+import { decodeInstallation, jobPoints } from "./model"
 
 const KEY = "instalaciones"
 
@@ -120,3 +124,28 @@ export async function readingCounts(siteId: string): Promise<Record<string, numb
   const rows = (await getPool().query<{ node_id: string; n: string }>(`select node_id, count(*) as n from install_readings where site_id = $1 group by node_id`, [siteId])).rows
   return Object.fromEntries(rows.map((r) => [r.node_id, Number(r.n)]))
 }
+
+/**
+ * A new apartment's drop-end reading is the client's light: kept in Clientes too (its service's rxDbm and history).
+ * Done here, not on the phone, since a técnico's phone doesn't have the clients (owner 2026-12-01). Saved like any
+ * edit (a new version, synced to the phones) by "Instalaciones". true when the client's light was updated.
+ */
+export async function lightToClient(r: Reading): Promise<boolean> {
+  if (r.dbm === null) return false
+  const pool = getPool()
+  const jobRow = (await pool.query(`select data from installations where id = $1 and deleted_at is null`, [r.installationId])).rows[0] as { data: unknown } | undefined
+  const job = jobRow ? decodeInstallation({ ...(jobRow.data as object), id: r.installationId }) : null
+  if (!job || job.type !== "departamento" || !job.clientId || !job.serviceId) return false
+  const siteRow = (await pool.query(`select data from sites where id = $1 and deleted_at is null`, [job.siteId])).rows[0] as { data: unknown } | undefined
+  const site = siteRow ? decodeSite({ ...(siteRow.data as object), id: job.siteId }) : null
+  const last = site ? jobPoints(job, site).at(-1) : undefined
+  if (!last || pointKey(last) !== pointKey(r)) return false
+  const row = (await pool.query(`select version, data from clients where id = $1 and deleted_at is null`, [job.clientId])).rows[0] as { version: number; data: unknown } | undefined
+  const c = row ? decodeClient({ ...(row.data as object), id: job.clientId }) : null
+  if (!row || !c || !c.services.some((s) => s.id === job.serviceId)) return false
+  const now = new Date().toISOString()
+  const next = { ...c, services: c.services.map((s) => (s.id === job.serviceId ? withReading(s, r.dbm, s.oltRxDbm, r.measuredAt.slice(0, 10)) : s)), updatedAt: now }
+  const out = await sync("clients", 0, [{ id: c.id, baseVersion: row.version, data: next, deleted: false, editedAt: now }], "Instalaciones")
+  return out.results[0]?.outcome === "saved"
+}
+
