@@ -11,7 +11,7 @@ import { clientLabel, type Client } from "@/lib/clients/model"
 import { saveClients } from "@/lib/clients/store"
 import { whatsappHref } from "@/lib/contact"
 import { mxn } from "@/lib/materials/catalog"
-import { ledger } from "@/lib/payments/model"
+import { ledger, payBy as lastDayToPay } from "@/lib/payments/model"
 import { siteLabel } from "@/lib/sites/model"
 import { readState } from "@/lib/sync/state"
 import { cutLists } from "@/lib/wispdavor/cortes"
@@ -25,7 +25,6 @@ type Link = { clientId: string; token: string; revokedAt: string }
 
 /** "10 de diciembre" from YYYY-MM-DD. */
 const dayLabel = (d: string) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long" }) : "")
-/** Day 10 of this month: the last day to pay before the cut (Cobranza: late on the 11th). */
 /**
  * The last day to pay before a cut: the 10th of this month (Cobranza: late on the 11th) while it hasn't passed; after it
  * (clients already late), three days from today, so a notice never names a date in the past.
@@ -89,8 +88,10 @@ export function NoticesApp() {
     if (template === "reconexion") return [first]
     if (template === "mantenimiento") return [first, place, dayLabel(date), detail]
     if (template === "corte") return [first, mxn(l.owed), dayLabel(cutDate), link(c)]
-    // The next payment day; a past one (already late) reads as the next valid date to pay.
-    const due = l.nextDue && l.nextDue >= today ? l.nextDue : payBy(today)
+    // The last day to pay the month due (its due date + 9: the 10th), never the due date itself (a reminder on the
+    // 28th used to say "pay by the 1st"); one already past reads as three days from today.
+    const last = lastDayToPay(l.nextDue)
+    const due = last && last >= today ? last : payBy(today)
     return [first, mxn(l.owed > 0 ? l.owed : l.nextCharge), dayLabel(due), link(c)]
   }
   // A cut-off notice only to who owes something (never "you owe $0.00") and has no payment promise still standing (they
