@@ -16,7 +16,7 @@ import { createHash } from "node:crypto"
 import { decodeClient } from "../clients/model"
 import { getPool, hasDatabase } from "../db/client"
 import { todayInMexico } from "../lead"
-import { decodePayment, ledger, type PayStatus, type Payment } from "../payments/model"
+import { decodePayment, ledger, payBy, type PayStatus, type Payment } from "../payments/model"
 import { hashSalt, hit, underLimit } from "../reports/limits"
 import { phoneKey, reportCode, type ReportCategory, type ReportStatus } from "../reports/model"
 import { loadAdjustments } from "@/lib/adjustments/server"
@@ -117,6 +117,6 @@ export async function lookupBalance(phone: string, pppoe: string, sender: string
   const l = ledger(client, payments, today, await loadAdjustments([client.id]))
   return {
     kind: "ok",
-    balance: { firstName: client.name.trim().split(/\s+/)[0] ?? "", status: l.status, monthly: l.monthly, owed: Math.round(l.owed * 100) / 100, lateMonths: l.lateMonths, coveredUntil: l.coveredUntil, nextDue: l.nextDue },
+    balance: { firstName: client.name.trim().split(/\s+/)[0] ?? "", status: l.status, monthly: l.monthly, owed: Math.round(l.owed * 100) / 100, lateMonths: l.lateMonths, coveredUntil: l.coveredUntil, nextDue: payBy(l.nextDue) },
   }
 }

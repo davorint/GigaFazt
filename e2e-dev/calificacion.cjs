@@ -46,6 +46,7 @@ const NEW = "wdtest-cal-new", OLD = "wdtest-cal-old"
     await card.waitFor({ timeout: 20000 })
     await card.getByRole("radio", { name: "2 estrellas" }).check({ force: true })
     await card.getByLabel("¿Algo que quieras contarnos? (opcional)").fill("Tardaron en llegar")
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT, clip: { x: 0, y: 0, width: 390, height: 1100 }, fullPage: true })
     await card.getByRole("button", { name: "Enviar" }).click()
     await p.getByText(/Alguien del equipo te va a contactar/).waitFor({ timeout: 15000 })
     console.log("portal sent, overflow", await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), "errors", JSON.stringify(errors))

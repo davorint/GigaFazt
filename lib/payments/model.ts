@@ -41,6 +41,14 @@ export type Payment = {
 
 /** Days after the invoice is due before a month counts as late (and the service is cut). */
 export const GRACE_DAYS = 10
+
+/** The last day to pay a month due on `due` (owner: due on the 1st, the 10th is the last day; late on the 11th). */
+export function payBy(due: string): string {
+  if (!due) return ""
+  const d = new Date(`${due}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + GRACE_DAYS - 1)
+  return d.toISOString().slice(0, 10)
+}
 /** Installed after this day of the month: that month is free. */
 export const FREE_AFTER_DAY = 15
 /** Days before the payment day when a month shows as coming due. */

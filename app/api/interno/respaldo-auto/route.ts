@@ -1,3 +1,4 @@
+import { todayInMexico } from "@/lib/lead"
 import type { NextRequest } from "next/server"
 import { hasDatabase } from "@/lib/db/client"
 import { cronAuthorized, json } from "@/lib/internal-api"
@@ -9,7 +10,7 @@ import { neonSnapshot, telegramFile } from "@/lib/backup/auto"
  */
 export async function GET(request: NextRequest) {
   if (!cronAuthorized(request)) return json({ error: "unauthorized" }, 401)
-  const day = new Date().toISOString().slice(0, 10)
+  const day = todayInMexico()
   const run = async (f: () => Promise<{ ok: boolean; detail: string }>) => f().catch((e: unknown) => ({ ok: false, detail: e instanceof Error ? e.message.slice(0, 160) : "error" }))
   const neon = await run(() => neonSnapshot(day))
   const telegram = hasDatabase() ? await run(() => telegramFile(day)) : { ok: false, detail: "sin base de datos" }

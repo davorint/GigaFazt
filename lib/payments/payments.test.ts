@@ -147,3 +147,12 @@ describe("across the new year, and the ledger kept between renders (review 2026-
     expect(ledger(edited, more, "2027-01-12").owed).toBeGreaterThan(0)
   })
 })
+
+describe("the last day to pay", async () => {
+  const { payBy } = await import("./model")
+  it("a month due on the 1st is paid by the 10th; an install-day due date, 9 days after", () => {
+    expect(payBy("2026-12-01")).toBe("2026-12-10")
+    expect(payBy("2026-11-25")).toBe("2026-12-04")
+    expect(payBy("")).toBe("")
+  })
+})

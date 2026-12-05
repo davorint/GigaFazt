@@ -1,3 +1,4 @@
+import { todayInMexico } from "@/lib/lead"
 import type { NextRequest } from "next/server"
 import { hasDatabase } from "@/lib/db/client"
 import { requireArea, requireInterno } from "@/lib/internal-api"
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
   if (!hasDatabase()) return Response.json({ error: "no-database" }, { status: 503, headers: INTERNAL_HEADERS })
   try {
     const body = JSON.stringify(await fullBackup(), null, 1)
-    const day = new Date().toISOString().slice(0, 10)
+    const day = todayInMexico()
     return new Response(body, {
       headers: { ...INTERNAL_HEADERS, "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="gigafazt-respaldo-${day}.json"` },
     })

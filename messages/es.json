@@ -1344,7 +1344,7 @@
       "owed": "Saldo a pagar hoy: {amount}",
       "lateMonths": "Meses vencidos: {months}",
       "covered": "Pagado hasta: {month}",
-      "nextDue": "Próxima fecha de pago: {date}",
+      "nextDue": "Paga a más tardar el {date}",
       "payHow": "Paga {amount} con los datos de «Cómo pagar»",
       "paySend": "Ya pagué: mandar comprobante por WhatsApp",
       "payWa": "Hola, les mando el comprobante de mi pago de {amount}. Mi usuario de internet es {user}."
@@ -1423,7 +1423,7 @@
     },
     "owed": "Debes",
     "monthly": "Mensualidad",
-    "nextDue": "Próximo pago",
+    "nextDue": "Paga a más tardar el",
     "coveredUntil": "Pagado hasta",
     "lateMonths": "Meses vencidos",
     "servicesTitle": "Tus servicios",

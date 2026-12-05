@@ -12,7 +12,7 @@ import { randomBytes } from "node:crypto"
 import { clientLabel, decodeClient, type Client } from "../clients/model"
 import { getPool, hasDatabase } from "../db/client"
 import { todayInMexico } from "../lead"
-import { decodePayment, ledger, type Payment, type PayStatus } from "../payments/model"
+import { decodePayment, ledger, payBy, type Payment, type PayStatus } from "../payments/model"
 import { hit, underLimit } from "../reports/limits"
 import { reportCode, type ReportCategory, type ReportStatus } from "../reports/model"
 import { newId } from "../survey/id"
@@ -60,7 +60,7 @@ export type PortalView = {
   firstName: string
   place: string
   services: { type: string; plan: string; monthly: number | null; status: string }[]
-  balance: { status: PayStatus; monthly: number; owed: number; lateMonths: string[]; coveredUntil: string; nextDue: string; nextCharge: number }
+  balance: { status: PayStatus; monthly: number; owed: number; lateMonths: string[]; coveredUntil: string; nextDue: string; payBy: string; nextCharge: number }
   payments: { date: string; amount: number; method: string; reference: string }[]
   /** Ajustes of the last 12 months, newest first, with the reason the client sees (never the internal note). */
   adjustments: { month: string; kind: AdjKind; reason: string; amount: number }[]
@@ -133,7 +133,7 @@ export function view(client: Client, payments: Payment[], reports: PortalView["r
     firstName: client.name.trim().split(/\s+/)[0] ?? "",
     place: [client.building, client.tower, client.apartment].filter(Boolean).join(" · ") || clientLabel(client),
     services: client.services.filter((s) => s.status !== "cancelado").map((s) => ({ type: s.type, plan: s.plan, monthly: s.monthly, status: s.status })),
-    balance: { status: l.status, monthly: l.monthly, owed: Math.round(l.owed * 100) / 100, lateMonths: l.lateMonths, coveredUntil: l.coveredUntil, nextDue: l.nextDue, nextCharge: l.nextCharge },
+    balance: { status: l.status, monthly: l.monthly, owed: Math.round(l.owed * 100) / 100, lateMonths: l.lateMonths, coveredUntil: l.coveredUntil, nextDue: l.nextDue, payBy: payBy(l.nextDue), nextCharge: l.nextCharge },
     payments: payments
       .slice()
       .sort((a, b) => b.date.localeCompare(a.date))

@@ -1344,7 +1344,7 @@
       "owed": "Amount due today: {amount}",
       "lateMonths": "Overdue months: {months}",
       "covered": "Paid until: {month}",
-      "nextDue": "Next payment date: {date}",
+      "nextDue": "Pay by {date}",
       "payHow": "Pay {amount} with the details under “How to pay”",
       "paySend": "I've paid: send my receipt on WhatsApp",
       "payWa": "Hi, here is the receipt of my {amount} payment. My internet user is {user}."
@@ -1423,7 +1423,7 @@
     },
     "owed": "You owe",
     "monthly": "Monthly",
-    "nextDue": "Next payment",
+    "nextDue": "Pay by",
     "coveredUntil": "Paid through",
     "lateMonths": "Overdue months",
     "servicesTitle": "Your services",

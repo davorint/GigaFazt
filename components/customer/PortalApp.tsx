@@ -366,7 +366,7 @@ export function PortalApp({ pay }: { pay: ReactNode }) {
             </div>
             <div className="grid gap-0.5">
               <dt className="text-muted-foreground">{t("nextDue")}</dt>
-              <dd className="text-foreground">{day(b.nextDue)}</dd>
+              <dd className="text-foreground">{b.payBy ? day(b.payBy) : "—"}</dd>
             </div>
             <div className="grid gap-0.5">
               <dt className="text-muted-foreground">{t("coveredUntil")}</dt>
