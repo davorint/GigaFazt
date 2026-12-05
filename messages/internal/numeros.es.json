@@ -86,6 +86,15 @@
         "otro": "Otro"
       }
     },
+    "ratings": {
+      "title": "Satisfacción",
+      "hint": "Cómo califican los clientes su instalación desde su portal (se les pregunta una vez, dentro de los 90 días). Con 1 o 2 estrellas llega aviso al equipo.",
+      "loading": "Cargando calificaciones…",
+      "error": "No se pudieron cargar las calificaciones (sin conexión o sin base de datos).",
+      "none": "Sin calificaciones en los últimos 90 días.",
+      "avg": "Promedio de los últimos 90 días: {avg} de 5 ({count, plural, one {# calificación} other {# calificaciones}})",
+      "starsLabel": "{n} de 5 estrellas"
+    },
     "pnl": {
       "title": "Estado de resultados",
       "hint": "Lo facturado (mensualidades después de sus ajustes y Cuentas por cobrar emitidas) junto a lo cobrado (pagos de clientes y de Cuentas por cobrar) y los gastos pagados en Cuentas por pagar. La utilidad es lo cobrado menos lo pagado; montos como se capturaron, con IVA. Toca un mes para abrirlo.",

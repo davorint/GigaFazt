@@ -18,6 +18,8 @@ import { reportCode, type ReportCategory, type ReportStatus } from "../reports/m
 import { newId } from "../survey/id"
 import { amountToCharge, type PayKind } from "./online"
 import { clientIncident, type PortalIncident } from "@/lib/incidents/server"
+import { asksRating } from "@/lib/ratings/model"
+import { hasRated } from "@/lib/ratings/server"
 import { signed, type AdjKind, type Adjustment } from "@/lib/adjustments/model"
 import { loadAdjustments } from "@/lib/adjustments/server"
 
@@ -68,6 +70,8 @@ export type PortalView = {
   online: { amount: number; methods: PayKind[]; autopay: { active: boolean; brand: string; last4: string } } | null
   /** An outage open that reaches the client (phase 4; Incidentes: by tower or client too), or a maintenance planned within 3 days: a banner. */
   outage: PortalIncident | null
+  /** Asks the client to rate their installation (once, within 90 days of it; lib/ratings). */
+  askRating: boolean
 }
 export type PortalLookup = { kind: "ok"; view: PortalView } | { kind: "no-match" } | { kind: "limited" } | null
 export type TokenLookup = { kind: "ok"; client: Client; payments: Payment[] } | { kind: "no-match" } | { kind: "limited" } | null
@@ -119,7 +123,7 @@ export async function portalView(token: string, sender: string, online: (c: Clie
   }))
   const today = todayInMexico()
   const v = view(client, payments, reports, today, await loadAdjustments([client.id]))
-  return { kind: "ok", view: { ...v, online: await online(client, amountToCharge(v.balance)), outage: await clientIncident(client).catch(() => null) } }
+  return { kind: "ok", view: { ...v, online: await online(client, amountToCharge(v.balance)), outage: await clientIncident(client).catch(() => null), askRating: asksRating(client, today, await hasRated(client.id).catch(() => true)) } }
 }
 
 /** What the portal shows of a client (pure, for tests). */
@@ -143,5 +147,6 @@ export function view(client: Client, payments: Payment[], reports: PortalView["r
     today,
     online: null,
     outage: null,
+    askRating: false,
   }
 }

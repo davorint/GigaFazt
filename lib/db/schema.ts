@@ -1046,6 +1046,22 @@ export const adjustments = pgTable(
 )
 export const adjustmentVersions = versions("adjustment_versions", "adjustment_id")
 
+// ── Calificaciones (2026-12-05) ─────────────────────────────────────────────
+
+/** Satisfaction ratings from the portal (lib/ratings): one per client and kind ("instalacion"); 1–5 stars + comment. */
+export const ratings = pgTable(
+  "ratings",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    clientId: text("client_id").notNull(),
+    kind: text("kind").notNull().default("instalacion"),
+    stars: integer("stars").notNull(),
+    comment: text("comment").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("ratings_client_kind").on(t.clientId, t.kind), index("ratings_created_idx").on(t.createdAt)]
+)
+
 // ── Ventas (2026-12-05) ─────────────────────────────────────────────────────
 
 /** Buildings we're after (synced kind "prospectos"; lib/pipeline/model.ts): their stage follows the survey and deployment. */

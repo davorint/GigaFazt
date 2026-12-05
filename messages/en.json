@@ -1390,6 +1390,17 @@
     "ref": "Reference: {digest}"
   },
   "portal": {
+    "rating": {
+      "title": "How was your installation?",
+      "lead": "Rate us from 1 to 5 stars. The team reads it.",
+      "stars": "{n, plural, one {# star} other {# stars}}",
+      "comment": "Anything you'd like to tell us? (optional)",
+      "send": "Send",
+      "need": "Choose 1 to 5 stars.",
+      "error": "Couldn't send it. Please try again.",
+      "thanks": "Thanks for rating us!",
+      "thanksLow": "Thanks for telling us. Someone from the team will contact you to fix it."
+    },
     "adjustmentsTitle": "Adjustments to your account",
     "adjustmentsLead": "Discounts and charges that change what you pay in those months.",
     "adjKinds": {"descuento": "Discount", "falla": "Days without service", "cargo": "Charge"},

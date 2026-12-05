@@ -47,6 +47,13 @@
       "import": "Importar",
       "payments": "Cobranza"
     },
+    "referral": {
+      "by": "Recomendado por",
+      "search": "Buscar quién lo recomendó",
+      "hint": "Nombre, departamento, teléfono o usuario PPPoE del cliente que lo recomendó.",
+      "none": "Nadie (llegó solo)",
+      "brought": "Recomendó a {n, plural, one {# cliente} other {# clientes}}:"
+    },
     "fields": {
       "kind": "Tipo de cliente",
       "name": "Nombre",

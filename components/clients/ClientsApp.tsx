@@ -39,6 +39,7 @@ import { QuickAdd } from "@/components/interno/QuickAdd"
 import { RecordHistory } from "@/components/interno/RecordHistory"
 import { clientLight, lightStatus, type LightStatus } from "@/lib/clients/optics"
 import { clientsServerSnapshot, clientsSnapshot, deleteClient, saveClient, subscribeClients } from "@/lib/clients/store"
+import { ClientPick } from "./ClientPick"
 import { siteLabel, towerLabel } from "@/lib/sites/model"
 import { sitesServerSnapshot, sitesSnapshot, subscribeSites } from "@/lib/sites/store"
 import { mxn } from "@/lib/materials/catalog"
@@ -366,6 +367,7 @@ function Editor({ t, c, pays }: { t: T; c: Client; pays: boolean }) {
           {text("tower")}
           {c.kind !== "administracion" && text("apartment")}
         </div>
+        <Referral t={t} c={c} up={up} />
       </fieldset>
 
       {(business || c.contacts.length > 0) && (
@@ -566,6 +568,30 @@ function ServiceCard({ t, c, s, n, onChange, onRemove, billing }: { t: T; c: Cli
         <button type="button" onClick={onRemove} className={DANGER}>
           {t("services.remove")}
         </button>
+      )}
+    </div>
+  )
+}
+
+/** Who recommended this client, and whom they recommended (owner, 2026-12-05: recorded only, rewards by hand in Ajustes). */
+function Referral({ t, c, up }: { t: T; c: Client; up: (p: Partial<Client>) => void }) {
+  const clients = useSyncExternalStore(subscribeClients, clientsSnapshot, clientsServerSnapshot).list
+  const brought = clients.filter((x) => x.referredBy === c.id)
+  return (
+    <div className="grid gap-2">
+      <ClientPick label={t("referral.by")} searchLabel={t("referral.search")} searchHint={t("referral.hint")} noneLabel={t("referral.none")} value={c.referredBy} onChange={(id) => up({ referredBy: id === c.id ? "" : id })} />
+      {brought.length > 0 && (
+        <p className="text-sm text-emerald-200">
+          {t("referral.brought", { n: brought.length })}{" "}
+          {brought.map((x, i) => (
+            <span key={x.id}>
+              {i > 0 && ", "}
+              <a href={`?c=${x.id}`} className="underline underline-offset-4">
+                {clientLabel(x)}
+              </a>
+            </span>
+          ))}
+        </p>
       )}
     </div>
   )

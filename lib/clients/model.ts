@@ -106,6 +106,8 @@ export type Client = {
   notes: string
   /** The website request it came from, if any. */
   leadId: string
+  /** The client who recommended them (owner, 2026-12-05: only recorded, no automatic reward), "" = none. */
+  referredBy: string
   /** Data for the client's CFDI (WispDavor → Facturas, owner 2026-11-21: "Only who asks"); empty = no invoice asked. */
   fiscal: Fiscal
   createdAt: string
@@ -173,6 +175,7 @@ export function newClient(p: Partial<Client> = {}): Client {
     remindedAt: "",
     notes: "",
     leadId: "",
+    referredBy: "",
     fiscal: emptyFiscal(),
     createdAt: now,
     updatedAt: now,
@@ -287,6 +290,7 @@ export function decodeClient(v: unknown): Client | null {
     remindedAt: date(v.remindedAt),
     notes: str(v.notes, 4000),
     leadId: str(v.leadId, 64),
+    referredBy: typeof v.referredBy === "string" && /^[\w-]{1,64}$/.test(v.referredBy) && v.referredBy !== v.id ? v.referredBy : "",
     fiscal: decodeFiscal(v.fiscal),
     createdAt: iso(v.createdAt),
     updatedAt: iso(v.updatedAt),

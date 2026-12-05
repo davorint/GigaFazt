@@ -212,7 +212,7 @@ function FaultReport({ onSent }: { onSent: (code: string, category: (typeof PORT
       </label>
       <label className="grid gap-1 text-sm text-muted-foreground">
         {t("photo")}
-        <input key={pick} type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} className="text-sm text-foreground file:mr-3 file:rounded-full file:border file:border-white/15 file:bg-transparent file:px-3 file:py-1.5 file:text-foreground" />
+        <input key={pick} type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} className="w-full min-w-0 text-sm text-foreground file:mr-3 file:rounded-full file:border file:border-white/15 file:bg-transparent file:px-3 file:py-1.5 file:text-foreground" />
       </label>
       <button type="submit" disabled={busy} className="inline-flex min-h-10 w-fit items-center rounded-full bg-white px-4 text-sm font-medium text-zinc-950 hover:bg-zinc-200 disabled:opacity-50">
         {busy ? t("sending") : t("send")}
@@ -223,6 +223,61 @@ function FaultReport({ onSent }: { onSent: (code: string, category: (typeof PORT
         </p>
       )}
     </form>
+  )
+}
+
+/** "¿Cómo fue tu instalación?" (owner, 2026-12-05): 1–5 stars and a comment, once; sent to the team. */
+function RateInstall() {
+  const t = useTranslations("portal.rating")
+  const [stars, setStars] = useState(0)
+  const [comment, setComment] = useState("")
+  const [state, setState] = useState<"" | "busy" | "done" | "error" | "need">("")
+  const send = async () => {
+    if (!stars) return setState("need")
+    setState("busy")
+    try {
+      const r = await fetch("/api/mi-cuenta/calificacion", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: tokenFromHash(), stars, comment }) })
+      setState(r.ok ? "done" : "error")
+    } catch {
+      setState("error")
+    }
+  }
+  if (state === "done")
+    return (
+      <p role="status" className="rounded-2xl border border-emerald-400/30 p-5 text-sm text-emerald-100">
+        {t(stars <= 2 ? "thanksLow" : "thanks")}
+      </p>
+    )
+  return (
+    <section aria-labelledby="pt-rate" className={CARD}>
+      <h2 id="pt-rate" className={H2}>
+        {t("title")}
+      </h2>
+      <fieldset className="grid gap-2">
+        <legend className="text-sm text-muted-foreground">{t("lead")}</legend>
+        <div className="flex flex-wrap gap-2">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <label key={n} className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-3 text-lg has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 ${stars >= n ? "border-amber-300/60 text-amber-200" : "border-white/15 text-zinc-400"}`}>
+              <input type="radio" name="pt-stars" value={n} checked={stars === n} onChange={() => (setStars(n), setState(""))} className="sr-only" />
+              <span aria-hidden>★</span>
+              <span className="sr-only">{t("stars", { n })}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="grid gap-1.5 text-sm text-muted-foreground">
+        {t("comment")}
+        <textarea value={comment} maxLength={500} rows={3} onChange={(e) => setComment(e.target.value)} className="rounded-md border border-input bg-white/[0.03] px-2.5 py-2 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm" />
+      </label>
+      {(state === "error" || state === "need") && (
+        <p role="alert" className="text-sm text-red-200">
+          {t(state)}
+        </p>
+      )}
+      <button type="button" disabled={state === "busy"} onClick={() => void send()} className="h-11 w-fit rounded-full bg-white px-5 text-sm font-medium text-zinc-950 hover:bg-zinc-200 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-40">
+        {t("send")}
+      </button>
+    </section>
   )
 }
 
@@ -294,6 +349,7 @@ export function PortalApp({ pay }: { pay: ReactNode }) {
             {t(v.outage.maintenance ? (v.outage.upcoming ? "maintenanceSoon" : "maintenanceNow") : "outage", { since: outageTime(v.outage.since), until: v.outage.until ? outageTime(v.outage.until) : "none" })}
           </p>
         )}
+        {v.askRating && <RateInstall />}
         <section aria-labelledby="pt-balance" className={`${CARD} ${tone}`}>
           <h2 id="pt-balance" className={H2}>
             {t("balanceTitle")}
