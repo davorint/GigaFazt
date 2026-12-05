@@ -12,7 +12,7 @@ import { readGateways, type LiveFigures } from "./tablero2-live"
 export async function liveFigures(): Promise<LiveFigures> {
   const pool = getPool()
   const [routers, metrics, users, traffic, outages] = await Promise.all([
-    pool.query(`select id, name, site_id, last_seen_at, poll_minutes from routers order by name`),
+    pool.query(`select id, name, site_id, last_seen_at, poll_minutes from routers where managed_site_id = '' order by name`),
     pool.query(`select distinct on (router_id) router_id, online, gateways from router_metrics where bucket > now() - interval '1 hour' order by router_id, bucket desc`),
     pool.query(`select router_id, "user" from router_users where active`),
     // Complete buckets only (the one still filling would read low): the last 20 minutes, before the current 5.

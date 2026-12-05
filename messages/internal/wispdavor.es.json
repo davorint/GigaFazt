@@ -388,6 +388,7 @@
       "name": "Nombre",
       "site": "Despliegue",
       "noSite": "Sin despliegue",
+      "managedSite": "Red administrada (router de borde)",
       "roles": "Qué hace",
       "pppoe": "PPPoE de clientes",
       "hotspot": "Hotspot de áreas comunes",

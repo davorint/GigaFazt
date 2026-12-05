@@ -71,7 +71,7 @@ export async function sweepSilent(): Promise<number> {
   let opened = 0
   const quiet = (await pool.query(
     `select r.id, r.name, r.site_id from routers r
-      where r.last_seen_at < now() - make_interval(mins => 3 * r.poll_script) and r.last_seen_at > now() - interval '1 day'
+      where r.managed_site_id = '' and r.last_seen_at < now() - make_interval(mins => 3 * r.poll_script) and r.last_seen_at > now() - interval '1 day'
         and not exists (select 1 from outages o where o.router_id = r.id and o.ended_at is null)`
   )).rows as { id: string; name: string; site_id: string }[]
   for (const q of quiet) {
@@ -116,7 +116,7 @@ export async function monitorView(): Promise<MonitorView> {
     `select r.id, r.name, r.site_id, r.last_seen_at,
             (select count(*) from router_users u where u.router_id = r.id and u.active) as online,
             (select count(*) from router_users u where u.router_id = r.id) as users
-       from routers r order by r.name`
+       from routers r where r.managed_site_id = '' order by r.name`
   )).rows as { id: string; name: string; site_id: string; last_seen_at: Date | null; online: string; users: string }[]
   const metrics = (await pool.query(`select router_id, bucket, online, gateways from router_metrics where bucket > now() - interval '24 hours' order by bucket`)).rows as {
     router_id: string

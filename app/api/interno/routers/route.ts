@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     if (b.action === "rotate") {
       // The new script carries the router's report rate (changing the rate takes a new script).
       const r = (await listRouters()).find((x) => x.id === id)
-      return json({ ok: true, script: agentScript({ url: agentUrl(request), routerId: id, key: await rotateKey(id), pollMinutes: r?.pollMinutes }) })
+      return json({ ok: true, script: agentScript({ url: agentUrl(request), routerId: id, key: await rotateKey(id), pollMinutes: r?.pollMinutes, managed: !!r?.managedSiteId }) })
     }
     if (b.action === "update") {
       await updateRouter(id, {

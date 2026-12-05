@@ -15,7 +15,7 @@ import { RestPanel } from "./RestPanel"
 
 type T = ReturnType<typeof useTranslations>
 type ActionRow = { id: string; kind: string; user: string; arg1: string; source: string; status: string; result: string; created_at: string; created_by: string }
-type RouterRow = { id: string; siteId: string; name: string; pppoe: boolean; hotspot: boolean; auto: boolean; pollMinutes: PollMinutes; pollScript: PollMinutes; lastSeenAt: string; online: boolean; users: number; changes: Diff[]; missing: Desired[]; unmanaged: Unmanaged[]; actions: ActionRow[] }
+type RouterRow = { id: string; siteId: string; managedSiteId: string; name: string; pppoe: boolean; hotspot: boolean; auto: boolean; pollMinutes: PollMinutes; pollScript: PollMinutes; lastSeenAt: string; online: boolean; users: number; changes: Diff[]; missing: Desired[]; unmanaged: Unmanaged[]; actions: ActionRow[] }
 
 const headers = () => ({ "content-type": "application/json", "x-interno-nombre": encodeURIComponent(readState().name) })
 const STATUS_TONE: Record<string, string> = { done: "text-emerald-300", error: "text-red-300", sent: "text-amber-200", pending: "text-zinc-300" }
@@ -115,7 +115,7 @@ export function RoutersApp() {
       <ul className="grid gap-4">
         {rows?.map((r) => (
           <li key={r.id}>
-            <RouterCard t={t} r={r} siteName={siteName(r.siteId)} sites={d.sites.map((s) => ({ value: s.id, label: siteLabel(s) }))} script={script?.id === r.id ? script.text : ""} post={post} reload={load} setScript={(text) => setScript({ id: r.id, text })} setMsg={setMsg} canChange={canChange} />
+            <RouterCard t={t} r={r} siteName={r.managedSiteId ? t("managedSite") : siteName(r.siteId)} sites={d.sites.map((s) => ({ value: s.id, label: siteLabel(s) }))} script={script?.id === r.id ? script.text : ""} post={post} reload={load} setScript={(text) => setScript({ id: r.id, text })} setMsg={setMsg} canChange={canChange} />
           </li>
         ))}
       </ul>

@@ -10,7 +10,7 @@ import type { CarrierFigures, DailyBusy, GatewaySeries, PathStat, RouterContinui
 
 export async function carrierFigures(): Promise<CarrierFigures> {
   const pool = getPool()
-  const routers = (await pool.query(`select id, name, site_id from routers order by name`)).rows as { id: string; name: string; site_id: string }[]
+  const routers = (await pool.query(`select id, name, site_id from routers where managed_site_id = '' order by name`)).rows as { id: string; name: string; site_id: string }[]
   const byId = new Map(routers.map((r) => [r.id, r]))
 
   // Pulse: each gateway's pings summed per hour (latency only where flood-ping reported it).

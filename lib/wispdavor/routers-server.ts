@@ -13,16 +13,19 @@ import { newId } from "../survey/id"
 import { dropStaleParts, queueDailyBackup } from "./backups-server"
 import { hardwareRetention, recordHardware } from "./hardware-server"
 import { recordHealth, sweepSilent } from "./monitor-server"
+import { recordManaged } from "@/lib/managed/monitor-server"
 import { MAX_ACTIONS, SUSPENDED_PROFILE, pollOf, resendMinutes, type PollMinutes, actionLine, desiredUsers, diffRouter, parseReport, safe, unmanagedUsers, type Action, type ActionKind, type Desired, type Diff, type Unmanaged } from "./routers"
 import { loadAdjustments } from "@/lib/adjustments/server"
 import type { Adjustment } from "@/lib/adjustments/model"
 
-export type Router = { id: string; siteId: string; name: string; pppoe: boolean; hotspot: boolean; auto: boolean; pollMinutes: PollMinutes; pollScript: PollMinutes; lastSeenAt: string; createdAt: string }
+/** managedSiteId: a managed network's edge router (Redes administradas, 2026-12-05; "" = a deployment's router). */
+export type Router = { id: string; siteId: string; managedSiteId: string; name: string; pppoe: boolean; hotspot: boolean; auto: boolean; pollMinutes: PollMinutes; pollScript: PollMinutes; lastSeenAt: string; createdAt: string }
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex")
 const toRouter = (r: Record<string, unknown>): Router => ({
   id: String(r.id),
   siteId: String(r.site_id ?? ""),
+  managedSiteId: String(r.managed_site_id ?? ""),
   name: String(r.name ?? ""),
   pppoe: r.pppoe === true,
   hotspot: r.hotspot === true,
@@ -38,9 +41,9 @@ export async function listRouters(): Promise<Router[]> {
 }
 
 /** A new router and its key (shown once: only its hash is kept). */
-export async function createRouter(p: { siteId: string; name: string; pppoe: boolean; hotspot: boolean; pollMinutes?: PollMinutes }, by: string): Promise<{ router: Router; key: string }> {
+export async function createRouter(p: { siteId: string; name: string; pppoe: boolean; hotspot: boolean; pollMinutes?: PollMinutes; managedSiteId?: string }, by: string): Promise<{ router: Router; key: string }> {
   const key = randomBytes(24).toString("base64url")
-  const r = await getPool().query(`insert into routers (id, site_id, name, pppoe, hotspot, poll_minutes, poll_script, key_hash, created_by) values ($1, $2, $3, $4, $5, $6, $6, $7, $8) returning *`, [newId(), p.siteId, p.name, p.pppoe, p.hotspot, pollOf(p.pollMinutes), sha(key), by])
+  const r = await getPool().query(`insert into routers (id, site_id, name, pppoe, hotspot, poll_minutes, poll_script, key_hash, created_by, managed_site_id) values ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9) returning *`, [newId(), p.siteId, p.name, p.pppoe, p.hotspot, pollOf(p.pollMinutes), sha(key), by, p.managedSiteId ?? ""])
   return { router: toRouter(r.rows[0] as Record<string, unknown>), key }
 }
 
@@ -222,7 +225,9 @@ export async function agentVisit(r: Router, body: string): Promise<string> {
 
   // Phase 4: sessions online, carrier and ONT pings, outages; a failure here never stops the router's actions.
   try {
-    await recordHealth({ id: r.id, name: r.name, siteId: r.siteId }, bucket, full.length ? full.filter((s) => s.active).length : null, report.gateways, report.onts)
+    // A managed network's edge router: its devices and carriers, never a deployment's outage (2026-12-05).
+    if (r.managedSiteId) await recordManaged(r, bucket, report)
+    else await recordHealth({ id: r.id, name: r.name, siteId: r.siteId }, bucket, full.length ? full.filter((s) => s.active).length : null, report.gateways, report.onts)
     await sweepSilent()
     // Phase 7: the daily configuration copy (an action the router does at this report or the next).
     await queueDailyBackup(r.id)
