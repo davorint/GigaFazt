@@ -11,7 +11,8 @@ import { recordLabel } from "../sync/labels"
 import { SYNC_KINDS, type SyncKind } from "../sync/protocol"
 import { SPECS } from "../sync/server"
 
-export type ActivityKind = SyncKind | "router" | "whatsapp" | "lectura" | "video"
+/** secreto: Redes administradas' logins saved, replaced or revealed (2026-12-05; never their values). */
+export type ActivityKind = SyncKind | "router" | "whatsapp" | "lectura" | "video" | "secreto"
 export type Entry = { at: string; who: string; kind: ActivityKind; ref: string; what: "new" | "edit" | "delete" | "conflict" | "action" | "send"; label: string; detail: string }
 
 export const ACTIVITY_DAYS = [1, 7, 30, 90] as const
@@ -24,7 +25,7 @@ export async function activity(f: { days: number; who: string; kind: string }): 
   const pool = getPool()
   const days = (ACTIVITY_DAYS as readonly number[]).includes(f.days) ? f.days : 7
   const who = f.who.trim()
-  const all: ActivityKind[] = [...SYNC_KINDS, "router", "whatsapp", "lectura", "video"]
+  const all: ActivityKind[] = [...SYNC_KINDS, "router", "whatsapp", "lectura", "video", "secreto"]
   const kinds: ActivityKind[] = f.kind && (all as string[]).includes(f.kind) ? [f.kind as ActivityKind] : all
   const out: Entry[] = []
   // The exact person (a deletion is saved as "<name> (borrado)").
@@ -64,6 +65,22 @@ export async function activity(f: { days: number; who: string; kind: string }): 
       ).rows as { received_at: Date; member: string; installation_id: string; dbm: number | null; status: string; replaces_id: string }[]
       for (const r of rows)
         out.push({ at: r.received_at.toISOString(), who: r.member, kind: "lectura", ref: r.installation_id, what: "new", label: r.dbm === null ? "no medido" : `${r.dbm} dBm`, detail: [r.status, r.replaces_id ? "corrección" : ""].filter(Boolean).join(" · ") })
+      continue
+    }
+    if (k === "secreto") {
+      const rows = (
+        await pool.query(
+          `select x.*, m.data->>'name' as name from (
+             select v.at, v.member as who, v.site_id, 'view' as what, s.label, s.slot_id from managed_secret_views v left join managed_secrets s on s.id = v.secret_id
+             union all
+             select s.created_at, s.created_by, s.site_id, case when s.replaces_id <> '' then 'replace' else 'new' end, s.label, s.slot_id from managed_secrets s
+           ) x left join managed_sites m on m.id = x.site_id
+            where x.at > now() - make_interval(days => $1)${whoSql("x.who", 2)} order by x.at desc limit ${LIMIT}`,
+          args([days])
+        )
+      ).rows as { at: Date; who: string; site_id: string; what: "view" | "replace" | "new"; label: string | null; name: string | null }[]
+      for (const r of rows)
+        out.push({ at: r.at.toISOString(), who: r.who, kind: "secreto", ref: r.site_id, what: r.what === "view" ? "action" : r.what === "replace" ? "edit" : "new", label: `${r.name ?? r.site_id} · ${r.label ?? ""}`, detail: r.what === "view" ? "vio la contraseña" : r.what === "replace" ? "cambió la contraseña" : "guardó un acceso" })
       continue
     }
     if (k === "video") {

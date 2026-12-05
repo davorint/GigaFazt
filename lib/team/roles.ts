@@ -49,7 +49,8 @@ export function kindWritable(a: Access, kind: SyncKind): boolean {
 
 /** Server areas beyond the synced records. */
 /** installs: Instalaciones' readings and body-cam videos (técnico and oficina). */
-export type Area = "whatsapp" | "payments" | "portal" | "files" | "backup" | "weekly" | "team" | "activity" | "installs"
+/** managed: Redes administradas' server routes (admins and Oficina; owner 2026-12-05). */
+export type Area = "whatsapp" | "payments" | "portal" | "files" | "backup" | "weekly" | "team" | "activity" | "installs" | "managed"
 
 export function areaAllowed(a: Access, area: Area): boolean {
   if (a.admin) return true

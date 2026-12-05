@@ -94,3 +94,13 @@ describe("redes administradas (2026-12-05): Oficina and admins only", () => {
     expect(kindAllowed({ admin: false, role: "tecnico" }, "administradas")).toBe(false)
   })
 })
+
+describe("redes administradas' server routes", () => {
+  it("admins and Oficina only", async () => {
+    const { areaAllowed } = await import("./roles")
+    expect(areaAllowed({ admin: true, role: "cobranza" }, "managed")).toBe(true)
+    expect(areaAllowed({ admin: false, role: "oficina" }, "managed")).toBe(true)
+    expect(areaAllowed({ admin: false, role: "cobranza" }, "managed")).toBe(false)
+    expect(areaAllowed({ admin: false, role: "tecnico" }, "managed")).toBe(false)
+  })
+})

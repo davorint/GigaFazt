@@ -124,7 +124,8 @@
         "router": "router",
         "whatsapp": "WhatsApp",
         "lectura": "lectura de luz",
-        "video": "video de cámara"
+        "video": "video de cámara",
+        "secreto": "acceso de red administrada"
       },
       "whatMany": "{what} {n} {kind}",
       "labels": "{list}{more, plural, =0 {} one { y # más} other { y # más}}",
@@ -157,7 +158,8 @@
         "router": "acciones en routers",
         "whatsapp": "mensajes de WhatsApp",
         "lectura": "lecturas de luz",
-        "video": "videos de cámara"
+        "video": "videos de cámara",
+        "secreto": "accesos de redes administradas"
       }
     }
   }
