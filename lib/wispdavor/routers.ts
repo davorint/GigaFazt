@@ -29,6 +29,7 @@ import { BACKUP_CHUNK } from "./backups"
 import { AGENT_HW_LINES, MAX_IFACES, parseHw, parseIf, type HwReading, type IfReading } from "./hardware"
 import { ONT_SLICE, parsePing, type GatewayPing, type OntPing } from "./monitor"
 import type { Adjustment } from "@/lib/adjustments/model"
+import { isIpv4, normalizeMac } from "@/lib/managed/model"
 
 export const SUSPENDED_PROFILE = "DSX-suspendido"
 export const MAX_ACTIONS = 20
@@ -48,7 +49,11 @@ export const resendMinutes = (p: PollMinutes) => Math.max(10, 2 * p + 2)
 export const isOnline = (lastSeenAt: string, p: PollMinutes, now = Date.now()) => !!lastSeenAt && now - Date.parse(lastSeenAt) < silentMinutes(p) * 60000
 /** An action not reported back within this is sent again (the router may have missed it). */
 /** "backup" (phase 7): export the configuration and send it in pieces to /api/routers/respaldo. */
-export const ACTION_KINDS = ["profile", "create", "disable", "enable", "hsprofile", "voucher", "unvoucher", "backup"] as const
+/**
+ * Redes administradas (2026-12-05), edge routers only: "monadd" / "mondel" keep the address list wd-monitor (the devices
+ * to ping) equal to the inventory; "discover" makes the next report carry what the router sees on the LAN.
+ */
+export const ACTION_KINDS = ["profile", "create", "disable", "enable", "hsprofile", "voucher", "unvoucher", "backup", "monadd", "mondel", "discover"] as const
 export type ActionKind = (typeof ACTION_KINDS)[number]
 
 /** A value safe in an action line and as a RouterOS name: no commas, quotes, spaces or semicolons. */
@@ -58,7 +63,13 @@ export const safe = (s: string) => SAFE.test(s)
 /** stateOnly: from a report too big for traffic ("S;user;profile;disabled"): connection and counters are left as they were. */
 export type Secret = { user: string; profile: string; disabled: boolean; active: boolean; rx: number; tx: number; stateOnly?: boolean }
 export type HotspotUse = { name: string; uptime: string; bytes: number }
-export type Report = { secrets: Secret[]; hotspot: HotspotUse[]; done: { id: number; ok: boolean }[]; gateways: GatewayPing[]; onts: OntPing[]; hw: HwReading | null; ifaces: IfReading[]; handshake: string | null }
+/** A managed device's ping ("p" line). */
+export type ManagedPing = GatewayPing
+/** What an edge router saw on the LAN: ARP ("a"), a DHCP lease ("l") or a neighbor protocol ("n"). */
+export type SeenLine = { source: "a" | "l" | "n"; mac: string; ip: string; iface: string; host: string; identity: string; platform: string; static: boolean }
+export const MAX_PINGS = 128
+export const MAX_SEEN = 2000
+export type Report = { secrets: Secret[]; hotspot: HotspotUse[]; done: { id: number; ok: boolean }[]; gateways: GatewayPing[]; onts: OntPing[]; hw: HwReading | null; ifaces: IfReading[]; handshake: string | null; pings: ManagedPing[]; seen: SeenLine[] }
 
 const num = (s: string) => {
   const n = Number(s)
@@ -67,7 +78,7 @@ const num = (s: string) => {
 
 /** The router's report, line by line; anything malformed is skipped. */
 export function parseReport(text: string): Report {
-  const out: Report = { secrets: [], hotspot: [], done: [], gateways: [], onts: [], hw: null, ifaces: [], handshake: null }
+  const out: Report = { secrets: [], hotspot: [], done: [], gateways: [], onts: [], hw: null, ifaces: [], handshake: null, pings: [], seen: [] }
   for (const raw of text.split(/\r?\n/).slice(0, 20000)) {
     const f = raw.split(";")
     if (f[0] === "s" && f.length >= 7 && f[1]) out.secrets.push({ user: f[1].slice(0, 64), profile: f[2].slice(0, 64), disabled: f[3] === "true" || f[3] === "yes", active: f[4] === "1", rx: num(f[5]), tx: num(f[6]) })
@@ -79,6 +90,13 @@ export function parseReport(text: string): Report {
       const i = parseIf(f)
       if (i && out.ifaces.length < MAX_IFACES && !out.ifaces.some((x) => x.name === i.name)) out.ifaces.push(i)
     } else if (f[0] === "w" && f.length >= 2) out.handshake = f[1].trim().slice(0, 32) || null
+    else if (f[0] === "p" && f.length >= 5 && isIpv4(f[1]) && out.pings.length < MAX_PINGS) {
+      const ping = parsePing(f[2], f[3], f[4])
+      if (ping) out.pings.push({ ip: f[1], ...ping })
+    } else if ((f[0] === "a" || f[0] === "l" || f[0] === "n") && out.seen.length < MAX_SEEN) {
+      const seen = seenLine(f)
+      if (seen) out.seen.push(seen)
+    }
     else if ((f[0] === "g" || f[0] === "o") && f.length >= 5 && f[1]) {
       const ping = parsePing(f[2], f[3], f[4])
       if (!ping) continue
@@ -87,6 +105,19 @@ export function parseReport(text: string): Report {
     }
   }
   return out
+}
+
+const field = (s: string | undefined) => (s ?? "").trim().slice(0, 64)
+
+function seenLine(f: string[]): SeenLine | null {
+  const mac = normalizeMac(f[1] ?? "")
+  const ip = isIpv4(f[2] ?? "") ? f[2] : ""
+  if (!mac) return null
+  const empty = { mac, ip, iface: "", host: "", identity: "", platform: "", static: false }
+  if (f[0] === "a" && f.length >= 4 && ip) return { ...empty, source: "a", iface: field(f[3]) }
+  if (f[0] === "l" && f.length >= 5 && ip) return { ...empty, source: "l", host: field(f[3]), static: f[4] === "true" }
+  if (f[0] === "n" && f.length >= 6) return { ...empty, source: "n", iface: field(f[3]), identity: field(f[4]), platform: field(f[5]) }
+  return null
 }
 
 export type Desired = { user: string; clientId: string; serviceId: string; profile: string; disabled: boolean; suspended: boolean; plan: string }
@@ -182,7 +213,7 @@ export function randomCode(len: number, rand: (n: number) => number = (n) => Mat
  * Values from the site are only ever used as values of fixed commands (never :parse), so nothing it receives can run
  * as code. The key is in the script: whoever reads the router's config can impersonate it (only toward WispDavor).
  */
-export function agentScript(o: { url: string; routerId: string; key: string; pollMinutes?: PollMinutes }): string {
+export function agentScript(o: { url: string; routerId: string; key: string; pollMinutes?: PollMinutes; managed?: boolean }): string {
   const poll = o.pollMinutes ?? DEFAULT_POLL
   const lines = [
     "# WispDavor: agente del router (RouterOS 7). Reporta usuarios PPPoE, tráfico y fichas de hotspot; aplica acciones.",
@@ -267,10 +298,11 @@ export function agentScript(o: { url: string; routerId: string; key: string; pol
     "  }",
     "  :set wdOi $stop",
     "}",
+    ...(o.managed ? MANAGED_LINES : []),
     "# fetch sends at most 64 KB (MikroTik docs): a bigger report goes without traffic, which is the part that can wait.",
     ":if ([:len $out] > 60000) do={",
     '  :log warning "wispdavor: reporte grande, se manda sin trafico"',
-    "  :set out ($wdDone . $gl . $hl . $xl)",
+    `  :set out ($wdDone . $gl . $hl . $xl${o.managed ? " . $ml" : ""})`,
     '  :foreach s in=[/ppp secret find where (service="pppoe" or service="any")] do={',
     '    :do { :set out ($out . "S;" . [/ppp secret get $s name] . ";" . [/ppp secret get $s profile] . ";" . [/ppp secret get $s disabled] . "\\n") } on-error={}',
     "  }",
@@ -301,6 +333,7 @@ export function agentScript(o: { url: string; routerId: string; key: string; pol
     '      :if ($k = "hsprofile") do={ :if ([:len [/ip hotspot user profile find where name=$u]] = 0) do={ /ip hotspot user profile add name=$u rate-limit=$p } else={ /ip hotspot user profile set [find where name=$u] rate-limit=$p } }',
     '      :if ($k = "voucher") do={ /ip hotspot user add name=$u password=[:tostr ($f->4)] profile=$p limit-uptime=($f->5) limit-bytes-total=($f->6) comment="WispDavor" }',
     '      :if ($k = "unvoucher") do={ /ip hotspot user remove [find where name=$u and comment="WispDavor"] }',
+    ...(o.managed ? MANAGED_ACTIONS : []),
     "      # Phase 7: the configuration (/export terse: one whole line per item, without secrets) to a file, read in pieces of",
     "      # up to 30000 bytes (/file read takes at most 32 KB) and posted one by one (fetch sends at most 64 KB); then removed.",
     '      :if ($k = "backup") do={',
@@ -330,3 +363,40 @@ export function agentScript(o: { url: string; routerId: string; key: string; pol
   ]
   return lines.join("\n")
 }
+
+/**
+ * Redes administradas (2026-12-05), an edge router's part: ping every address in the list wd-monitor (2 each, like the
+ * ONTs) and, when the server asked ("discover"), list ARP, DHCP leases and neighbors once. Kept in $ml, apart, so a
+ * report rebuilt without traffic still carries it; cut at 55 000 bytes (fetch sends at most 64 KB), pings first.
+ * VERIFICAR on a real router: `/ip arp find where complete`, lease `dynamic`, neighbor `identity`/`platform`.
+ */
+const MANAGED_LINES = [
+  "# Redes administradas: the devices of the inventory (address list wd-monitor), 2 pings each.",
+  ':local ml ""',
+  ":foreach m in=[/ip firewall address-list find where list=wd-monitor] do={",
+  "  :do {",
+  "    :local ad [/ip firewall address-list get $m address]",
+  "    :local rcv -1",
+  '    :local avg ""',
+  "    :do { /tool flood-ping address=$ad count=2 timeout=300ms do={ :set rcv $received; :set avg $\"avg-rtt\" } } on-error={}",
+  '    :if ($rcv < 0) do={ :set avg ""; :do { :set rcv [/ping $ad count=2 interval=100ms] } on-error={ :set rcv 0 } }',
+  '    :set ml ($ml . "p;" . $ad . ";2;" . $rcv . ";" . $avg . "\\n")',
+  "  } on-error={}",
+  "}",
+  ":global wdDisc",
+  ":if ($wdDisc = 1) do={",
+  '  :foreach x in=[/ip arp find where complete] do={ :do { :set ml ($ml . "a;" . [/ip arp get $x mac-address] . ";" . [/ip arp get $x address] . ";" . [/ip arp get $x interface] . "\\n") } on-error={} }',
+  '  :foreach x in=[/ip dhcp-server lease find] do={ :do { :set ml ($ml . "l;" . [/ip dhcp-server lease get $x mac-address] . ";" . [/ip dhcp-server lease get $x address] . ";" . [/ip dhcp-server lease get $x host-name] . ";" . (![/ip dhcp-server lease get $x dynamic]) . "\\n") } on-error={} }',
+  '  :foreach x in=[/ip neighbor find] do={ :do { :set ml ($ml . "n;" . [/ip neighbor get $x mac-address] . ";" . [/ip neighbor get $x address] . ";" . [/ip neighbor get $x interface] . ";" . [/ip neighbor get $x identity] . ";" . [/ip neighbor get $x platform] . "\\n") } on-error={} }',
+  "  :set wdDisc 0",
+  "}",
+  ":if ([:len $ml] > 55000) do={ :set ml [:pick $ml 0 55000] }",
+  ":set out ($out . $ml)",
+]
+
+/** The edge router's actions (values checked by actionLine: an IPv4 and a record id, never code). */
+const MANAGED_ACTIONS = [
+  '      :if ($k = "monadd") do={ :if ([:len [/ip firewall address-list find where list=wd-monitor and address=$u]] = 0) do={ /ip firewall address-list add list=wd-monitor address=$u comment=$p } }',
+  '      :if ($k = "mondel") do={ /ip firewall address-list remove [find where list=wd-monitor and address=$u] }',
+  '      :if ($k = "discover") do={ :global wdDisc; :set wdDisc 1 }',
+]
