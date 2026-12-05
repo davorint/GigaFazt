@@ -2,6 +2,7 @@
 import "server-only"
 import { getPool } from "../db/client"
 import { EMPTY_SETTINGS, decodeSettings, forwardPorts, nextNumber, peerIp, routerScript, serverScript, validKey, type Peer, type TunnelSettings } from "./tunnel"
+import { serverExtra } from "@/lib/managed/peers-server"
 
 const KEY = "tunel"
 
@@ -97,7 +98,7 @@ export async function routeThroughTunnel(routerId: string, on: boolean, by: stri
 }
 
 export async function vpsSetup(): Promise<string> {
-  return serverScript(await getTunnel(), (await peers()).filter((p) => p.inTunnel))
+  return serverScript(await getTunnel(), (await peers()).filter((p) => p.inTunnel), await serverExtra())
 }
 
 export { peerIp }

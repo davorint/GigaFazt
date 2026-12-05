@@ -129,7 +129,15 @@ const label = (s: string) => s.replace(/[^\w .-]/g, " ").replace(/\s+/g, " ").tr
  * (masqueraded, so the router sees 10.77.0.1, which its firewall rule lets in). Can be pasted again: what WispDavor
  * made is removed and made again; nothing else is touched. Last line prints the server's public key.
  */
-export function routerosServerScript(s: TunnelSettings, peers: Peer[]): string {
+/**
+ * Redes administradas (2026-12-05): `managed` = tunnel numbers of edge routers (their peer also carries the site's block
+ * 10.80.x.0/20); `staff` = admins' devices (10.77.1.n). Staff reach the blocks and the routers; routers never reach each
+ * other or staff; nothing from outside reaches the blocks. The masquerade only covers the forwarded REST/API ports, so
+ * an edge router sees which staff device connects.
+ */
+export type ServerExtra = { managed: number[]; staff: { n: number; publicKey: string; name: string }[] }
+
+export function routerosServerScript(s: TunnelSettings, peers: Peer[], extra?: ServerExtra): string {
   const keyed = peers.filter((p) => validKey(p.publicKey))
   const from = BASE_PORT
   const to = BASE_PORT + 2 * MAX_PEERS + 1
@@ -141,7 +149,8 @@ export function routerosServerScript(s: TunnelSettings, peers: Peer[]): string {
     `/interface wireguard set [find where name=${WG_IFACE}] listen-port=${s.port}`,
     `:if ([:len [/ip address find where interface=${WG_IFACE}]] = 0) do={ /ip address add address=${VPS_TUNNEL_IP}/24 interface=${WG_IFACE} comment="WispDavor" }`,
     `/interface wireguard peers remove [find where interface=${WG_IFACE} and comment~"^WispDavor"]`,
-    ...keyed.map((p) => `/interface wireguard peers add interface=${WG_IFACE} public-key=${q(p.publicKey)} allowed-address=${peerIp(p.n)}/32 comment=${q(`WispDavor: ${label(p.name)}`)}`),
+    ...keyed.map((p) => `/interface wireguard peers add interface=${WG_IFACE} public-key=${q(p.publicKey)} allowed-address=${peerIp(p.n)}/32${extra?.managed.includes(p.n) ? `,${siteBlockOf(p.n)}` : ""} comment=${q(`WispDavor: ${label(p.name)}`)}`),
+    ...(extra?.staff ?? []).filter((p) => validKey(p.publicKey)).map((p) => `/interface wireguard peers add interface=${WG_IFACE} public-key=${q(p.publicKey)} allowed-address=${STAFF_PREFIX}.${p.n}/32 comment=${q(`WispDavor equipo: ${label(p.name)}`)}`),
     '/ip firewall nat remove [find where comment~"^WispDavor tunel"]',
     ...keyed.flatMap((p) => {
       const f = forwardPorts(p.n)
@@ -150,7 +159,7 @@ export function routerosServerScript(s: TunnelSettings, peers: Peer[]): string {
         `/ip firewall nat add chain=dstnat dst-address-type=local protocol=tcp dst-port=${f.api} action=dst-nat to-addresses=${peerIp(p.n)} to-ports=${p.apiPort} comment=${q(`WispDavor tunel: ${label(p.name)} API`)}`,
       ]
     }),
-    `/ip firewall nat add chain=srcnat out-interface=${WG_IFACE} action=masquerade comment="WispDavor tunel: masquerade"`,
+    `/ip firewall nat add chain=srcnat out-interface=${WG_IFACE} connection-nat-state=dstnat action=masquerade comment="WispDavor tunel: masquerade"`,
     "# With filter rules on the server (a CHR starts with none), the tunnel port and the forwarded ports are let in first.",
     '/ip firewall filter remove [find where comment~"^WispDavor tunel"]',
     filter(`chain=input protocol=udp dst-port=${s.port} action=accept comment="WispDavor tunel: WireGuard"`),
@@ -158,10 +167,35 @@ export function routerosServerScript(s: TunnelSettings, peers: Peer[]): string {
     // router's answers coming back out of it.
     filter(`chain=forward out-interface=${WG_IFACE} protocol=tcp connection-nat-state=dstnat action=accept comment="WispDavor tunel: puertos ${from}-${to}"`),
     filter(`chain=forward in-interface=${WG_IFACE} protocol=tcp connection-nat-state=dstnat action=accept comment="WispDavor tunel: respuestas"`),
+    ...(extra ? accessLines() : []),
     "# Copia esta llave pública y pégala en WispDavor → Túnel (paso 1):",
     `:put [/interface wireguard get [find name=${WG_IFACE}] public-key]`,
   ].join("\n")
 }
 
 /** The server's script for what it runs. */
-export const serverScript = (s: TunnelSettings, peers: Peer[]) => (s.server === "routeros" ? routerosServerScript(s, peers) : vpsScript(s, peers))
+/** Staff VPN access (Redes administradas) exists only for a RouterOS server (the owner's); the Linux script stays as it was. */
+export const serverScript = (s: TunnelSettings, peers: Peer[], extra?: ServerExtra) => (s.server === "routeros" ? routerosServerScript(s, peers, extra) : vpsScript(s, peers))
+
+const STAFF_PREFIX = "10.77.1"
+/** The /20 of a managed site in 10.80.0.0/12 (the same arithmetic as lib/managed/translate.ts siteBlock). */
+const siteBlockOf = (n: number) => {
+  const start = ((10 << 24) | (80 << 16)) + n * 16 * 256
+  return `${[start >>> 24, (start >>> 16) & 255, (start >>> 8) & 255, start & 255].join(".")}/20`
+}
+
+/** Staff → managed blocks and routers; routers apart; nothing from outside to the blocks (added on top, last first). */
+function accessLines(): string[] {
+  const filter = (rule: string) => `:if ([:len [/ip firewall filter find]] > 0) do={ /ip firewall filter add ${rule} place-before=0 } else={ /ip firewall filter add ${rule} }`
+  return [
+    '/ip route remove [find where comment~"^WispDavor acceso"]',
+    `/ip route add dst-address=10.80.0.0/12 gateway=${WG_IFACE} comment="WispDavor acceso: redes administradas"`,
+    `/ip route add dst-address=${STAFF_PREFIX}.0/24 gateway=${WG_IFACE} comment="WispDavor acceso: equipo"`,
+    `/ip firewall filter remove [find where comment~"^WispDavor acceso"]`,
+    filter(`chain=forward dst-address=10.80.0.0/12 in-interface=!${WG_IFACE} action=drop comment="WispDavor acceso: nadie de fuera"`),
+    filter(`chain=forward in-interface=${WG_IFACE} out-interface=${WG_IFACE} action=drop comment="WispDavor acceso: routers aparte"`),
+    filter(`chain=forward in-interface=${WG_IFACE} out-interface=${WG_IFACE} connection-state=established,related action=accept comment="WispDavor acceso: respuestas"`),
+    filter(`chain=forward in-interface=${WG_IFACE} src-address=${STAFF_PREFIX}.0/24 dst-address=${TUNNEL_NET}.0/24 action=accept comment="WispDavor acceso: equipo a routers"`),
+    filter(`chain=forward in-interface=${WG_IFACE} src-address=${STAFF_PREFIX}.0/24 dst-address=10.80.0.0/12 action=accept comment="WispDavor acceso: equipo a redes"`),
+  ]
+}

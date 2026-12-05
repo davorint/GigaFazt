@@ -4,6 +4,7 @@ import { canChangeRouters, editorOf, json, requireArea, requireInterno } from "@
 import { SITE_URL, SITE_URL_CONFIGURED } from "@/lib/site"
 import { decodeManagedSite, managedLabel } from "@/lib/managed/model"
 import { edgeRouterOf } from "@/lib/managed/router-server"
+import { accessScript } from "@/lib/managed/access"
 import { agentScript, isOnline } from "@/lib/wispdavor/routers"
 import { createRouter } from "@/lib/wispdavor/routers-server"
 import { addPeer } from "@/lib/wispdavor/tunnel-server"
@@ -19,7 +20,14 @@ export async function GET(request: NextRequest) {
   const site = request.nextUrl.searchParams.get("sitio") ?? ""
   if (!ID.test(site)) return json({ error: "bad-input" }, 400)
   const e = await edgeRouterOf(site)
-  return json({ ok: true, router: e ? { id: e.router.id, name: e.router.name, lastSeenAt: e.router.lastSeenAt, online: isOnline(e.router.lastSeenAt, e.router.pollScript), n: e.n } : null })
+  const row = e && e.n !== null ? ((await getPool().query(`select data from managed_sites where id = $1`, [site])).rows[0] as { data: unknown } | undefined) : undefined
+  const data = row ? decodeManagedSite(row.data) : null
+  return json({
+    ok: true,
+    router: e ? { id: e.router.id, name: e.router.name, lastSeenAt: e.router.lastSeenAt, online: isOnline(e.router.lastSeenAt, e.router.pollScript), n: e.n } : null,
+    // The edge router's access part (no secret in it): pasted after the tunnel script and again when a LAN changes.
+    access: data && e?.n != null ? accessScript(data, e.n) : "",
+  })
 }
 
 /**

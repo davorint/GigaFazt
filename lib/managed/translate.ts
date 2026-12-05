@@ -28,6 +28,12 @@ export function parseCidr(cidr: string): { net: number; prefix: number } | null 
   return { net: (ip & mask) >>> 0, prefix }
 }
 
+/** The CIDR with its network address ("192.168.5.7/24" → "192.168.5.0/24"), or null. */
+export function networkOf(cidr: string): string | null {
+  const c = parseCidr(cidr)
+  return c ? `${toIp(c.net)}/${c.prefix}` : null
+}
+
 /** /24 slots a subnet takes: 1 up to /24, 2 for /23, 4 for /22; null when larger or not a CIDR. */
 export function slotsNeeded(cidr: string): number | null {
   const c = parseCidr(cidr)
