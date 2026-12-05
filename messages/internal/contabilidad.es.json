@@ -1,0 +1,15 @@
+{
+  "contabilidad": {
+    "meta": "Contabilidad · Uso interno",
+    "kicker": "Uso interno · Administración",
+    "title": "Contabilidad",
+    "lead": "El archivo del mes para tu contador: las facturas emitidas (las del portal y Cobranza en Facturama, y las de Cuentas por cobrar con folio fiscal) y los gastos pagados (Cuentas por pagar, con su UUID, PUE o PPD y complemento). Elige el mes y descárgalo en Excel.",
+    "month": "Mes",
+    "loading": "Revisando el mes…",
+    "summary": "{invoices, plural, =0 {Ninguna factura emitida} one {# factura emitida} other {# facturas emitidas}} · {expenses, plural, =0 {ningún pago a proveedores} one {# pago a proveedores} other {# pagos a proveedores}} por {paid}.",
+    "missing": "{n, plural, one {# pago no tiene} other {# pagos no tienen}} el UUID de su factura: pídela al proveedor y escríbela en Cuentas por pagar antes de mandar el archivo.",
+    "download": "Descargar Excel",
+    "error": "No se pudo revisar el mes (sin conexión o sin base de datos).",
+    "noAccess": "Solo administradores y Oficina pueden descargar el archivo del contador."
+  }
+}
