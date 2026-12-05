@@ -42,3 +42,12 @@ describe("managed site model", () => {
     expect(decodeManagedSite(JSON.parse(JSON.stringify(s)))).toEqual(s)
   })
 })
+
+describe("review fixes (record size)", () => {
+  it("keeps a site's record well under the 2 MB sync limit", () => {
+    const big = "x".repeat(10000)
+    const s = decodeManagedSite({ changes: Array.from({ length: 900 }, (_, i) => ({ id: `ch-${String(i).padStart(6, "0")}`, what: big, why: big, before: big, after: big })) })!
+    expect(s.changes.length).toBe(500)
+    expect(JSON.stringify(s).length).toBeLessThan(1_500_000)
+  })
+})

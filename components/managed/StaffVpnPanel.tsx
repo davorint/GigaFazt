@@ -6,9 +6,9 @@ import { TextField } from "@/components/mikrotik/TextField"
 import { ConfirmRemove } from "@/components/sites/ConfirmRemove"
 import { staffIp, wgConfig } from "@/lib/managed/access"
 import type { TunnelSettings } from "@/lib/wispdavor/tunnel"
-import { ITEM, NOTE, SMALL, when, type T } from "./ui"
+import { ITEM, NOTE, SMALL, when, type T, jsonHeaders } from "./ui"
 
-type Peer = { id: string; name: string; n: number; createdAt: string; createdBy: string; revoked: boolean }
+type Peer = { id: string; name: string; n: number; publicKey: string; createdAt: string; createdBy: string; revoked: boolean }
 type Server = { host: string; publicKey: string; port: number; kind: TunnelSettings["server"] }
 
 const b64 = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b)))
@@ -35,6 +35,7 @@ export function StaffVpnPanel({ t }: { t: T }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [made, setMade] = useState<{ config: string; qr: string; name: string } | null>(null)
+  const [revoked, setRevoked] = useState("")
   const load = useCallback(async () => {
     const r = await fetch("/api/interno/administradas/vpn", { cache: "no-store" }).catch(() => null)
     if (!r?.ok) return
@@ -58,7 +59,7 @@ export function StaffVpnPanel({ t }: { t: T }) {
       setBusy(false)
       return
     }
-    const r = await fetch("/api/interno/administradas/vpn", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "add", name: name.trim(), publicKey }) }).catch(() => null)
+    const r = await fetch("/api/interno/administradas/vpn", { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ action: "add", name: name.trim(), publicKey }) }).catch(() => null)
     const b = r ? ((await r.json().catch(() => ({}))) as { peer?: Peer; error?: string }) : { error: "sin conexión" }
     if (!r?.ok || !b.peer) {
       setError(t("vpn.error", { error: b.error ?? "error" }))
@@ -120,6 +121,13 @@ export function StaffVpnPanel({ t }: { t: T }) {
           <p className="text-xs text-amber-200">{t("vpn.after")}</p>
         </div>
       )}
+      {revoked && (
+        <div role="status" className="grid gap-2 rounded-lg border border-amber-400/30 p-3">
+          <p className="text-sm text-amber-100">{t("vpn.revokedNote")}</p>
+          <pre className="overflow-auto rounded bg-zinc-950 p-3 font-mono text-xs whitespace-pre-wrap text-zinc-200">{revoked}</pre>
+          <CopyButton text={revoked} label={t("sheet.copy")} done={t("sheet.copied")} />
+        </div>
+      )}
       <h3 className="text-sm font-medium text-zinc-200">{t("vpn.list")}</h3>
       {peers.length === 0 && <p className={NOTE}>{t("vpn.none")}</p>}
       <ul className="grid gap-2">
@@ -135,7 +143,16 @@ export function StaffVpnPanel({ t }: { t: T }) {
               <ConfirmRemove
                 label={t("vpn.revoke")}
                 question={t("vpn.revokeQuestion")}
-                onRemove={() => void fetch("/api/interno/administradas/vpn", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "revoke", id: p.id }) }).then(load, () => undefined)}
+                onRemove={() =>
+                  void fetch("/api/interno/administradas/vpn", { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ action: "revoke", id: p.id }) }).then(
+                    // Revoking here takes it out of the next server script; until that is pasted the device still connects (review 2026-12-05).
+                    () => {
+                      setRevoked(`/interface wireguard peers remove [find where public-key="${p.publicKey}"]`)
+                      void load()
+                    },
+                    () => undefined
+                  )
+                }
               />
             )}
           </li>

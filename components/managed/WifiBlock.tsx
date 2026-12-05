@@ -5,14 +5,14 @@ import { ConfirmRemove } from "@/components/sites/ConfirmRemove"
 import { SheetBlock } from "@/components/sites/SheetBlock"
 import { WIFI_BANDS, WIFI_SECURITY, newWifi, type ManagedSite, type WifiBand } from "@/lib/managed/model"
 import { CredentialSlot } from "./CredentialSlot"
-import { ADD, FIELDS, ITEM, patchItem, type Live, type T, type Up } from "./ui"
+import { ADD, FIELDS, ITEM, patchItem, type Live, type T, type Up, jsonHeaders } from "./ui"
 
 const BAND_SETS: WifiBand[][] = [["2.4"], ["5"], ["2.4", "5"], ["2.4", "5", "6"], ["5", "6"], ["6"]]
 
 /** The site's Wi-Fi networks; the key is a login like any other (admins only). */
 export function WifiBlock({ t, s, up, live, isAdmin, reload }: { t: T; s: ManagedSite; up: Up; live: Live | null; isAdmin: boolean; reload: () => void }) {
   const aps = s.devices.filter((d) => (d.kind === "ap" || d.kind === "controlador" || d.kind === "router") && d.status === "activo")
-  const retire = (slotId: string) => void fetch("/api/interno/administradas/secretos", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sitio: s.id, action: "retire", slotId }) }).then(reload, () => undefined)
+  const retire = (slotId: string) => void fetch("/api/interno/administradas/secretos", { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ sitio: s.id, action: "retire", slotId }) }).then(reload, () => undefined)
   return (
     <SheetBlock id="wifi" title={t("wifi.title")}>
       {s.wifis.map((w) => (

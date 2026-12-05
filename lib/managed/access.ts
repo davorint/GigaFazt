@@ -42,6 +42,8 @@ export function accessScript(site: ManagedSite, n: number): string {
     filter(`chain=forward in-interface=${WG_IFACE} action=drop comment="wd-acceso: nada mas desde el tunel"`),
     ...lans.map((l) => filter(`chain=forward in-interface=${WG_IFACE} src-address=${STAFF_CIDR} dst-address=${l.real} action=accept comment="wd-acceso: ${l.name}"`)),
     filter(`chain=forward connection-state=established,related action=accept comment="wd-acceso: respuestas"`),
+    "# El equipo administra el propio router de borde por la VPN (Winbox, SSH, web).",
+    filter(`chain=input in-interface=${WG_IFACE} src-address=${STAFF_CIDR} action=accept comment="wd-acceso: el equipo al router"`),
   ].join("\n")
 }
 

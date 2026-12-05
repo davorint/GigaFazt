@@ -13,6 +13,8 @@ import type { GatewayPing } from "../wispdavor/monitor"
 import type { Device, DeviceKind, ManagedCarrier } from "./model"
 
 export const DOWN_AFTER = 2
+/** A carrier gateway absent this many reports in a row (its IP changed: DHCP) is forgotten, without an alert. */
+export const FORGET_AFTER = 12
 
 export type DeviceState = { deviceId: string; ip: string; up: boolean; misses: number; rtt: number | null; loss: number | null; changedAt: string }
 export type Target = { deviceId: string; ip: string }
@@ -49,23 +51,28 @@ export function step(prev: Map<string, DeviceState>, targets: Target[], pings: M
 export type GatewayState = { ip: string; up: boolean; misses: number }
 
 /** The carriers' gateways: one absent from the report counts as a miss too (its route went away with the link). */
-export function gatewayStep(prev: Map<string, GatewayState>, gateways: GatewayPing[]): { states: GatewayState[]; lost: string[]; back: string[] } {
+export function gatewayStep(prev: Map<string, GatewayState>, gateways: GatewayPing[]): { states: GatewayState[]; lost: string[]; back: string[]; forget: string[] } {
   const seen = new Map(gateways.map((g) => [g.ip, g]))
   const ips = [...new Set([...prev.keys(), ...seen.keys()])]
   const states: GatewayState[] = []
   const lost: string[] = []
   const back: string[] = []
+  const forget: string[] = []
   for (const ip of ips) {
     const before = prev.get(ip)
     const g = seen.get(ip)
     const answered = !!g && g.received > 0
     const misses = answered ? 0 : (before?.misses ?? 0) + 1
+    if (!g && misses >= FORGET_AFTER) {
+      forget.push(ip)
+      continue
+    }
     const up = answered ? true : misses >= DOWN_AFTER ? false : (before?.up ?? true)
     if (before && before.up && !up) lost.push(ip)
     if (before && !before.up && up) back.push(ip)
     states.push({ ip, up, misses })
   }
-  return { states, lost, back }
+  return { states, lost, back, forget }
 }
 
 /** A gateway named after its carrier: the site's only link, or the one whose public IP shares the /24; else its IP. */

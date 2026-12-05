@@ -8,7 +8,8 @@ import { localToday } from "@/lib/clients/from-lead"
 import { sizeLabel } from "@/lib/contracts/files"
 import { newChange, type Change, type ChangeFile, type ManagedSite } from "@/lib/managed/model"
 import { readState } from "@/lib/sync/state"
-import { ADD, FIELDS, ITEM, NOTE, SMALL, patchItem, type T, type Up } from "./ui"
+import { managedStore } from "@/lib/managed/store"
+import { ADD, FIELDS, ITEM, NOTE, SMALL, patchItem, type T, type Up, nameHeader } from "./ui"
 
 /** What was done on the network and why: editable by whoever wrote it and by admins. */
 export function ChangesBlock({ t, s, up, isAdmin }: { t: T; s: ManagedSite; up: Up; isAdmin: boolean }) {
@@ -40,11 +41,13 @@ function ChangeItem({ t, s, c, up, canEdit, isAdmin }: { t: T; s: ManagedSite; c
     form.set("cambio", c.id)
     form.set("archivo", file)
     try {
-      const r = await fetch("/api/interno/administradas/archivos", { method: "POST", body: form })
+      const r = await fetch("/api/interno/administradas/archivos", { method: "POST", headers: nameHeader(), body: form })
       const b = (await r.json()) as { file?: ChangeFile; error?: string }
       if (!r.ok || !b.file) throw new Error(b.error ?? String(r.status))
-      const latest = s.changes.find((x) => x.id === c.id) ?? c
-      set({ files: [...latest.files, b.file] })
+      // The upload can take a while: patch the site as it is now, not as it was when it started (review 2026-12-05).
+      const now = managedStore.list().find((x) => x.id === s.id) ?? s
+      const latest = now.changes.find((x) => x.id === c.id)
+      if (latest) managedStore.save({ ...now, changes: now.changes.map((x) => (x.id === c.id ? { ...x, files: [...x.files, b.file!] } : x)) })
     } catch (e) {
       setError(t("changes.uploadError", { error: e instanceof Error ? e.message : "error" }))
     }

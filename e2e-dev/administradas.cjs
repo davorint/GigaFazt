@@ -120,6 +120,14 @@ const site = (over = {}) => {
   console.log("oficina estado:", est.ok === true, "canReveal", est.canReveal, "no secret", !JSON.stringify(est).includes("Otra-WD-2"))
   console.log("oficina vpn:", (await api(as("oficina"), "/api/interno/administradas/vpn")).status)
 
+  // A removed device keeps its logins, reachable by admins (review 2026-12-05).
+  await api(H, "/api/interno/administradas/secretos", { action: "add", sitio: SITE, slotId: D2, label: "SSH switch", user: "admin", pass: "Sw-WD-3" })
+  const ver = (await db.query(`select version from managed_sites where id = $1`, [SITE])).rows[0].version
+  const without = site()
+  without.devices = without.devices.filter((d) => d.id !== D2)
+  await fetch(BASE + "/api/interno/sync", { method: "POST", headers: H, body: JSON.stringify({ kind: "administradas", since: 0, changes: [{ id: SITE, baseVersion: ver, data: without, deleted: false, editedAt: new Date().toISOString() }] }) })
+  await api(H, "/api/interno/administradas/secretos", { action: "retire", sitio: SITE, slotId: D2 })
+
   // The page, as the admin (390 and 1440) and as Oficina.
   const { chromium } = req("playwright")
   const browser = await chromium.launch()
@@ -146,6 +154,9 @@ const site = (over = {}) => {
     await lobby.getByText("Otra-WD-2").waitFor({ timeout: 10000 })
     const vpnIp = await lobby.getByText("Por la VPN: 10.80.").count()
     const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    const who = (await db.query(`select member from managed_secret_views where site_id = $1 order by id desc limit 1`, [SITE])).rows[0]?.member
+    const removed = await p.getByRole("heading", { name: "Accesos de lo que se quitó" }).count()
+    console.log(`${width} who: ${who} removed block: ${removed}`)
     if (process.env.SHOT_DIR) await p.screenshot({ path: path.join(process.env.SHOT_DIR, `adm-${width}.png`), fullPage: true })
     console.log(`${width} admin: folded ${folded} shown true vpn ${vpnIp > 0} overflow ${over}`)
     await p.context().close()

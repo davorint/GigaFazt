@@ -4,8 +4,8 @@ import { canChangeRouters, json, requireArea, requireInterno } from "@/lib/inter
 import { accessScript } from "@/lib/managed/access"
 import { candidates, othersCount } from "@/lib/managed/discovery"
 import { loadSeen } from "@/lib/managed/discovery-server"
-import { carrierName, uptimeOf } from "@/lib/managed/monitor"
-import { loadManagedSite } from "@/lib/managed/monitor-server"
+import { carrierName } from "@/lib/managed/monitor"
+import { loadManagedSite, uptimeFromDb } from "@/lib/managed/monitor-server"
 import { edgeRouterOf } from "@/lib/managed/router-server"
 import { listSlots } from "@/lib/managed/secrets-server"
 import { isOnline } from "@/lib/wispdavor/routers"
@@ -26,11 +26,10 @@ export async function GET(request: NextRequest) {
   try {
     const pool = getPool()
     const site = await loadManagedSite(id)
-    const [edge, states, rows, hourly, seen, slots, canReveal] = await Promise.all([
+    const [edge, states, uptime, seen, slots, canReveal] = await Promise.all([
       edgeRouterOf(id),
       pool.query(`select device_id, ip, up, misses, rtt, loss, changed_at, seen_at from managed_device_state where site_id = $1`, [id]),
-      pool.query(`select bucket, data from managed_pings_5m where site_id = $1 and bucket > now() - interval '14 days'`, [id]),
-      pool.query(`select hour, data from managed_pings_hourly where site_id = $1 and hour > now() - interval '30 days'`, [id]),
+      uptimeFromDb(id),
       loadSeen(id),
       listSlots(id),
       canChangeRouters(request),
@@ -43,10 +42,7 @@ export async function GET(request: NextRequest) {
       router: edge ? { id: edge.router.id, name: edge.router.name, lastSeenAt: edge.router.lastSeenAt, online: isOnline(edge.router.lastSeenAt, edge.router.pollScript), n: edge.n } : null,
       devices: all.filter((s) => s.device_id !== "router" && !s.device_id.startsWith("gw:")).map(view),
       carriers: all.filter((s) => s.device_id.startsWith("gw:")).map((s) => ({ ...view(s), name: site ? carrierName(site.carriers, s.ip) : s.ip })),
-      uptime: uptimeOf(
-        (rows.rows as { bucket: Date; data: Record<string, unknown> }[]).map((r) => ({ bucket: r.bucket.toISOString(), data: r.data })),
-        (hourly.rows as { hour: Date; data: Record<string, unknown> }[]).map((r) => ({ hour: r.hour.toISOString(), data: r.data }))
-      ),
+      uptime,
       candidates: site ? candidates(seen, site) : [],
       others: site ? othersCount(seen, site) : 0,
       slots,

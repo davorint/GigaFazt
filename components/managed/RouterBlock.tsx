@@ -5,7 +5,7 @@ import { useState } from "react"
 import { CopyButton } from "@/components/mikrotik/CopyButton"
 import { SheetBlock } from "@/components/sites/SheetBlock"
 import type { ManagedSite } from "@/lib/managed/model"
-import { NOTE, SMALL, when, type Live, type T } from "./ui"
+import { NOTE, SMALL, when, type Live, type T, jsonHeaders } from "./ui"
 
 type Made = { agent: string; tunnel: string }
 
@@ -19,7 +19,7 @@ export function RouterBlock({ t, s, live, isAdmin, reload }: { t: T; s: ManagedS
     setBusy(true)
     setError("")
     try {
-      const res = await fetch("/api/interno/administradas/router", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sitio: s.id }) })
+      const res = await fetch("/api/interno/administradas/router", { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ sitio: s.id }) })
       const b = (await res.json()) as { agent?: string; tunnel?: string; error?: string }
       if (!res.ok || !b.agent) throw new Error(b.error ?? String(res.status))
       setMade({ agent: b.agent, tunnel: b.tunnel ?? "" })

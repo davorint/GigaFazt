@@ -14,7 +14,7 @@ import type { Router } from "../wispdavor/routers-server"
 import { queueAction } from "../wispdavor/routers-server"
 import { decodeManagedSite, managedLabel, monitorTargets, type ManagedSite } from "./model"
 import { recordSeen } from "./discovery-server"
-import { alertText, carrierName, gatewayStep, step, type DeviceState, type GatewayState } from "./monitor"
+import { alertText, carrierName, gatewayStep, step, type DeviceState, type GatewayState, type Uptime } from "./monitor"
 
 const LINK = "/interno/admin/redes-administradas"
 const GW = "gw:"
@@ -74,6 +74,7 @@ export async function recordManaged(r: Router, bucket: Date, report: Report): Pr
   // Carriers.
   const gprev = new Map<string, GatewayState>(rows.filter((x) => x.device_id.startsWith(GW)).map((x) => [x.ip, { ip: x.ip, up: x.up, misses: x.misses }]))
   const g = gatewayStep(gprev, report.gateways)
+  if (g.forget.length) await pool.query(`delete from managed_device_state where site_id = $1 and device_id = any($2::text[])`, [site.id, g.forget.map((ip) => `${GW}${ip}`)])
   for (const s of g.states) {
     const ping = report.gateways.find((x) => x.ip === s.ip)
     await pool.query(
@@ -93,6 +94,32 @@ export async function recordManaged(r: Router, bucket: Date, report: Report): Pr
   if (text) await say(text)
   for (const ip of g.lost) await say(`🟠 ${name}: sin ${carrierName(site.carriers, ip)}, trabajando con el respaldo`)
   for (const ip of g.back) await say(`🟢 ${name}: ${carrierName(site.carriers, ip)} de vuelta`)
+}
+
+/**
+ * Each device's share of answered reports over 1, 7 and 30 days, computed in the database (the same rule as uptimeOf in
+ * monitor.ts: a 5-minute sample counts when its loss < 1; an hourly row is worth its 12 reports), so the sheet never
+ * pulls weeks of samples into the function (review 2026-12-05).
+ */
+export async function uptimeFromDb(siteId: string): Promise<Record<string, Uptime>> {
+  const rows = (
+    await getPool().query(
+      `select dev,
+              sum(up) filter (where age <= interval '1 day') / nullif(sum(n) filter (where age <= interval '1 day'), 0) as d1,
+              sum(up) filter (where age <= interval '7 days') / nullif(sum(n) filter (where age <= interval '7 days'), 0) as d7,
+              sum(up) filter (where age <= interval '30 days') / nullif(sum(n) filter (where age <= interval '30 days'), 0) as d30
+         from (
+           select e.key as dev, now() - p.bucket as age, case when (e.value->>1)::float8 < 1 then 1.0 else 0.0 end as up, 1.0 as n
+             from managed_pings_5m p, jsonb_each(p.data) e where p.site_id = $1 and p.bucket > now() - interval '30 days'
+           union all
+           select e.key, now() - h.hour, (e.value->>0)::float8 / 100 * 12, 12.0
+             from managed_pings_hourly h, jsonb_each(h.data) e where h.site_id = $1 and h.hour > now() - interval '30 days'
+         ) x group by dev`,
+      [siteId]
+    )
+  ).rows as { dev: string; d1: string | null; d7: string | null; d30: string | null }[]
+  const num = (v: string | null) => (v === null ? null : Number(v))
+  return Object.fromEntries(rows.map((r) => [r.dev, { d1: num(r.d1), d7: num(r.d7), d30: num(r.d30) }]))
 }
 
 /** Edge routers silent 3 of their intervals (under a day): one message each, until they report again. */
@@ -129,14 +156,17 @@ export async function managedRetention(): Promise<{ hourly: number; deleted5m: n
                 round(100.0 * avg(case when (e.value->>1)::float8 < 1 then 1 else 0 end))::int as up,
                 avg((e.value->>0)::float8) as rtt
            from managed_pings_5m p, jsonb_each(p.data) e
-          where p.bucket < now() - interval '14 days'
+          where p.bucket < date_trunc('hour', now() - interval '14 days')
           group by 1, 2, 3
        ) x group by 1, 2
      on conflict (site_id, hour) do nothing`
   )
-  const del = await pool.query(`delete from managed_pings_5m where bucket < now() - interval '14 days'`)
+  // Whole hours only (review 2026-12-05): an hour is rolled up once and its 5-minute rows go with it, never half of it.
+  const del = await pool.query(`delete from managed_pings_5m where bucket < date_trunc('hour', now() - interval '14 days')`)
   await pool.query(`delete from managed_pings_hourly where hour < now() - interval '183 days'`)
   await pool.query(`delete from managed_seen where last_seen < now() - interval '30 days'`)
+  // Every field saved keeps a full copy of the site; Actividad reads 90 days back, older copies go (review 2026-12-05).
+  await pool.query(`delete from managed_site_versions where saved_at < now() - interval '90 days'`)
   return { hourly: hourly.rowCount ?? 0, deleted5m: del.rowCount ?? 0 }
 }
 

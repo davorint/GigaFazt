@@ -86,3 +86,15 @@ describe("uptime from the packed history", () => {
     expect(u.d2).toEqual({ d1: 0, d7: 0, d30: 0 })
   })
 })
+
+describe("review fixes (gateways)", () => {
+  it("forgets a gateway gone for 12 reports without an alert", () => {
+    let prev = new Map([["10.1.1.1", { ip: "10.1.1.1", up: false, misses: 11 }]])
+    const r = gatewayStep(prev, [{ ip: "10.2.2.1", sent: 5, received: 5, rtt: 3 }])
+    expect(r.states.map((x) => x.ip)).toEqual(["10.2.2.1"])
+    expect(r.forget).toEqual(["10.1.1.1"])
+    expect(r.lost).toEqual([])
+    prev = new Map([["10.1.1.1", { ip: "10.1.1.1", up: true, misses: 1 }]])
+    expect(gatewayStep(prev, []).forget).toEqual([])
+  })
+})

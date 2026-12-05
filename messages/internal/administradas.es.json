@@ -17,15 +17,60 @@
       "noOwner": "Sin cliente",
       "open": "Abrir"
     },
-    "statuses": { "activa": "Activa", "pausada": "Pausada", "terminada": "Terminada" },
-    "kinds": { "modem": "Módem / ONT del proveedor", "router": "Router / firewall", "switch": "Switch", "ap": "Access point", "controlador": "Controlador Wi-Fi" },
-    "kindShort": { "modem": "Módem", "router": "Router", "switch": "Switch", "ap": "AP", "controlador": "Controlador" },
-    "access": { "https": "Web (https)", "http": "Web (http)", "ssh": "SSH", "telnet": "Telnet", "winbox": "Winbox", "app": "App / nube", "consola": "Consola" },
-    "roles": { "principal": "Principal", "respaldo": "Respaldo" },
-    "security": { "wpa2": "WPA2", "wpa3": "WPA3", "wpa2-wpa3": "WPA2/WPA3", "abierta": "Abierta", "portal": "Portal cautivo" },
-    "priorities": { "alta": "Alta", "media": "Media", "baja": "Baja" },
-    "improvementStatuses": { "propuesta": "Propuesta", "aprobada": "Aprobada", "hecha": "Hecha", "descartada": "Descartada" },
-    "yesNo": { "yes": "Sí", "no": "No" },
+    "statuses": {
+      "activa": "Activa",
+      "pausada": "Pausada",
+      "terminada": "Terminada"
+    },
+    "kinds": {
+      "modem": "Módem / ONT del proveedor",
+      "router": "Router / firewall",
+      "switch": "Switch",
+      "ap": "Access point",
+      "controlador": "Controlador Wi-Fi"
+    },
+    "kindShort": {
+      "modem": "Módem",
+      "router": "Router",
+      "switch": "Switch",
+      "ap": "AP",
+      "controlador": "Controlador"
+    },
+    "access": {
+      "https": "Web (https)",
+      "http": "Web (http)",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "winbox": "Winbox",
+      "app": "App / nube",
+      "consola": "Consola"
+    },
+    "roles": {
+      "principal": "Principal",
+      "respaldo": "Respaldo"
+    },
+    "security": {
+      "wpa2": "WPA2",
+      "wpa3": "WPA3",
+      "wpa2-wpa3": "WPA2/WPA3",
+      "abierta": "Abierta",
+      "portal": "Portal cautivo"
+    },
+    "priorities": {
+      "alta": "Alta",
+      "media": "Media",
+      "baja": "Baja"
+    },
+    "improvementStatuses": {
+      "propuesta": "Propuesta",
+      "aprobada": "Aprobada",
+      "hecha": "Hecha",
+      "descartada": "Descartada"
+    },
+    "yesNo": {
+      "yes": "Sí",
+      "no": "No"
+    },
     "none": "Ninguno",
     "sheet": {
       "back": "← Todas las redes",
@@ -36,7 +81,8 @@
       "copy": "Copiar",
       "copied": "Copiado",
       "remove": "Quitar",
-      "simulated": "SIMULACIÓN"
+      "simulated": "SIMULACIÓN",
+      "tooBig": "Esta red ya pesa {kb} KB y se acerca al límite para sincronizar: sube las configuraciones largas como archivo en lugar de pegarlas."
     },
     "general": {
       "title": "Datos generales",
@@ -143,7 +189,10 @@
       "warranty": "Garantía hasta",
       "monitor": "Vigilar (ping)",
       "status": "Estado",
-      "statuses": { "activo": "Activo", "retirado": "Retirado" },
+      "statuses": {
+        "activo": "Activo",
+        "retirado": "Retirado"
+      },
       "notes": "Notas",
       "accessTitle": "Cómo se entra",
       "accessKind": "Por",
@@ -185,7 +234,10 @@
       "saveError": "No se guardó: {error}.",
       "adminOnly": "Solo los administradores ven y cambian contraseñas.",
       "noKey": "Falta la llave de cifrado en el servidor (ROUTER_CRED_KEY).",
-      "by": "{who} · {when}"
+      "by": "{who} · {when}",
+      "removedTitle": "Accesos de lo que se quitó",
+      "removedLead": "Equipos, enlaces o redes Wi-Fi que ya no están en la hoja: sus accesos se guardan para siempre.",
+      "removedItem": "Elemento quitado ({id})"
     },
     "router": {
       "title": "Router de borde",
@@ -217,7 +269,11 @@
       "ignore": "No administrado",
       "ignored": "Marcados como no administrados ({n})",
       "undo": "Volver a mostrar",
-      "reasons": { "marca": "marca de red", "vecino": "se anuncia", "fija": "IP fija" },
+      "reasons": {
+        "marca": "marca de red",
+        "vecino": "se anuncia",
+        "fija": "IP fija"
+      },
       "seen": "visto {when}"
     },
     "changes": {
@@ -285,7 +341,8 @@
       "revokeQuestion": "¿Quitar este dispositivo de la VPN?",
       "revoked": "quitado",
       "noServer": "Primero guarda el servidor y su llave en WispDavor → Túnel.",
-      "error": "No se pudo: {error}."
+      "error": "No se pudo: {error}.",
+      "revokedNote": "Quitado en el sitio. Para cortarlo ya en el servidor, pega esto en su terminal (o vuelve a pegar el script del Túnel):"
     }
   }
 }

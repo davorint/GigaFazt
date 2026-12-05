@@ -132,8 +132,8 @@ const label = (s: string) => s.replace(/[^\w .-]/g, " ").replace(/\s+/g, " ").tr
 /**
  * Redes administradas (2026-12-05): `managed` = tunnel numbers of edge routers (their peer also carries the site's block
  * 10.80.x.0/20); `staff` = admins' devices (10.77.1.n). Staff reach the blocks and the routers; routers never reach each
- * other or staff; nothing from outside reaches the blocks. The masquerade only covers the forwarded REST/API ports, so
- * an edge router sees which staff device connects.
+ * other or staff; nothing from outside reaches the blocks. Everything into the tunnel is masqueraded except staff (an
+ * edge router sees which staff device connects; L2TP and other paths still arrive as 10.77.0.1; review 2026-12-05).
  */
 export type ServerExtra = { managed: number[]; staff: { n: number; publicKey: string; name: string }[] }
 
@@ -159,7 +159,7 @@ export function routerosServerScript(s: TunnelSettings, peers: Peer[], extra?: S
         `/ip firewall nat add chain=dstnat dst-address-type=local protocol=tcp dst-port=${f.api} action=dst-nat to-addresses=${peerIp(p.n)} to-ports=${p.apiPort} comment=${q(`WispDavor tunel: ${label(p.name)} API`)}`,
       ]
     }),
-    `/ip firewall nat add chain=srcnat out-interface=${WG_IFACE} connection-nat-state=dstnat action=masquerade comment="WispDavor tunel: masquerade"`,
+    `/ip firewall nat add chain=srcnat out-interface=${WG_IFACE}${extra ? ` src-address=!${STAFF_PREFIX}.0/24` : ""} action=masquerade comment="WispDavor tunel: masquerade"`,
     "# With filter rules on the server (a CHR starts with none), the tunnel port and the forwarded ports are let in first.",
     '/ip firewall filter remove [find where comment~"^WispDavor tunel"]',
     filter(`chain=input protocol=udp dst-port=${s.port} action=accept comment="WispDavor tunel: WireGuard"`),

@@ -4,7 +4,7 @@ import { useState } from "react"
 import { SheetBlock } from "@/components/sites/SheetBlock"
 import type { Candidate } from "@/lib/managed/discovery"
 import { newDevice, type DeviceKind, type ManagedSite } from "@/lib/managed/model"
-import { ITEM, NOTE, SMALL, when, type Live, type T, type Up } from "./ui"
+import { ITEM, NOTE, SMALL, when, type Live, type T, type Up, jsonHeaders } from "./ui"
 
 /** A guess at the kind from what the device said of itself (the team corrects it in Equipos). */
 const kindOf = (c: Candidate): DeviceKind => {
@@ -20,7 +20,7 @@ export function FoundBlock({ t, s, up, live }: { t: T; s: ManagedSite; up: Up; l
   const [asked, setAsked] = useState(false)
   if (!live?.router) return null
   const search = async () => {
-    const r = await fetch("/api/interno/administradas/router", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sitio: s.id, action: "discover" }) }).catch(() => null)
+    const r = await fetch("/api/interno/administradas/router", { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ sitio: s.id, action: "discover" }) }).catch(() => null)
     setAsked(!!r?.ok)
   }
   const add = (c: Candidate) =>

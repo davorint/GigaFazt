@@ -5,12 +5,12 @@ import { ConfirmRemove } from "@/components/sites/ConfirmRemove"
 import { SheetBlock } from "@/components/sites/SheetBlock"
 import { CARRIER_ROLES, newCarrier, type ManagedSite } from "@/lib/managed/model"
 import { CredentialSlot } from "./CredentialSlot"
-import { ADD, FIELDS, ITEM, NOTE, patchItem, type Live, type T, type Up } from "./ui"
+import { ADD, FIELDS, ITEM, NOTE, patchItem, type Live, type T, type Up, jsonHeaders } from "./ui"
 
 /** The 1–2 carrier links GigaFazt hires for the site, with what the edge router says of their gateways. */
 export function InternetBlock({ t, s, up, live, isAdmin, reload }: { t: T; s: ManagedSite; up: Up; live: Live | null; isAdmin: boolean; reload: () => void }) {
   const modems = s.devices.filter((d) => d.kind === "modem" || d.kind === "router")
-  const retire = (slotId: string) => void fetch("/api/interno/administradas/secretos", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sitio: s.id, action: "retire", slotId }) }).then(reload, () => undefined)
+  const retire = (slotId: string) => void fetch("/api/interno/administradas/secretos", { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ sitio: s.id, action: "retire", slotId }) }).then(reload, () => undefined)
   return (
     <SheetBlock id="internet" title={t("internet.title")}>
       <p className="text-sm text-zinc-400">{t("internet.lead")}</p>

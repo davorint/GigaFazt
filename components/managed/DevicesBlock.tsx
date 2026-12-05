@@ -8,7 +8,7 @@ import { SheetBlock } from "@/components/sites/SheetBlock"
 import { ACCESS_KINDS, DEVICE_KINDS, isIpv4, newDevice, normalizeMac, type AccessKind, type Device, type DeviceKind, type ManagedSite } from "@/lib/managed/model"
 import { translatedIp } from "@/lib/managed/translate"
 import { CredentialSlot } from "./CredentialSlot"
-import { ADD, FIELDS, ITEM, NOTE, SMALL, patchItem, pct, when, type Live, type T, type Up } from "./ui"
+import { ADD, FIELDS, ITEM, NOTE, SMALL, patchItem, pct, when, type Live, type T, type Up, jsonHeaders } from "./ui"
 
 /** The inventory: every device GigaFazt manages at the site, its live state, how to reach it and its logins. */
 export function DevicesBlock({ t, s, up, live, isAdmin, reload }: { t: T; s: ManagedSite; up: Up; live: Live | null; isAdmin: boolean; reload: () => void }) {
@@ -130,7 +130,7 @@ function DeviceCard({ t, s, d, up, live, isAdmin, reload }: { t: T; s: ManagedSi
         question={t("devices.remove")}
         onRemove={() => {
           up({ devices: s.devices.filter((x) => x.id !== d.id) })
-          void fetch("/api/interno/administradas/secretos", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sitio: s.id, action: "retire", slotId: d.id }) }).then(reload, () => undefined)
+          void fetch("/api/interno/administradas/secretos", { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ sitio: s.id, action: "retire", slotId: d.id }) }).then(reload, () => undefined)
         }}
       />
       </div>

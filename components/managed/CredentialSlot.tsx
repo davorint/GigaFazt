@@ -5,7 +5,7 @@ import { CopyButton } from "@/components/mikrotik/CopyButton"
 import { TextField } from "@/components/mikrotik/TextField"
 import { ConfirmRemove } from "@/components/sites/ConfirmRemove"
 import { generatePassword, type SlotView } from "@/lib/managed/secrets"
-import { ITEM, NOTE, SMALL, when, type T } from "./ui"
+import { ITEM, NOTE, SMALL, when, type T, jsonHeaders } from "./ui"
 
 const SHOW_MS = 30000
 type Shown = { user: string; pass: string; extra: string }
@@ -88,7 +88,7 @@ export function CredentialSlot({ t, siteId, slotId, slots, canReveal, reload }: 
 
 async function post(siteId: string, body: Record<string, unknown>): Promise<string> {
   try {
-    const r = await fetch("/api/interno/administradas/secretos", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sitio: siteId, ...body }) })
+    const r = await fetch("/api/interno/administradas/secretos", { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ sitio: siteId, ...body }) })
     if (r.ok) return ""
     return ((await r.json().catch(() => ({}))) as { error?: string }).error ?? String(r.status)
   } catch {
@@ -115,7 +115,7 @@ function Secret({ t, siteId, v, canReveal }: { t: T; siteId: string; v: SlotView
   const reveal = async () => {
     setError(false)
     try {
-      const r = await fetch("/api/interno/administradas/secretos/ver", { method: "POST", headers: { "content-type": "application/json" }, cache: "no-store", body: JSON.stringify({ sitio: siteId, id: v.id }) })
+      const r = await fetch("/api/interno/administradas/secretos/ver", { method: "POST", headers: jsonHeaders(), cache: "no-store", body: JSON.stringify({ sitio: siteId, id: v.id }) })
       if (!r.ok) throw new Error()
       const b = (await r.json()) as Shown
       setShown({ user: b.user, pass: b.pass, extra: b.extra })

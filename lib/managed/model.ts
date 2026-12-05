@@ -292,10 +292,10 @@ const decodeChange = (v: Obj): Change => ({
   date: date(v.date),
   by: str(v.by, 80),
   deviceIds: refs(v.deviceIds, 300),
-  what: str(v.what, 4000),
-  why: str(v.why, 2000),
-  before: str(v.before, 4000),
-  after: str(v.after, 4000),
+  what: str(v.what, 1000),
+  why: str(v.why, 500),
+  before: str(v.before, 500),
+  after: str(v.after, 500),
   files: list(v.files, decodeFile, 20),
 })
 const decodeImprovement = (v: Obj): Improvement => ({
@@ -333,7 +333,9 @@ export function decodeManagedSite(v: unknown): ManagedSite | null {
     wifis: list(v.wifis, decodeWifi, 40),
     devices: list(v.devices, decodeDevice, 300),
     ignoredMacs: Array.isArray(v.ignoredMacs) ? [...new Set(v.ignoredMacs.slice(0, 2000).map((m) => normalizeMac(str(m, 40))).filter(Boolean))] : [],
-    changes: list(v.changes, decodeChange, 2000),
+    // One synced record per site (sync bodies stop at 2 MB): the newest 500 changes, short texts; long configuration
+    // goes in a file on the change (review 2026-12-05).
+    changes: list(v.changes, decodeChange, 500),
     improvements: list(v.improvements, decodeImprovement, 500),
     notes: str(v.notes, 4000),
     createdAt: iso(v.createdAt),

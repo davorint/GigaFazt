@@ -11,9 +11,13 @@ import { ImprovementsBlock } from "./ImprovementsBlock"
 import { InternetBlock } from "./InternetBlock"
 import { LanBlock } from "./LanBlock"
 import { MoneyBlock } from "./MoneyBlock"
+import { RemovedLogins } from "./RemovedLogins"
 import { RouterBlock } from "./RouterBlock"
 import { WifiBlock } from "./WifiBlock"
 import { SMALL, type Live, type T } from "./ui"
+
+/** Sync bodies stop at 2 MB: warn well before a site's record gets near it. */
+const WARN_BYTES = 1_200_000
 
 /**
  * One managed network on one screen, edited field by field like a deployment. Live state (router, devices, carriers,
@@ -40,6 +44,7 @@ export function ManagedSheet({ t, s, isAdmin, onBack }: { t: T; s: ManagedSite; 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the first read of the live state when the sheet opens (no timer afterwards)
     void load()
   }, [load])
+  const size = JSON.stringify(s).length
   return (
     <div className="mt-6 grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -57,6 +62,7 @@ export function ManagedSheet({ t, s, isAdmin, onBack }: { t: T; s: ManagedSite; 
           {t("sheet.loadError")}
         </p>
       )}
+      {size > WARN_BYTES && <p className="text-sm text-amber-200">{t("sheet.tooBig", { kb: Math.round(size / 1024) })}</p>}
       <GeneralBlock t={t} s={s} up={up} />
       <DevicesBlock t={t} s={s} up={up} live={live} isAdmin={isAdmin} reload={load} />
       <div className="grid gap-4 lg:grid-cols-2">
@@ -64,6 +70,7 @@ export function ManagedSheet({ t, s, isAdmin, onBack }: { t: T; s: ManagedSite; 
         <LanBlock t={t} s={s} up={up} live={live} />
       </div>
       <WifiBlock t={t} s={s} up={up} live={live} isAdmin={isAdmin} reload={load} />
+      <RemovedLogins t={t} s={s} live={live} isAdmin={isAdmin} reload={load} />
       <RouterBlock t={t} s={s} live={live} isAdmin={isAdmin} reload={load} />
       <FoundBlock t={t} s={s} up={up} live={live} />
       <ChangesBlock t={t} s={s} up={up} isAdmin={isAdmin} />
