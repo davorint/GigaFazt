@@ -72,7 +72,7 @@ describe("WispDavor map and pages", () => {
     expect(own).toMatchObject({ lat: 19.5, lng: -99.2 })
   })
   it("subfolders: any capitalization of a WispDavor page", () => {
-    expect(WISPDAVOR_PAGES).toEqual(["alta", "cortes", "portal", "avisos", "mapa", "pagos", "facturas", "routers", "trafico", "hotspot", "monitoreo", "cobranza", "envivo", "red", "capacidad", "tunel", "contrato"])
+    expect(WISPDAVOR_PAGES).toEqual(["alta", "cortes", "portal", "avisos", "mapa", "pagos", "facturas", "routers", "trafico", "hotspot", "monitoreo", "incidentes", "cobranza", "envivo", "red", "capacidad", "tunel", "contrato"])
     expect(matchInternal("/Interno/Software/WispDavor/Cortes")).toEqual({ rewriteTo: "/es/interno/software/wispdavor/cortes", open: false })
   })
 })

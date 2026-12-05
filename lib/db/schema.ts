@@ -794,6 +794,9 @@ export const routerMetrics = pgTable(
  * Outages (phase 4): a router's sessions dropping at once ("sesiones"), every carrier gateway unreachable ("carrier") or
  * the router no longer reporting ("router"). Open while ended_at is null; the team is alerted when one opens and ends,
  * and the clients of its deployment see a banner in their portal.
+ * Incidentes (owner, 2026-12-05): the team adds the cause, a note, the carrier's ticket and what was hit (scope
+ * "sitio" = the whole deployment, "torres" = tower_ids, "clientes" = client_ids), and records outages the routers can't
+ * see (kind "manual", router_id ""), planned maintenance included; credited_* = Ajustes made for it (lib/incidents).
  */
 export const outages = pgTable(
   "outages",
@@ -807,8 +810,20 @@ export const outages = pgTable(
     baseline: integer("baseline").notNull().default(0),
     low: integer("low").notNull().default(0),
     detail: text("detail").notNull().default(""),
+    cause: text("cause").notNull().default(""),
+    note: text("note").notNull().default(""),
+    ticket: text("ticket").notNull().default(""),
+    scope: text("scope").notNull().default("sitio"),
+    towerIds: jsonb("tower_ids").$type<string[]>().notNull().default([]),
+    clientIds: jsonb("client_ids").$type<string[]>().notNull().default([]),
+    createdBy: text("created_by").notNull().default(""),
+    updatedBy: text("updated_by").notNull().default(""),
+    updatedAt: timestamp("updated_at", { withTimezone: true }),
+    creditedAt: timestamp("credited_at", { withTimezone: true }),
+    creditedBy: text("credited_by").notNull().default(""),
+    creditedCount: integer("credited_count").notNull().default(0),
   },
-  (t) => [index("outages_open_idx").on(t.siteId, t.endedAt), index("outages_router_idx").on(t.routerId, t.endedAt)]
+  (t) => [index("outages_open_idx").on(t.siteId, t.endedAt), index("outages_router_idx").on(t.routerId, t.endedAt), index("outages_started_idx").on(t.startedAt)]
 )
 
 /**

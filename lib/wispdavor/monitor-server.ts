@@ -132,7 +132,7 @@ export async function monitorView(): Promise<MonitorView> {
       where ont_at > now() - interval '1 hour' and (ont_loss > 0 or ont_rtt > 50)
       order by ont_loss desc nulls last, ont_rtt desc nulls last limit 100`
   )).rows as { router_id: string; user: string; ont_rtt: number | null; ont_loss: number | null; ont_at: Date }[]
-  const outages = (await pool.query(`select id, router_id, kind, started_at, ended_at, baseline, low, detail from outages where ended_at is null or started_at > now() - interval '30 days' order by started_at desc limit 200`)).rows as {
+  const outages = (await pool.query(`select id, router_id, kind, started_at, ended_at, baseline, low, detail from outages where kind <> 'manual' and (ended_at is null or started_at > now() - interval '30 days') order by started_at desc limit 200`)).rows as {
     id: string
     router_id: string
     kind: OutageKind

@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { loss as lossOf, ONT_SLOW_MS } from "@/lib/wispdavor/monitor"
@@ -63,6 +64,9 @@ export function MonitorApp() {
               {t("openTitle")}
             </h2>
             {!open.length && <p className="text-sm text-emerald-300">{t("noOpen")}</p>}
+            <Link prefetch={false} href="/interno/software/wispdavor/incidentes" className="w-fit text-sm text-zinc-200 underline decoration-white/30 underline-offset-4 hover:decoration-white">
+              {t("toIncidents")}
+            </Link>
             <ul className="grid gap-2">
               {open.map((o) => (
                 <li key={o.id} className="grid gap-1 rounded-xl border border-red-400/40 p-3 text-sm text-red-100">

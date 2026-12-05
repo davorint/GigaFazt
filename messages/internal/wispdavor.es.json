@@ -18,7 +18,8 @@
       "tunel": "Túnel a los routers · WispDavor",
       "alta": "Alta de cliente · WispDavor",
       "capacidad": "Capacidad de enlaces · WispDavor",
-      "contrato": "Contrato del cliente · WispDavor"
+      "contrato": "Contrato del cliente · WispDavor",
+      "incidentes": "Incidentes · WispDavor"
     },
     "kicker": "Uso interno · Software · WispDavor",
     "title": "WispDavor",
@@ -96,6 +97,10 @@
       "capacidad": {
         "name": "Capacidad de enlaces",
         "desc": "Qué tan llenos van los enlaces de cada despliegue en la hora pico, cuántos clientes más caben y a qué horas se llena."
+      },
+      "incidentes": {
+        "name": "Incidentes",
+        "desc": "Las fallas que detectan los routers y las que registra el equipo (corte de fibra, mantenimiento, carrier, luz): causa, folio, a quién afectó, disponibilidad de cada despliegue y los ajustes a los clientes."
       },
       "contrato": {
         "name": "Contrato del cliente",
@@ -533,6 +538,7 @@
       "loading": "Cargando monitoreo…",
       "openTitle": "Fallas abiertas",
       "noOpen": "Ninguna falla abierta.",
+      "toIncidents": "Causas, historial, disponibilidad y ajustes: Incidentes →",
       "since": "desde {date} ({min} min)",
       "kinds": {
         "sesiones": "se cayeron las sesiones",
@@ -969,6 +975,110 @@
       "openClient": "Abrir en Clientes",
       "another": "Dar de alta otro",
       "twins": "Ese WhatsApp ya lo tiene {names}. Si es la misma persona con otro departamento, sigue; si no, revísalo."
+    },
+    "incidentes": {
+      "loading": "Cargando incidentes…",
+      "offline": "No se pudieron cargar los incidentes (sin conexión o sin base de datos). Inténtalo de nuevo.",
+      "retry": "Reintentar",
+      "availTitle": "Disponibilidad por despliegue",
+      "availLead": "Tiempo sin una falla de todo el despliegue (las de algunas torres o clientes van aparte; las falsas alarmas no cuentan). Las fallas abiertas cuentan hasta ahora.",
+      "colDays": "{days} días",
+      "availDown": "{h} h sin servicio",
+      "availPartial": "{h} h parcial",
+      "noSites": "Todavía no hay despliegues con clientes o incidentes.",
+      "listTitle": "Incidentes",
+      "filter": "Mostrar",
+      "filters": {
+        "abiertas": "Abiertos",
+        "programadas": "Programados",
+        "cerradas": "Cerrados",
+        "todas": "Todos"
+      },
+      "site": "Despliegue",
+      "allSites": "Todos los despliegues",
+      "noSite": "Sin despliegue",
+      "none": "No hay incidentes con estos filtros.",
+      "add": "Registrar un incidente",
+      "edit": "Editar",
+      "remove": "Quitar",
+      "confirmRemove": "¿Quitar este incidente? Solo se pueden quitar los registrados a mano que no se han acreditado.",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "saveError": "No se pudo guardar. Revisa la conexión e inténtalo de nuevo.",
+      "cause": "Causa",
+      "noCause": "Sin causa",
+      "needCause": "Falta la causa: escríbela para que quede en el historial.",
+      "causes": {
+        "fibra": "Corte o daño de fibra",
+        "mantenimiento": "Mantenimiento programado",
+        "carrier": "Falla del carrier",
+        "energia": "Corte de luz",
+        "equipo": "Falla de equipo",
+        "otro": "Otra causa",
+        "sin-falla": "Falsa alarma (sin falla)"
+      },
+      "kinds": {
+        "sesiones": "caída de sesiones",
+        "carrier": "carriers sin respuesta",
+        "router": "router sin reportar",
+        "manual": "registrado a mano"
+      },
+      "open": "ABIERTO",
+      "planned": "PROGRAMADO",
+      "closed": "CERRADO",
+      "span": "Del {from} al {to} · {hours} h",
+      "stillOpen": "sigue abierto",
+      "byHand": "registrado por {by}",
+      "detected": "detectado: {kind} ({router})",
+      "reach": {
+        "sitio": "todo el despliegue",
+        "torres": "torres: {towers}",
+        "clientes": "{n, plural, one {# cliente elegido} other {# clientes elegidos}}"
+      },
+      "affected": "{n, plural, =0 {nadie afectado} one {# cliente afectado} other {# clientes afectados}}",
+      "ticketShown": "folio {ticket}",
+      "creditedLine": "Acreditado a {n, plural, one {# cliente} other {# clientes}} el {when} por {by}.",
+      "creditedNow": "Listo: {n, plural, one {# ajuste creado} other {# ajustes creados}}. Se ven en Clientes → Cobranza y en el portal de cada cliente.",
+      "start": "Empezó",
+      "end": "Terminó (o terminará)",
+      "endHint": "Vacío = sigue abierto. En un mantenimiento programado, la hora en que termina.",
+      "scope": "A quién afectó",
+      "scopes": {
+        "sitio": "Todo el despliegue",
+        "torres": "Algunas torres",
+        "clientes": "Algunos clientes"
+      },
+      "towers": "Torres",
+      "noTowers": "Este despliegue no tiene torres registradas (Despliegues → Torres).",
+      "clients": "Clientes ({n})",
+      "noClients": "Este despliegue no tiene clientes.",
+      "ticket": "Folio del carrier",
+      "ticketHint": "El número de reporte que dio el carrier o CFE, para darle seguimiento.",
+      "note": "Nota interna",
+      "needSite": "Elige el despliegue.",
+      "needStart": "Escribe cuándo empezó.",
+      "badEnd": "El final no puede ser antes del inicio.",
+      "needTowers": "Elige al menos una torre.",
+      "needClients": "Elige al menos un cliente.",
+      "credit": "Acreditar a los clientes",
+      "creditLead": "Ajuste «Días sin servicio» en {month} para cada cliente afectado. Por acreditar: {left}; ya acreditados: {done}.",
+      "creditWho": "Clientes a acreditar ({n})",
+      "creditMode": "Cómo",
+      "modes": {
+        "days": "Por días (mensualidad ÷ 30 × días)",
+        "amount": "Monto fijo por cliente"
+      },
+      "days": "Días",
+      "amount": "Monto por cliente",
+      "reason": "Motivo (lo ve el cliente)",
+      "reasonHint": "Por ejemplo: Falla en la red de tu edificio el 3 de diciembre.",
+      "creditTotal": "{n, plural, one {# cliente} other {# clientes}} · total {total}",
+      "creditSave": "Crear los ajustes",
+      "nobodyLeft": "Todos los clientes afectados ya tienen su ajuste por este incidente.",
+      "needPicked": "Elige al menos un cliente.",
+      "needDays": "Escribe los días.",
+      "needAmount": "Escribe el monto.",
+      "needReason": "Escribe el motivo que verá el cliente."
     },
     "capacidad": {
       "lead": "La hora pico de los últimos {days} días (la hora con más tráfico) contra la velocidad de los enlaces de cada despliegue. Del {full} % en adelante llega aviso al equipo (una vez por semana mientras siga así, o antes si se llena más): es momento de pensar en subir el enlace.",

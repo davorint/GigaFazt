@@ -80,6 +80,8 @@ const PAGES: Record<Exclude<Role, "oficina">, string[]> = {
     "/interno/software/wispdavor/facturas",
     "/interno/software/wispdavor/cobranza",
     "/interno/software/wispdavor/contrato",
+    // Read only (the API refuses its changes): to answer a client about an outage.
+    "/interno/software/wispdavor/incidentes",
     "/interno/guias",
   ],
 }

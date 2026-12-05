@@ -17,7 +17,7 @@ import { hit, underLimit } from "../reports/limits"
 import { reportCode, type ReportCategory, type ReportStatus } from "../reports/model"
 import { newId } from "../survey/id"
 import { amountToCharge, type PayKind } from "./online"
-import { siteOutage } from "./monitor-server"
+import { clientIncident, type PortalIncident } from "@/lib/incidents/server"
 import { signed, type AdjKind, type Adjustment } from "@/lib/adjustments/model"
 import { loadAdjustments } from "@/lib/adjustments/server"
 
@@ -66,8 +66,8 @@ export type PortalView = {
   today: string
   /** Online payment (phase 2), null when Stripe isn't set up on the host. */
   online: { amount: number; methods: PayKind[]; autopay: { active: boolean; brand: string; last4: string } } | null
-  /** An outage open in the client's deployment (phase 4): the portal shows a banner. */
-  outage: { since: string } | null
+  /** An outage open that reaches the client (phase 4; Incidentes: by tower or client too), or a maintenance planned within 3 days: a banner. */
+  outage: PortalIncident | null
 }
 export type PortalLookup = { kind: "ok"; view: PortalView } | { kind: "no-match" } | { kind: "limited" } | null
 export type TokenLookup = { kind: "ok"; client: Client; payments: Payment[] } | { kind: "no-match" } | { kind: "limited" } | null
@@ -119,7 +119,7 @@ export async function portalView(token: string, sender: string, online: (c: Clie
   }))
   const today = todayInMexico()
   const v = view(client, payments, reports, today, await loadAdjustments([client.id]))
-  return { kind: "ok", view: { ...v, online: await online(client, amountToCharge(v.balance)), outage: await siteOutage(client.siteId).catch(() => null) } }
+  return { kind: "ok", view: { ...v, online: await online(client, amountToCharge(v.balance)), outage: await clientIncident(client).catch(() => null) } }
 }
 
 /** What the portal shows of a client (pure, for tests). */

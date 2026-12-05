@@ -1469,6 +1469,8 @@
       "ahead": "You're paid up. If you like, pay next month ahead: {amount}"
     },
     "outage": "Since {since} there's a network outage in your building. We're already working on it; no need to report it.",
+    "maintenanceNow": "We've been doing maintenance on your building's network since {since}{until, select, none {} other { until {until}}}. Your service may be interrupted meanwhile; no need to report it.",
+    "maintenanceSoon": "Planned maintenance on your building's network: from {since}{until, select, none {} other { until {until}}}. Your service may be interrupted during that time.",
     "plan": {
       "title": "Change plan",
       "lead": "Ask for another plan and we'll contact you to confirm it. The change applies from the next month.",

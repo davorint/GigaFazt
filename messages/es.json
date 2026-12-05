@@ -1469,6 +1469,8 @@
       "ahead": "Estás al corriente. Si quieres, paga tu siguiente mes por adelantado: {amount}"
     },
     "outage": "Desde el {since} hay una falla en la red de tu edificio. Ya estamos trabajando en ella; no hace falta que la reportes.",
+    "maintenanceNow": "Estamos dando mantenimiento a la red de tu edificio desde el {since}{until, select, none {} other { hasta el {until}}}. Tu servicio puede interrumpirse mientras tanto; no hace falta que lo reportes.",
+    "maintenanceSoon": "Mantenimiento programado en la red de tu edificio: desde el {since}{until, select, none {} other { hasta el {until}}}. Tu servicio puede interrumpirse en ese horario.",
     "plan": {
       "title": "Cambiar de plan",
       "lead": "Pide otro plan y te contactamos para confirmarlo. El cambio aplica a partir del mes siguiente.",
