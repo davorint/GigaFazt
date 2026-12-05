@@ -13,7 +13,7 @@ import { newId } from "../survey/id"
 import { dropStaleParts, queueDailyBackup } from "./backups-server"
 import { hardwareRetention, recordHardware } from "./hardware-server"
 import { recordHealth, sweepSilent } from "./monitor-server"
-import { recordManaged } from "@/lib/managed/monitor-server"
+import { recordManaged, sweepManagedSilent } from "@/lib/managed/monitor-server"
 import { MAX_ACTIONS, SUSPENDED_PROFILE, pollOf, resendMinutes, type PollMinutes, actionLine, desiredUsers, diffRouter, parseReport, safe, unmanagedUsers, type Action, type ActionKind, type Desired, type Diff, type Unmanaged } from "./routers"
 import { loadAdjustments } from "@/lib/adjustments/server"
 import type { Adjustment } from "@/lib/adjustments/model"
@@ -229,6 +229,7 @@ export async function agentVisit(r: Router, body: string): Promise<string> {
     if (r.managedSiteId) await recordManaged(r, bucket, report)
     else await recordHealth({ id: r.id, name: r.name, siteId: r.siteId }, bucket, full.length ? full.filter((s) => s.active).length : null, report.gateways, report.onts)
     await sweepSilent()
+    await sweepManagedSilent()
     // Phase 7: the daily configuration copy (an action the router does at this report or the next).
     await queueDailyBackup(r.id)
   } catch (e) {

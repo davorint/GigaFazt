@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server"
 import { hasDatabase } from "@/lib/db/client"
 import { cronAuthorized, json } from "@/lib/internal-api"
 import { trafficRetention } from "@/lib/wispdavor/routers-server"
+import { managedRetention, queueDailyDiscover } from "@/lib/managed/monitor-server"
 import { runReminders } from "@/lib/wispdavor/selfservice-server"
 import { runWeekly } from "@/lib/interno/weekly-server"
 import { capacityAlerts } from "@/lib/wispdavor/capacity-server"
@@ -33,5 +34,7 @@ export async function GET(request: NextRequest) {
   const weekly = await part(() => runWeekly(todayInMexico()))
   // Phase 13: deployments whose links are full at the busy hour.
   const capacity = await part(() => capacityAlerts(todayInMexico()))
-  return json({ ok: true, autopay, retention, reminders, weekly, capacity })
+  // Redes administradas (2026-12-05): history roll-up and one LAN listing a day per edge router.
+  const managed = await part(async () => ({ ...(await managedRetention()), discover: await queueDailyDiscover() }))
+  return json({ ok: true, autopay, retention, reminders, weekly, capacity, managed })
 }
