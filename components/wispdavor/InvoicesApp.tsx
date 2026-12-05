@@ -1,5 +1,6 @@
 "use client"
 
+import { mxDay } from "@/lib/mx-time"
 import { useCallback, useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { TextField } from "@/components/mikrotik/TextField"
@@ -122,7 +123,7 @@ export function InvoicesApp() {
             <li key={x.id} className="grid gap-2 rounded-xl border border-white/10 p-3 text-sm">
               <span className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="text-zinc-100">
-                  {name(x.client_id)} <span className="font-mono text-xs text-zinc-400">{`${x.serie}${x.folio} · ${x.receiver_rfc} · ${mxn(x.total)} · ${x.created_at.slice(0, 10)}`}</span>
+                  {name(x.client_id)} <span className="font-mono text-xs text-zinc-400">{`${x.serie}${x.folio} · ${x.receiver_rfc} · ${mxn(x.total)} · ${mxDay(x.created_at)}`}</span>
                 </span>
                 {x.status === "cancelled" && <span className="text-xs text-red-300">{t("cancelled")}</span>}
               </span>

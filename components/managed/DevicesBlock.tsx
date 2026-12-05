@@ -5,7 +5,7 @@ import { InlineField } from "@/components/interno/InlineField"
 import { CopyButton } from "@/components/mikrotik/CopyButton"
 import { ConfirmRemove } from "@/components/sites/ConfirmRemove"
 import { SheetBlock } from "@/components/sites/SheetBlock"
-import { ACCESS_KINDS, DEVICE_KINDS, MAX_TARGETS, isIpv4, newDevice, normalizeMac, type AccessKind, type Device, type DeviceKind, type ManagedSite } from "@/lib/managed/model"
+import { ACCESS_KINDS, DEVICE_KINDS, MAX_DEVICES, MAX_TARGETS, isIpv4, newDevice, normalizeMac, type AccessKind, type Device, type DeviceKind, type ManagedSite } from "@/lib/managed/model"
 import { allocate, translatedIp } from "@/lib/managed/translate"
 import { CredentialSlot } from "./CredentialSlot"
 import { ADD, FIELDS, ITEM, NOTE, SMALL, patchItem, pct, when, type Live, type T, type Up, jsonHeaders } from "./ui"
@@ -22,13 +22,13 @@ export function DevicesBlock({ t, s, up, live, isAdmin, reload }: { t: T; s: Man
       <p className="text-sm text-zinc-400">{t("devices.lead")}</p>
       {watched > MAX_TARGETS && <p className="text-sm text-amber-200">{t("devices.tooMany", { max: MAX_TARGETS, n: watched - MAX_TARGETS })}</p>}
       {active.map(card)}
-      <div className="flex flex-wrap gap-2">
+      {s.devices.length < MAX_DEVICES && <div className="flex flex-wrap gap-2">
         {DEVICE_KINDS.map((k) => (
           <button key={k} type="button" className={ADD} onClick={() => up({ devices: [...s.devices, newDevice(k)] })}>
             + {t("devices.add")} {t(`kindShort.${k}`)}
           </button>
         ))}
-      </div>
+      </div>}
       {retired.length > 0 && (
         <details className="grid gap-2">
           <summary className="cursor-pointer text-sm text-zinc-300">{t("devices.retired", { n: retired.length })}</summary>

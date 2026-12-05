@@ -3,7 +3,7 @@
 import { InlineField } from "@/components/interno/InlineField"
 import { ConfirmRemove } from "@/components/sites/ConfirmRemove"
 import { SheetBlock } from "@/components/sites/SheetBlock"
-import { WIFI_BANDS, WIFI_SECURITY, newWifi, type ManagedSite, type WifiBand } from "@/lib/managed/model"
+import { MAX_WIFIS, WIFI_BANDS, WIFI_SECURITY, newWifi, type ManagedSite, type WifiBand } from "@/lib/managed/model"
 import { CredentialSlot } from "./CredentialSlot"
 import { ADD, FIELDS, ITEM, patchItem, type Live, type T, type Up, jsonHeaders } from "./ui"
 
@@ -59,9 +59,11 @@ export function WifiBlock({ t, s, up, live, isAdmin, reload }: { t: T; s: Manage
           />
         </div>
       ))}
-      <button type="button" className={ADD} onClick={() => up({ wifis: [...s.wifis, newWifi()] })}>
-        + {t("wifi.add")}
-      </button>
+      {s.wifis.length < MAX_WIFIS && (
+        <button type="button" className={ADD} onClick={() => up({ wifis: [...s.wifis, newWifi()] })}>
+          + {t("wifi.add")}
+        </button>
+      )}
     </SheetBlock>
   )
 }

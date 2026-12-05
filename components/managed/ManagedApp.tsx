@@ -9,6 +9,7 @@ import { clientsServerSnapshot, clientsSnapshot, subscribeClients } from "@/lib/
 import { managedLabel, newManagedSite, type ManagedSite } from "@/lib/managed/model"
 import { matchesSite } from "@/lib/managed/search"
 import { managedStore } from "@/lib/managed/store"
+import { localToday } from "@/lib/clients/from-lead"
 import { useAccess } from "@/lib/team/me-client"
 import { ManagedSheet } from "./ManagedSheet"
 import { StaffVpnPanel } from "./StaffVpnPanel"
@@ -76,7 +77,7 @@ export function ManagedApp() {
         submit={t("list.addSubmit")}
         fields={[{ key: "name", label: t("list.addName"), required: true, placeholder: t("list.addPlaceholder") }]}
         onAdd={(v) => {
-          const s = newManagedSite({ name: v.name.trim().slice(0, 200), start: new Date().toISOString().slice(0, 10) })
+          const s = newManagedSite({ name: v.name.trim().slice(0, 200), start: localToday() })
           managedStore.save(s)
           go(`?r=${s.id}`)
         }}

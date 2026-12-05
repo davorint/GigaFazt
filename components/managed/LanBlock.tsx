@@ -3,7 +3,7 @@
 import { InlineField } from "@/components/interno/InlineField"
 import { ConfirmRemove } from "@/components/sites/ConfirmRemove"
 import { SheetBlock } from "@/components/sites/SheetBlock"
-import { newLan, type Lan, type ManagedSite } from "@/lib/managed/model"
+import { MAX_LANS, newLan, type Lan, type ManagedSite } from "@/lib/managed/model"
 import { allocate, parseCidr, translatedCidr } from "@/lib/managed/translate"
 import { ADD, FIELDS, ITEM, NOTE, type Live, type T, type Up } from "./ui"
 
@@ -50,9 +50,11 @@ export function LanBlock({ t, s, up, live }: { t: T; s: ManagedSite; up: Up; liv
           </div>
         )
       })}
-      <button type="button" className={ADD} onClick={() => save([...s.lans, newLan()])}>
-        + {t("red.add")}
-      </button>
+      {s.lans.length < MAX_LANS && (
+        <button type="button" className={ADD} onClick={() => save([...s.lans, newLan()])}>
+          + {t("red.add")}
+        </button>
+      )}
     </SheetBlock>
   )
 }

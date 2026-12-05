@@ -26,6 +26,10 @@ export const PRIORITIES = ["alta", "media", "baja"] as const
 export const IMPROVEMENT_STATUSES = ["propuesta", "aprobada", "hecha", "descartada"] as const
 /** Devices the edge router pings each report (lib/managed/monitor.ts). */
 export const MAX_TARGETS = 128
+/** What a site's record keeps (decodeManagedSite): the sheet stops offering "Agregar" there, so nothing is dropped. */
+export const MAX_DEVICES = 300
+export const MAX_LANS = 40
+export const MAX_WIFIS = 40
 
 /** How a device is reached (not `Access`: that name is the roles' type). */
 export type DeviceAccess = { kind: AccessKind; port: number | null; account: string }
@@ -329,9 +333,9 @@ export function decodeManagedSite(v: unknown): ManagedSite | null {
     status: oneOf(SITE_STATUSES, v.status, "activa"),
     alerts: v.alerts !== false,
     carriers: list(v.carriers, decodeCarrier, 4),
-    lans: list(v.lans, decodeLan, 40),
-    wifis: list(v.wifis, decodeWifi, 40),
-    devices: list(v.devices, decodeDevice, 300),
+    lans: list(v.lans, decodeLan, MAX_LANS),
+    wifis: list(v.wifis, decodeWifi, MAX_WIFIS),
+    devices: list(v.devices, decodeDevice, MAX_DEVICES),
     ignoredMacs: Array.isArray(v.ignoredMacs) ? [...new Set(v.ignoredMacs.slice(0, 2000).map((m) => normalizeMac(str(m, 40))).filter(Boolean))] : [],
     // One synced record per site (sync bodies stop at 2 MB): the newest 500 changes, short texts; long configuration
     // goes in a file on the change (review 2026-12-05).
