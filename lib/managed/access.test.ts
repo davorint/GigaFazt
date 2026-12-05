@@ -59,3 +59,11 @@ describe("review fixes (access)", () => {
     expect(s).not.toContain("connection-nat-state=dstnat action=masquerade")
   })
 })
+
+describe("access script guard (review)", () => {
+  it("never maps two LANs onto the same slot, whatever was stored", () => {
+    const s = accessScript(site([newLan({ name: "A", subnet: "192.168.1.0/24", slot: 0 }), newLan({ name: "B", subnet: "192.168.2.0/24", slot: 0 })]), 3)
+    const blocks = [...s.matchAll(/dst-address=(\S+) action=netmap/g)].map((m) => m[1])
+    expect(blocks).toEqual(["10.80.48.0/24", "10.80.49.0/24"])
+  })
+})

@@ -10,7 +10,8 @@ import { ADD, FIELDS, ITEM, NOTE, type Live, type T, type Up } from "./ui"
 /** The site's networks and the block each gets through the VPN (slots given here, kept once given). */
 export function LanBlock({ t, s, up, live }: { t: T; s: ManagedSite; up: Up; live: Live | null }) {
   const n = live?.router?.n ?? null
-  const { refused } = allocate(s.lans)
+  // The same check the access script runs: what the sheet shows is what gets pasted.
+  const { lans: placed, refused } = allocate(s.lans)
   // Saving the LANs always goes through allocate, so a new or changed subnet gets (or loses) its slot right away.
   const save = (lans: Lan[]) => up({ lans: allocate(lans).lans })
   const patch = (id: string, p: Partial<Lan>) => save(s.lans.map((l) => (l.id === id ? { ...l, ...p, ...(p.subnet !== undefined && p.subnet !== l.subnet ? { slot: null } : {}) } : l)))
@@ -20,7 +21,8 @@ export function LanBlock({ t, s, up, live }: { t: T; s: ManagedSite; up: Up; liv
       <p className="text-sm text-zinc-400">{t("red.lead")}</p>
       {s.lans.map((l) => {
         const why = refused.find((r) => r.lanId === l.id)
-        const cidr = n !== null ? translatedCidr(n, l) : null
+        const at = placed.find((x) => x.id === l.id) ?? l
+        const cidr = n !== null ? translatedCidr(n, at) : null
         return (
           <div key={l.id} className={ITEM}>
             <div className={FIELDS}>

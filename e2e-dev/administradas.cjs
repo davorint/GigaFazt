@@ -9,6 +9,8 @@ const fs = require("node:fs"), path = require("node:path")
 const SP = process.env.SP, BASE = "http://localhost:3000"
 const cookie = fs.readFileSync(path.join(SP, "cookie.txt"), "utf8")
 const H = { cookie: `gf_interno=${cookie}`, "content-type": "application/json", "x-interno-nombre": "Prueba" }
+const W = require("../messages/internal/wispdavor.es.json").wispdavor.routers
+const EDIT = W.edit, PPPOE = W.pppoe
 const SITE = "wdtest-adm-site", D1 = "wdtest-adm-d1", D2 = "wdtest-adm-d2", LAN = "wdtest-adm-lan"
 
 const site = (over = {}) => {
@@ -160,6 +162,26 @@ const site = (over = {}) => {
     if (process.env.SHOT_DIR) await p.screenshot({ path: path.join(process.env.SHOT_DIR, `adm-${width}.png`), fullPage: true })
     console.log(`${width} admin: folded ${folded} shown true vpn ${vpnIp > 0} overflow ${over}`)
     await p.context().close()
+  }
+  // The list shows each site's state; the Routers page hides deployment and PPPoE controls on an edge router.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 900 }, locale: "es-MX" })
+    await ctx.addCookies([{ name: "gf_interno", value: cookie, domain: "localhost", path: "/" }])
+    await ctx.addInitScript(() => { try { localStorage.setItem("gigafazt-nombre", "Prueba WD") } catch {} })
+    const p = await ctx.newPage()
+    p.on("pageerror", (e) => errors.push(`list: ${e.message.slice(0, 160)}`))
+    await p.goto(`${BASE}/interno/admin/redes-administradas`)
+    const row = p.getByRole("link", { name: /Hotel Prueba WD/ })
+    await row.getByText("Todo en línea").waitFor({ timeout: 20000 }).catch(() => undefined)
+    if (process.env.SHOT_DIR) await p.screenshot({ path: path.join(process.env.SHOT_DIR, "adm-list-390.png"), fullPage: true })
+    console.log("list state:", await row.getByText("Todo en línea").count())
+    await p.goto(`${BASE}/interno/software/wispdavor/routers`)
+    const card = p.locator("div.rounded-2xl", { hasText: "Hotel Prueba WD (borde)" }).last()
+    await card.waitFor({ timeout: 20000 }).catch(() => undefined)
+    const edit = card.locator("summary", { hasText: EDIT })
+    if (await edit.count()) await edit.click()
+    console.log("edge router controls:", await card.getByLabel(PPPOE).count(), "named:", (await card.innerText()).includes("Red administrada (router de borde): Hotel Prueba WD"))
+    await ctx.close()
   }
   const po = await page("oficina", 390)
   console.log("oficina page: mostrar", await po.getByRole("button", { name: "Mostrar" }).count(), "label", await po.getByText("Admin web").count() > 0)

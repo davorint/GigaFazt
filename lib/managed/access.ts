@@ -6,7 +6,7 @@
 import type { TunnelSettings } from "../wispdavor/tunnel"
 import { VPS_TUNNEL_IP, WG_IFACE } from "../wispdavor/tunnel"
 import { managedLabel, type ManagedSite } from "./model"
-import { networkOf, translatedCidr } from "./translate"
+import { allocate, networkOf, translatedCidr } from "./translate"
 
 export const STAFF_NET = "10.77.1"
 export const STAFF_CIDR = `${STAFF_NET}.0/24`
@@ -22,7 +22,8 @@ const filter = (rule: string) => `:if ([:len [/ip firewall filter find]] > 0) do
  * and from the tunnel only staff reach the LANs. Everything it makes carries the comment "wd-acceso" and is redone.
  */
 export function accessScript(site: ManagedSite, n: number): string {
-  const lans = site.lans.flatMap((l) => {
+  // Slots checked again here (review 2026-12-05): two LANs never map onto the same block, whatever was stored.
+  const lans = allocate(site.lans).lans.flatMap((l) => {
     const real = networkOf(l.subnet)
     const mapped = translatedCidr(n, l)
     return real && mapped ? [{ name: label(l.name || real), real, mapped, masquerade: l.masquerade }] : []

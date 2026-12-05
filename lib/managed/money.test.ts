@@ -24,3 +24,11 @@ describe("a managed site's money", () => {
     expect(decodePayable({ managedSiteId: "../x" })!.managedSiteId).toBe("")
   })
 })
+
+describe("months shown (review)", () => {
+  it("counts back from Mexico City's month", async () => {
+    const { lastMonths } = await import("./money")
+    expect(lastMonths(3, Date.parse("2026-12-01T03:00:00Z"))).toEqual(["2026-11", "2026-10", "2026-09"])
+    expect(lastMonths(2, Date.parse("2027-01-15T18:00:00Z"))).toEqual(["2027-01", "2026-12"])
+  })
+})

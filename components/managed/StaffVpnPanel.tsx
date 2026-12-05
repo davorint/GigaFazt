@@ -20,6 +20,7 @@ async function makeKeys(): Promise<{ privateKey: string; publicKey: string } | n
     const pub = await crypto.subtle.exportKey("raw", pair.publicKey)
     // PKCS#8 of an X25519 key: a fixed 16-byte header, then the 32-byte private key.
     const pkcs8 = await crypto.subtle.exportKey("pkcs8", pair.privateKey)
+    if (pkcs8.byteLength !== 48 || pub.byteLength !== 32) return null
     return { privateKey: b64(pkcs8.slice(pkcs8.byteLength - 32)), publicKey: b64(pub) }
   } catch {
     return null

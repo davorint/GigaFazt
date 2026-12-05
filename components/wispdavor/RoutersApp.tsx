@@ -1,12 +1,14 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { useTranslations } from "next-intl"
 import { CopyButton } from "@/components/mikrotik/CopyButton"
 import { TextField } from "@/components/mikrotik/TextField"
 import { PickField } from "@/components/surveys/SurveyFields"
 import { DANGER, PRIMARY, SMALL } from "@/components/finance/FinParts"
 import { siteLabel } from "@/lib/sites/model"
+import { managedLabel } from "@/lib/managed/model"
+import { managedStore } from "@/lib/managed/store"
 import { readState } from "@/lib/sync/state"
 import { DEFAULT_POLL, POLL_CHOICES, pollOf, type Desired, type Diff, type PollMinutes, type Unmanaged } from "@/lib/wispdavor/routers"
 import { useWispData } from "./useWispData"
@@ -24,6 +26,8 @@ const STATUS_TONE: Record<string, string> = { done: "text-emerald-300", error: "
 export function RoutersApp() {
   const t = useTranslations("wispdavor.routers")
   const d = useWispData()
+  // Edge routers of Redes administradas show their site's name (admins and Oficina sync them; others see the label).
+  const managed = useSyncExternalStore(managedStore.subscribe, managedStore.snapshot, managedStore.serverSnapshot).list
   const [rows, setRows] = useState<RouterRow[] | null>(null)
   const [error, setError] = useState(false)
   const [script, setScript] = useState<{ id: string; text: string } | null>(null)
@@ -115,7 +119,7 @@ export function RoutersApp() {
       <ul className="grid gap-4">
         {rows?.map((r) => (
           <li key={r.id}>
-            <RouterCard t={t} r={r} siteName={r.managedSiteId ? t("managedSite") : siteName(r.siteId)} sites={d.sites.map((s) => ({ value: s.id, label: siteLabel(s) }))} script={script?.id === r.id ? script.text : ""} post={post} reload={load} setScript={(text) => setScript({ id: r.id, text })} setMsg={setMsg} canChange={canChange} />
+            <RouterCard t={t} r={r} siteName={r.managedSiteId ? `${t("managedSite")}${managed.find((m) => m.id === r.managedSiteId) ? `: ${managedLabel(managed.find((m) => m.id === r.managedSiteId)!)}` : ""}` : siteName(r.siteId)} sites={d.sites.map((s) => ({ value: s.id, label: siteLabel(s) }))} script={script?.id === r.id ? script.text : ""} post={post} reload={load} setScript={(text) => setScript({ id: r.id, text })} setMsg={setMsg} canChange={canChange} />
           </li>
         ))}
       </ul>
@@ -169,6 +173,8 @@ function RouterCard({
         <details className="rounded-xl border border-white/10 p-3">
           <summary className="cursor-pointer py-2.5 text-sm text-zinc-200">{t("edit")}</summary>
           <div className="mt-3 grid gap-3">
+            {/* An edge router of a managed network is never a deployment's, nor serves PPPoE or hotspot (review 2026-12-05). */}
+            {!r.managedSiteId && (
             <PickField
               label={t("site")}
               value={r.siteId}
@@ -178,6 +184,7 @@ function RouterCard({
               }}
               options={[{ value: "", label: t("noSite") }, ...sites]}
             />
+            )}
             <PickField
               label={t("poll")}
               value={String(r.pollMinutes)}
@@ -189,6 +196,7 @@ function RouterCard({
               options={POLL_CHOICES.map((m) => ({ value: String(m), label: t("pollOption", { m }) }))}
               hint={t("pollHint")}
             />
+            {!r.managedSiteId && (
             <div className="flex flex-wrap gap-4 text-sm text-zinc-200">
               {(["pppoe", "hotspot"] as const).map((k) => (
                 <label key={k} className="flex min-h-10 items-center gap-2">
@@ -205,6 +213,7 @@ function RouterCard({
                 </label>
               ))}
             </div>
+            )}
           </div>
         </details>
       )}

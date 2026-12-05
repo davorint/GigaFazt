@@ -6,18 +6,14 @@ import { SheetBlock } from "@/components/sites/SheetBlock"
 import { payablesStore, receivablesStore } from "@/lib/finance/store"
 import { mxn } from "@/lib/materials/catalog"
 import type { ManagedSite } from "@/lib/managed/model"
-import { siteMoney } from "@/lib/managed/money"
+import { lastMonths, siteMoney } from "@/lib/managed/money"
 import { NOTE, type T } from "./ui"
 
 /** The last 6 months of a managed network: charged, received, paid to its carriers and the margin (MXN with IVA). */
 export function MoneyBlock({ t, s }: { t: T; s: ManagedSite }) {
   const receivables = useSyncExternalStore(receivablesStore.subscribe, receivablesStore.snapshot, receivablesStore.serverSnapshot).list
   const payables = useSyncExternalStore(payablesStore.subscribe, payablesStore.snapshot, payablesStore.serverSnapshot).list
-  const now = new Date()
-  const months = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1))
-    return d.toISOString().slice(0, 7)
-  })
+  const months = lastMonths(6)
   const rows = siteMoney(s.id, receivables, payables, months)
   const any = rows.some((r) => r.billed || r.collected || r.carriersPaid)
   return (

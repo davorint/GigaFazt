@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useSyncExternalStore, type MouseEvent } from "react"
+import { useEffect, useState, useSyncExternalStore, type MouseEvent } from "react"
 import { useTranslations } from "next-intl"
 import { TextField } from "@/components/mikrotik/TextField"
 import { QuickAdd } from "@/components/interno/QuickAdd"
@@ -34,6 +34,20 @@ export function ManagedApp() {
   const search = useSyncExternalStore(subscribeUrl, readSearch, () => "")
   const access = useAccess()
   const [q, setQ] = useState("")
+  // Each site's live state, read once when the list shows (no timer); unknown while offline.
+  const [summary, setSummary] = useState<Record<string, { router: "none" | "silent" | "ok"; down: number }> | null>(null)
+  const listing = !new URLSearchParams(search).get("r")
+  useEffect(() => {
+    if (!listing) return
+    let live = true
+    void fetch("/api/interno/administradas/resumen", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b: { sites?: Record<string, { router: "none" | "silent" | "ok"; down: number }> } | null) => live && b?.sites && setSummary(b.sites))
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [listing])
   if (!store.loaded) return null
   const owner = (s: ManagedSite) => {
     const c = clients.find((x) => x.id === s.ownerClientId)
@@ -92,6 +106,7 @@ export function ManagedApp() {
                 <span className="text-sm text-zinc-300">
                   {owner(s) || t("list.noOwner")} · {t("list.devices", { n: s.devices.filter((d) => d.status === "activo").length })}
                 </span>
+                <SiteState t={t} s={s} state={summary ? (summary[s.id] ?? { router: "none", down: 0 }) : null} />
               </a>
             </li>
           ))}
@@ -99,5 +114,20 @@ export function ManagedApp() {
       )}
       {access?.admin && <StaffVpnPanel t={t} />}
     </div>
+  )
+}
+
+/** One line of a site's state in the list: its edge router, devices without reply, last change, open improvements. */
+function SiteState({ t, s, state }: { t: ReturnType<typeof useTranslations>; s: ManagedSite; state: { router: "none" | "silent" | "ok"; down: number } | null }) {
+  const live = !state ? t("list.state.unknown") : state.router !== "ok" ? t(`list.state.${state.router}`) : state.down ? t("list.state.down", { n: state.down }) : t("list.state.ok")
+  const tone = !state ? "text-zinc-400" : state.router === "silent" || state.down ? "text-amber-200" : state.router === "ok" ? "text-emerald-300" : "text-zinc-400"
+  const last = s.changes.reduce((m, c) => (c.date > m ? c.date : m), "")
+  const open = s.improvements.filter((i) => i.status === "propuesta" || i.status === "aprobada").length
+  return (
+    <span className="flex flex-wrap gap-x-3 font-mono text-xs">
+      <span className={tone}>{live}</span>
+      {last && <span className="text-zinc-400">{t("list.lastChange", { date: last })}</span>}
+      {open > 0 && <span className="text-zinc-400">{t("list.openImprovements", { n: open })}</span>}
+    </span>
   )
 }

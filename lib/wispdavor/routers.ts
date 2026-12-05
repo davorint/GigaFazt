@@ -367,7 +367,8 @@ export function agentScript(o: { url: string; routerId: string; key: string; pol
 /**
  * Redes administradas (2026-12-05), an edge router's part: ping every address in the list wd-monitor (2 each, like the
  * ONTs) and, when the server asked ("discover"), list ARP, DHCP leases and neighbors once. Kept in $ml, apart, so a
- * report rebuilt without traffic still carries it; cut at 55 000 bytes (fetch sends at most 64 KB), pings first.
+ * report rebuilt without traffic still carries it; cut at 55 000 bytes (fetch sends at most 64 KB): pings, then
+ * neighbors, leases and ARP last (the least useful when a big site's list is cut; review 2026-12-05).
  * VERIFICAR on a real router: `/ip arp find where complete`, lease `dynamic`, neighbor `identity`/`platform`.
  */
 const MANAGED_LINES = [
@@ -385,9 +386,9 @@ const MANAGED_LINES = [
   "}",
   ":global wdDisc",
   ":if ($wdDisc = 1) do={",
-  '  :foreach x in=[/ip arp find where complete] do={ :do { :set ml ($ml . "a;" . [/ip arp get $x mac-address] . ";" . [/ip arp get $x address] . ";" . [/ip arp get $x interface] . "\\n") } on-error={} }',
-  '  :foreach x in=[/ip dhcp-server lease find] do={ :do { :set ml ($ml . "l;" . [/ip dhcp-server lease get $x mac-address] . ";" . [/ip dhcp-server lease get $x address] . ";" . [/ip dhcp-server lease get $x host-name] . ";" . (![/ip dhcp-server lease get $x dynamic]) . "\\n") } on-error={} }',
   '  :foreach x in=[/ip neighbor find] do={ :do { :set ml ($ml . "n;" . [/ip neighbor get $x mac-address] . ";" . [/ip neighbor get $x address] . ";" . [/ip neighbor get $x interface] . ";" . [/ip neighbor get $x identity] . ";" . [/ip neighbor get $x platform] . "\\n") } on-error={} }',
+  '  :foreach x in=[/ip dhcp-server lease find] do={ :do { :set ml ($ml . "l;" . [/ip dhcp-server lease get $x mac-address] . ";" . [/ip dhcp-server lease get $x address] . ";" . [/ip dhcp-server lease get $x host-name] . ";" . (![/ip dhcp-server lease get $x dynamic]) . "\\n") } on-error={} }',
+  '  :foreach x in=[/ip arp find where complete] do={ :do { :set ml ($ml . "a;" . [/ip arp get $x mac-address] . ";" . [/ip arp get $x address] . ";" . [/ip arp get $x interface] . "\\n") } on-error={} }',
   "  :set wdDisc 0",
   "}",
   ":if ([:len $ml] > 55000) do={ :set ml [:pick $ml 0 55000] }",

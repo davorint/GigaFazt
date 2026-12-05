@@ -96,6 +96,22 @@ export async function recordManaged(r: Router, bucket: Date, report: Report): Pr
   for (const ip of g.back) await say(`🟢 ${name}: ${carrierName(site.carriers, ip)} de vuelta`)
 }
 
+export type SiteSummary = { router: "none" | "silent" | "ok"; down: number }
+
+/** Each managed site's state for the list (one query each for routers and down devices; read when the list opens). */
+export async function managedSummary(): Promise<Record<string, SiteSummary>> {
+  const pool = getPool()
+  const routers = (await pool.query(`select managed_site_id, last_seen_at, poll_script from routers where managed_site_id <> ''`)).rows as { managed_site_id: string; last_seen_at: Date | null; poll_script: number }[]
+  const down = (await pool.query(`select site_id, count(*)::int as n from managed_device_state where not up and device_id <> 'router' and device_id not like 'gw:%' group by site_id`)).rows as { site_id: string; n: number }[]
+  const out: Record<string, SiteSummary> = {}
+  for (const r of routers) {
+    const fresh = !!r.last_seen_at && Date.now() - r.last_seen_at.getTime() < 3 * r.poll_script * 60000
+    out[r.managed_site_id] = { router: fresh ? "ok" : "silent", down: 0 }
+  }
+  for (const d of down) if (out[d.site_id]) out[d.site_id].down = d.n
+  return out
+}
+
 /**
  * Each device's share of answered reports over 1, 7 and 30 days, computed in the database (the same rule as uptimeOf in
  * monitor.ts: a 5-minute sample counts when its loss < 1; an hourly row is worth its 12 reports), so the sheet never

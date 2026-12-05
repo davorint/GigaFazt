@@ -30,11 +30,31 @@ export async function addSecret(siteId: string, s: SecretInput, by: string, repl
 
 /** A new version of a login: the old one is retired (still revealable under History), the new one points to it. */
 export async function replaceSecret(siteId: string, oldId: string, s: SecretInput, by: string): Promise<SlotView | "not-found"> {
-  const old = (await getPool().query(`select slot_id from managed_secrets where id = $1 and site_id = $2 and retired_at is null`, [oldId, siteId])).rows[0] as { slot_id: string } | undefined
-  if (!old) return "not-found"
-  const view = await addSecret(siteId, { ...s, slotId: old.slot_id }, by, oldId)
-  await getPool().query(`update managed_secrets set retired_at = now() where id = $1 and retired_at is null`, [oldId])
-  return view
+  // One transaction with the old row locked: two admins changing it at once never leave two current versions.
+  const c = await getPool().connect()
+  try {
+    await c.query("begin")
+    const old = (await c.query(`select slot_id from managed_secrets where id = $1 and site_id = $2 and retired_at is null for update`, [oldId, siteId])).rows[0] as { slot_id: string } | undefined
+    if (!old) {
+      await c.query("rollback")
+      return "not-found"
+    }
+    await c.query(`update managed_secrets set retired_at = now() where id = $1`, [oldId])
+    const row = (
+      await c.query(
+        `insert into managed_secrets (id, site_id, slot_id, label, user_sealed, pass_sealed, extra_sealed, replaces_id, reason, created_by)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning *`,
+        [newId(), siteId, old.slot_id, s.label, sealed(s.user), seal(s.pass), sealed(s.extra), oldId, s.reason, by.slice(0, 80)]
+      )
+    ).rows[0] as SecretRow
+    await c.query("commit")
+    return slotView(row)
+  } catch (e) {
+    await c.query("rollback").catch(() => undefined)
+    throw e
+  } finally {
+    c.release()
+  }
 }
 
 /** One login retired, or every current login of a removed device / carrier / Wi-Fi (`slotId`). */

@@ -163,8 +163,8 @@ function PayableRow({ t, x, status, today, open, onToggle, providers, sites, man
             <PickField label={t("category")} value={x.category} onChange={(category) => up({ category })} options={PAY_CATEGORIES.map((c) => ({ value: c, label: t(`pagar.categories.${c}`) }))} />
             <NumberField label={t("amount")} unit="MXN" optional max={1e9} precision={2} value={x.amount || null} onChange={(v) => up({ amount: v ?? 0 })} hint={t("ivaHint")} />
             <PickField label={t("pagar.site")} value={x.siteId} onChange={(siteId) => up({ siteId })} options={[{ value: "", label: t("pagar.noSite") }, ...sites.map((s) => ({ value: s.id, label: siteLabel(s) }))]} />
-            {(managed.length > 0 || x.managedSiteId) && (
-              <PickField label={t("pagar.managed")} value={x.managedSiteId} onChange={(managedSiteId) => up({ managedSiteId })} options={[{ value: "", label: t("pagar.noManaged") }, ...managed.map((s) => ({ value: s.id, label: managedLabel(s) })), ...(x.managedSiteId && !managed.some((s) => s.id === x.managedSiteId) ? [{ value: x.managedSiteId, label: x.managedSiteId }] : [])]} />
+            {managed.length > 0 && (
+              <PickField label={t("pagar.managed")} value={x.managedSiteId} onChange={(managedSiteId) => up({ managedSiteId })} options={[{ value: "", label: t("pagar.noManaged") }, ...managed.map((s) => ({ value: s.id, label: managedLabel(s) }))]} />
             )}
             <DateField label={t("issueDate")} value={x.issueDate} onChange={(issueDate) => up({ issueDate })} />
             <DateField label={t("dueDate")} value={x.dueDate} onChange={(dueDate) => up({ dueDate })} />

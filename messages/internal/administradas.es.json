@@ -15,7 +15,16 @@
       "none": "Nada coincide con la búsqueda.",
       "devices": "{n, plural, =0 {sin equipos} one {# equipo} other {# equipos}}",
       "noOwner": "Sin cliente",
-      "open": "Abrir"
+      "open": "Abrir",
+      "state": {
+        "none": "Sin router de borde",
+        "silent": "Router sin reportar",
+        "ok": "Todo en línea",
+        "down": "{n, plural, one {# equipo sin respuesta} other {# equipos sin respuesta}}",
+        "unknown": "Sin estado"
+      },
+      "lastChange": "Último cambio {date}",
+      "openImprovements": "{n, plural, =0 {} one {# mejora abierta} other {# mejoras abiertas}}"
     },
     "statuses": {
       "activa": "Activa",
@@ -152,7 +161,8 @@
         "invalid": "Subred no válida: no tendrá bloque por la VPN.",
         "too-big": "Más grande que /22: no cabe en el bloque del sitio.",
         "overlap": "Se encima con otra red de este sitio.",
-        "full": "Ya no hay lugar en el bloque del sitio (16 redes /24)."
+        "full": "Ya no hay lugar en el bloque del sitio (16 redes /24).",
+        "reserved": "Choca con las direcciones de la VPN (10.77.0.0/23 o 10.80.0.0/12): cámbiala o no tendrá acceso."
       }
     },
     "wifi": {
@@ -206,7 +216,8 @@
       "unknownState": "Sin datos",
       "uptime": "Disponible: 24 h {d1} · 7 días {d7} · 30 días {d30}",
       "remove": "¿Quitar este equipo? Sus accesos quedan en el historial.",
-      "retired": "Retirados ({n})"
+      "retired": "Retirados ({n})",
+      "tooMany": "Solo se vigilan los primeros {max} equipos con IP; {n} quedan sin ping."
     },
     "creds": {
       "title": "Accesos",
@@ -256,7 +267,8 @@
       "serverNote": "Después pega otra vez el script del servidor en WispDavor → Túnel.",
       "configNote": "La configuración del router (carriers con respaldo, LAN, DHCP) se hace con los scripts de MikroTik.",
       "configLink": "Abrir los scripts de MikroTik",
-      "tunnelLink": "Abrir el Túnel"
+      "tunnelLink": "Abrir el Túnel",
+      "wireguardLink": "Ver su hardware y tráfico"
     },
     "found": {
       "title": "Encontrados sin registrar",
@@ -313,7 +325,7 @@
       "title": "Cobros y costos",
       "lead": "Cuentas por cobrar y por pagar ligadas a esta red, con IVA.",
       "month": "Mes",
-      "billed": "Cobrado (emitido)",
+      "billed": "Emitido",
       "collected": "Recibido",
       "carriers": "Pagado a carriers",
       "margin": "Margen",

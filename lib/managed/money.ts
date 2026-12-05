@@ -4,7 +4,17 @@
  * to the carriers (Cuentas por pagar linked to the site), and the margin on what came in. Amounts with IVA.
  */
 import type { Payable } from "../finance/payables"
+import { mxMonth } from "../mx-time"
 import type { Receivable } from "../finance/receivables"
+
+/** The last `n` months (YYYY-MM), newest first, counted from Mexico City's current month. */
+export function lastMonths(n: number, now = Date.now()): string[] {
+  const [y, m] = mxMonth(new Date(now).toISOString()).split("-").map(Number)
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1))
+    return d.toISOString().slice(0, 7)
+  })
+}
 
 export type SiteMonth = { month: string; billed: number; collected: number; carriersPaid: number; margin: number }
 

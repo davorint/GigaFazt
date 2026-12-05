@@ -38,3 +38,11 @@ describe("the agent's managed-network section", () => {
     expect(plain).not.toContain("wdDisc")
   })
 })
+
+describe("discovery order (review)", () => {
+  it("lists neighbors before ARP, so a cut report keeps the most useful lines", () => {
+    const s = agentScript({ url: "https://x/api/routers/agente", routerId: "rt-000001", key: "k".repeat(32), managed: true })
+    expect(s.indexOf('"n;"')).toBeGreaterThan(0)
+    expect(s.indexOf('"n;"')).toBeLessThan(s.indexOf('"a;"'))
+  })
+})

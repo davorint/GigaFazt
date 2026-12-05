@@ -46,6 +46,10 @@ export function RouterBlock({ t, s, live, isAdmin, reload }: { t: T; s: ManagedS
           <p className={`${NOTE} ${r.online ? "text-emerald-300" : "text-amber-200"}`}>
             {r.lastSeenAt ? (r.online ? t("router.online", { when: when(r.lastSeenAt) }) : t("router.silent", { when: when(r.lastSeenAt) })) : t("router.never")}
             {r.n !== null ? ` · ${t("router.tunnel", { ip: r.n + 1 })}` : ""}
+            {" · "}
+            <Link prefetch={false} href="/interno/equipos-telecom/wireguard" className="underline underline-offset-4 hover:text-foreground">
+              {t("router.wireguardLink")}
+            </Link>
           </p>
         ) : (
           <div className="grid gap-2">

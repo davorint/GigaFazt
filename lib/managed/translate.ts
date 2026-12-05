@@ -64,55 +64,48 @@ export function translatedCidr(n: number, lan: Pick<Lan, "subnet" | "slot">): st
   return `${toIp(blockStart(n) + lan.slot * 256 + (c.prefix >= 24 ? c.net & 255 : 0))}/${c.prefix}`
 }
 
-export type Refusal = { lanId: string; reason: "invalid" | "too-big" | "overlap" | "full" }
+export type Refusal = { lanId: string; reason: "invalid" | "too-big" | "overlap" | "reserved" | "full" }
+
+/** The VPN's own space: the tunnel and staff (10.77.0.0/23) and the translated blocks (10.80.0.0/12). */
+const RESERVED = ["10.77.0.0/23", SITE_NET].map((c) => parseCidr(c)!)
+const overlaps = (a: { net: number; size: number }, b: { net: number; size: number }) => a.net < b.net + b.size && b.net < a.net + a.size
 
 /**
- * Slots for every LAN: the ones it has stay; the rest take the first free aligned run in order. A LAN whose real
- * subnet overlaps an earlier one, larger than /22, not a CIDR, or with no room left keeps no slot and is reported.
+ * Slots for every LAN. LANs already holding a slot go first (review 2026-12-05: one pasted on the router is never
+ * displaced by an earlier LAN edited to overlap it), then the rest take the first free aligned run in order. A LAN that
+ * overlaps another, collides with the VPN's own addresses, is larger than /22, isn't a CIDR, or finds no room keeps no
+ * slot and is reported.
  */
 export function allocate(lans: Lan[]): { lans: Lan[]; refused: Refusal[] } {
   const used = new Set<number>()
-  const refused: Refusal[] = []
   const nets: { net: number; size: number }[] = []
-  const valid = new Map<string, Refusal["reason"] | "ok">()
-  for (const l of lans) {
+  const reason = new Map<string, Refusal["reason"]>()
+  const out = lans.map((l) => ({ ...l }))
+  const fits = (slot: number, need: number) => slot % need === 0 && slot + need <= SLOTS_PER_SITE && Array.from({ length: need }, (_, i) => slot + i).every((x) => !used.has(x))
+  const take = (slot: number, need: number) => Array.from({ length: need }, (_, i) => used.add(slot + i))
+  // Kept slots first, then the others, each in list order.
+  const order = [...out.filter((l) => l.slot !== null), ...out.filter((l) => l.slot === null)]
+  for (const l of order) {
     const c = parseCidr(l.subnet)
-    if (!c) valid.set(l.id, "invalid")
-    else if (c.prefix < 22) valid.set(l.id, "too-big")
+    if (!c) reason.set(l.id, "invalid")
+    else if (c.prefix < 22) reason.set(l.id, "too-big")
     else {
-      const size = 2 ** (32 - c.prefix)
-      if (nets.some((x) => c.net < x.net + x.size && x.net < c.net + size)) valid.set(l.id, "overlap")
+      const me = { net: c.net, size: 2 ** (32 - c.prefix) }
+      if (RESERVED.some((r) => overlaps(me, { net: r.net, size: 2 ** (32 - r.prefix) }))) reason.set(l.id, "reserved")
+      else if (nets.some((x) => overlaps(me, x))) reason.set(l.id, "overlap")
       else {
-        nets.push({ net: c.net, size })
-        valid.set(l.id, "ok")
+        const need = slotsNeeded(l.subnet)!
+        const slot = l.slot !== null && fits(l.slot, need) ? l.slot : Array.from({ length: SLOTS_PER_SITE }, (_, i) => i).find((x) => fits(x, need))
+        if (slot === undefined) reason.set(l.id, "full")
+        else {
+          nets.push(me)
+          take(slot, need)
+          l.slot = slot
+          continue
+        }
       }
     }
+    l.slot = null
   }
-  const fits = (slot: number, need: number) => slot % need === 0 && slot + need <= SLOTS_PER_SITE && Array.from({ length: need }, (_, i) => slot + i).every((s) => !used.has(s))
-  const take = (slot: number, need: number) => Array.from({ length: need }, (_, i) => used.add(slot + i))
-  // Kept slots first, so a new LAN never takes the place of one already pasted on the router.
-  const out = lans.map((l) => ({ ...l }))
-  for (const l of out) {
-    const need = slotsNeeded(l.subnet)
-    if (valid.get(l.id) !== "ok" || !need || l.slot === null) continue
-    if (fits(l.slot, need)) take(l.slot, need)
-    else l.slot = null
-  }
-  for (const l of out) {
-    const v = valid.get(l.id)
-    if (v !== "ok") {
-      l.slot = null
-      refused.push({ lanId: l.id, reason: v ?? "invalid" })
-      continue
-    }
-    if (l.slot !== null) continue
-    const need = slotsNeeded(l.subnet)!
-    const slot = Array.from({ length: SLOTS_PER_SITE }, (_, i) => i).find((s) => fits(s, need))
-    if (slot === undefined) refused.push({ lanId: l.id, reason: "full" })
-    else {
-      take(slot, need)
-      l.slot = slot
-    }
-  }
-  return { lans: out, refused }
+  return { lans: out, refused: out.filter((l) => reason.has(l.id)).map((l) => ({ lanId: l.id, reason: reason.get(l.id)! })) }
 }

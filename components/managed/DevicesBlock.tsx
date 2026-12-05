@@ -5,8 +5,8 @@ import { InlineField } from "@/components/interno/InlineField"
 import { CopyButton } from "@/components/mikrotik/CopyButton"
 import { ConfirmRemove } from "@/components/sites/ConfirmRemove"
 import { SheetBlock } from "@/components/sites/SheetBlock"
-import { ACCESS_KINDS, DEVICE_KINDS, isIpv4, newDevice, normalizeMac, type AccessKind, type Device, type DeviceKind, type ManagedSite } from "@/lib/managed/model"
-import { translatedIp } from "@/lib/managed/translate"
+import { ACCESS_KINDS, DEVICE_KINDS, MAX_TARGETS, isIpv4, newDevice, normalizeMac, type AccessKind, type Device, type DeviceKind, type ManagedSite } from "@/lib/managed/model"
+import { allocate, translatedIp } from "@/lib/managed/translate"
 import { CredentialSlot } from "./CredentialSlot"
 import { ADD, FIELDS, ITEM, NOTE, SMALL, patchItem, pct, when, type Live, type T, type Up, jsonHeaders } from "./ui"
 
@@ -14,11 +14,13 @@ import { ADD, FIELDS, ITEM, NOTE, SMALL, patchItem, pct, when, type Live, type T
 export function DevicesBlock({ t, s, up, live, isAdmin, reload }: { t: T; s: ManagedSite; up: Up; live: Live | null; isAdmin: boolean; reload: () => void }) {
   const active = s.devices.filter((d) => d.status === "activo")
   const retired = s.devices.filter((d) => d.status !== "activo")
+  const watched = new Set(active.filter((d) => d.monitor && isIpv4(d.ip)).map((d) => d.ip)).size
   const down = active.filter((d) => live?.devices.find((x) => x.deviceId === d.id)?.up === false).length
   const card = (d: Device) => <DeviceCard key={d.id} t={t} s={s} d={d} up={up} live={live} isAdmin={isAdmin} reload={reload} />
   return (
     <SheetBlock id="equipos" title={t("devices.title")} aside={t("devices.count", { active: active.length, down })}>
       <p className="text-sm text-zinc-400">{t("devices.lead")}</p>
+      {watched > MAX_TARGETS && <p className="text-sm text-amber-200">{t("devices.tooMany", { max: MAX_TARGETS, n: watched - MAX_TARGETS })}</p>}
       {active.map(card)}
       <div className="flex flex-wrap gap-2">
         {DEVICE_KINDS.map((k) => (
@@ -41,7 +43,9 @@ function DeviceCard({ t, s, d, up, live, isAdmin, reload }: { t: T; s: ManagedSi
   const set = (p: Partial<Device>) => up(patchItem(s, "devices", d.id, p))
   const state = live?.devices.find((x) => x.deviceId === d.id)
   const uptime = live?.uptime[d.id]
-  const lan = s.lans.find((l) => l.id === d.lanId) ?? s.lans.find((l) => l.subnet && d.ip && translatedIp(0, { ...l, slot: 0 }, d.ip) !== null)
+  // Slots as the access script places them, so the address shown is the one that works.
+  const lans = allocate(s.lans).lans
+  const lan = lans.find((l) => l.id === d.lanId) ?? lans.find((l) => l.subnet && d.ip && translatedIp(0, { ...l, slot: 0 }, d.ip) !== null)
   const n = live?.router?.n ?? null
   const vpn = n !== null && lan && isIpv4(d.ip) ? translatedIp(n, lan, d.ip) : null
   const others = s.devices.filter((x) => x.id !== d.id)

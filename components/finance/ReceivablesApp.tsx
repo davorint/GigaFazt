@@ -158,8 +158,8 @@ function ReceivableRow({ t, x, who, status, today, open, onToggle, managed }: { 
             {!x.clientId && <TextField label={t("cobrar.payer")} value={x.payer} onChange={(payer) => up({ payer: payer.slice(0, 200) })} />}
             <TextField label={t("concept")} value={x.concept} onChange={(concept) => up({ concept: concept.slice(0, 300) })} />
             <PickField label={t("category")} value={x.category} onChange={(category) => up({ category })} options={CHARGE_CATEGORIES.map((c) => ({ value: c, label: t(`cobrar.categories.${c}`) }))} />
-            {(managed.length > 0 || x.managedSiteId) && (
-              <PickField label={t("cobrar.managed")} value={x.managedSiteId} onChange={(managedSiteId) => up({ managedSiteId })} options={[{ value: "", label: t("cobrar.noManaged") }, ...managed.map((s) => ({ value: s.id, label: managedLabel(s) })), ...(x.managedSiteId && !managed.some((s) => s.id === x.managedSiteId) ? [{ value: x.managedSiteId, label: x.managedSiteId }] : [])]} />
+            {managed.length > 0 && (
+              <PickField label={t("cobrar.managed")} value={x.managedSiteId} onChange={(managedSiteId) => up({ managedSiteId })} options={[{ value: "", label: t("cobrar.noManaged") }, ...managed.map((s) => ({ value: s.id, label: managedLabel(s) }))]} />
             )}
             <NumberField label={t("amount")} unit="MXN" optional max={1e9} precision={2} value={x.amount || null} onChange={(v) => up({ amount: v ?? 0 })} hint={t("ivaHint")} />
             <DateField label={t("issueDate")} value={x.issueDate} onChange={(issueDate) => up({ issueDate })} />

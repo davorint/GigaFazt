@@ -54,3 +54,16 @@ describe("address translation", () => {
     expect(r.refused.filter((x) => x.reason === "full").length).toBe(2)
   })
 })
+
+describe("allocation priority and reserved ranges (review)", () => {
+  it("keeps the LAN already holding a slot when an earlier one is edited to overlap it", () => {
+    const r = allocate([newLan({ id: "lan-edited", subnet: "192.168.1.0/24" }), newLan({ id: "lan-pasted", subnet: "192.168.1.0/24", slot: 3 })])
+    expect(r.lans.find((l) => l.id === "lan-pasted")!.slot).toBe(3)
+    expect(r.refused).toEqual([{ lanId: "lan-edited", reason: "overlap" }])
+  })
+
+  it("refuses LANs that collide with the VPN's own addresses", () => {
+    const r = allocate([newLan({ id: "lan-tunnel", subnet: "10.77.0.0/24" }), newLan({ id: "lan-staff", subnet: "10.77.1.0/25" }), newLan({ id: "lan-mapped", subnet: "10.80.16.0/24" })])
+    expect(r.refused.map((x) => x.reason)).toEqual(["reserved", "reserved", "reserved"])
+  })
+})
