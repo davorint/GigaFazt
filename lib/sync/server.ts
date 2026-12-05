@@ -40,6 +40,7 @@ import { MAX_RECORDS, type Change, type Outcome, type Remote, type SyncKind, typ
 import { decodeAdjustment } from "../adjustments/model"
 import { decodeOpportunity, decodeProspect } from "../pipeline/model"
 import { decodeOrder } from "../orders/model"
+import { decodeManagedSite } from "../managed/model"
 
 const ID = /^[\w-]{6,64}$/
 
@@ -297,6 +298,17 @@ export const SPECS: Record<SyncKind, KindSpec> = {
       if (!o) return null
       const d = { ...o, id }
       return { data: d, cols: { stage: d.stage, supplier_id: d.supplierId } }
+    },
+  },
+  administradas: {
+    table: "managed_sites",
+    versions: "managed_site_versions",
+    fk: "managed_site_id",
+    read: (id, data) => {
+      const s = decodeManagedSite(data)
+      if (!s) return null
+      const d = { ...s, id }
+      return { data: d, cols: { status: d.status } }
     },
   },
   instalaciones: {

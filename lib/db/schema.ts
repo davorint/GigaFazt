@@ -672,6 +672,8 @@ export const cfdis = pgTable(
 export const routers = pgTable("routers", {
   id: text("id").primaryKey(),
   siteId: text("site_id").notNull().default(""),
+  /** A managed network's edge router (Redes administradas, 2026-12-05; "" = a deployment's router). */
+  managedSiteId: text("managed_site_id").notNull().default(""),
   name: text("name").notNull(),
   pppoe: boolean("pppoe").notNull().default(true),
   hotspot: boolean("hotspot").notNull().default(false),
@@ -1108,3 +1110,147 @@ export const purchaseOrders = pgTable(
   (t) => [index("purchase_orders_rev_idx").on(t.rev)]
 )
 export const purchaseOrderVersions = versions("purchase_order_versions", "purchase_order_id")
+
+// ── Redes administradas (owner, 2026-12-05): client networks GigaFazt manages (lib/managed) ──────────────────────────
+export const managedSites = pgTable(
+  "managed_sites",
+  {
+    id: text("id").primaryKey(),
+    status: text("status").notNull().default("activa"),
+    data: jsonb("data").notNull(),
+    ...shared(),
+  },
+  (t) => [index("managed_sites_rev_idx").on(t.rev)]
+)
+export const managedSiteVersions = versions("managed_site_versions", "managed_site_id")
+
+/**
+ * Logins of a managed network's devices, carriers and Wi-Fi, sealed with ROUTER_CRED_KEY (lib/crypto/seal-server.ts).
+ * Kept forever (owner): a change is a new row that replaces the old (`replaces_id`); removing a device retires its rows.
+ * A trigger refuses DELETE and every UPDATE except setting `retired_at` once. Never synced; admins reveal one at a time.
+ */
+export const managedSecrets = pgTable(
+  "managed_secrets",
+  {
+    id: text("id").primaryKey(),
+    siteId: text("site_id").notNull(),
+    /** The device, carrier or Wi-Fi entry it belongs to. */
+    slotId: text("slot_id").notNull(),
+    label: text("label").notNull(),
+    userSealed: text("user_sealed").notNull().default(""),
+    passSealed: text("pass_sealed").notNull(),
+    extraSealed: text("extra_sealed").notNull().default(""),
+    replacesId: text("replaces_id").notNull().default(""),
+    reason: text("reason").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdBy: text("created_by").notNull().default(""),
+    retiredAt: timestamp("retired_at", { withTimezone: true }),
+  },
+  (t) => [index("managed_secrets_slot_idx").on(t.siteId, t.slotId)]
+)
+
+/** Every time an admin revealed a login (Actividad). */
+export const managedSecretViews = pgTable(
+  "managed_secret_views",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    secretId: text("secret_id").notNull(),
+    siteId: text("site_id").notNull(),
+    member: text("member").notNull().default(""),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    ipHash: text("ip_hash").notNull().default(""),
+  },
+  (t) => [index("managed_secret_views_at_idx").on(t.at)]
+)
+
+/** Each monitored device's latest state, from its site's edge router. */
+export const managedDeviceState = pgTable(
+  "managed_device_state",
+  {
+    siteId: text("site_id").notNull(),
+    deviceId: text("device_id").notNull(),
+    ip: text("ip").notNull().default(""),
+    up: boolean("up").notNull().default(true),
+    misses: integer("misses").notNull().default(0),
+    rtt: doublePrecision("rtt"),
+    loss: doublePrecision("loss"),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("managed_device_state_pk").on(t.siteId, t.deviceId)]
+)
+
+/** One row per site and 5-minute report: { deviceId: [rtt | null, loss] }. Kept 14 days. */
+export const managedPings5m = pgTable(
+  "managed_pings_5m",
+  {
+    siteId: text("site_id").notNull(),
+    bucket: timestamp("bucket", { withTimezone: true }).notNull(),
+    data: jsonb("data").notNull(),
+  },
+  (t) => [uniqueIndex("managed_pings_5m_pk").on(t.siteId, t.bucket)]
+)
+
+/** One row per site and hour: { deviceId: [up %, average rtt | null] }. Kept 183 days. */
+export const managedPingsHourly = pgTable(
+  "managed_pings_hourly",
+  {
+    siteId: text("site_id").notNull(),
+    hour: timestamp("hour", { withTimezone: true }).notNull(),
+    data: jsonb("data").notNull(),
+  },
+  (t) => [uniqueIndex("managed_pings_hourly_pk").on(t.siteId, t.hour)]
+)
+
+/** What the edge router saw on the LAN (ARP, DHCP leases, neighbors), latest only; unseen 30 days → dropped. */
+export const managedSeen = pgTable(
+  "managed_seen",
+  {
+    siteId: text("site_id").notNull(),
+    mac: text("mac").notNull(),
+    ip: text("ip").notNull().default(""),
+    iface: text("iface").notNull().default(""),
+    host: text("host").notNull().default(""),
+    identity: text("identity").notNull().default(""),
+    platform: text("platform").notNull().default(""),
+    neighbor: boolean("neighbor").notNull().default(false),
+    static: boolean("static").notNull().default(false),
+    firstSeen: timestamp("first_seen", { withTimezone: true }).notNull().defaultNow(),
+    lastSeen: timestamp("last_seen", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("managed_seen_pk").on(t.siteId, t.mac)]
+)
+
+/** Files on a managed network's change log (config exports, screenshots): uploaded by the team, downloaded by admins. */
+export const managedFiles = pgTable(
+  "managed_files",
+  {
+    id: text("id").primaryKey(),
+    siteId: text("site_id").notNull(),
+    changeId: text("change_id").notNull(),
+    name: text("name").notNull(),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    bytes: bytea("bytes"),
+    blobPath: text("blob_path").notNull().default(""),
+    uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+    uploadedBy: text("uploaded_by").notNull().default(""),
+  },
+  (t) => [index("managed_files_site_idx").on(t.siteId)]
+)
+
+/** Admins' devices on the VPN (10.77.1.n): only their public key is kept; the private one never leaves the browser. */
+export const staffPeers = pgTable(
+  "staff_peers",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    member: text("member").notNull().default(""),
+    n: integer("n").notNull(),
+    publicKey: text("public_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdBy: text("created_by").notNull().default(""),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("staff_peers_n_idx").on(t.n)]
+)

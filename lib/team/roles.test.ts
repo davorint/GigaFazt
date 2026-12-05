@@ -86,3 +86,11 @@ describe("ventas and órdenes de compra (2026-12-05): Oficina and admins only", 
     expect(pageAllowed({ admin: false, role: "tecnico" }, "/interno/software/wispdavor/incidentes")).toBe(false)
   })
 })
+
+describe("redes administradas (2026-12-05): Oficina and admins only", () => {
+  it("Cobranza and técnico neither read nor change them", () => {
+    expect(kindWritable({ admin: false, role: "oficina" }, "administradas")).toBe(true)
+    expect(kindAllowed({ admin: false, role: "cobranza" }, "administradas")).toBe(false)
+    expect(kindAllowed({ admin: false, role: "tecnico" }, "administradas")).toBe(false)
+  })
+})

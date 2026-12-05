@@ -54,5 +54,10 @@ export async function fullBackup() {
   // Incidentes (outages with the team's cause, reach and credits) and the clients' installation ratings (2026-12-05).
   out.outages = (await pool.query(`select * from outages order by started_at`)).rows
   out.ratings = (await pool.query(`select * from ratings order by created_at`)).rows
+  // Redes administradas (2026-12-05): logins only as stored (sealed: unreadable without ROUTER_CRED_KEY), who revealed
+  // them, and the admins' VPN devices (public keys only).
+  out.managed_secrets = (await pool.query(`select * from managed_secrets order by created_at`)).rows
+  out.managed_secret_views = (await pool.query(`select * from managed_secret_views order by at`)).rows
+  out.staff_peers = (await pool.query(`select * from staff_peers order by created_at`)).rows
   return out
 }

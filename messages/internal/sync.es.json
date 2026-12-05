@@ -71,6 +71,7 @@
         "prospectos": "Edificios en venta",
         "oportunidades": "Oportunidades",
         "ordenes": "Órdenes de compra",
+        "administradas": "Redes administradas",
         "contratos": "Contratos",
         "proyectos": "Nuevos proyectos",
         "instalaciones": "Instalaciones"
@@ -110,6 +111,7 @@
         "prospectos": "Edificio en venta",
         "oportunidades": "Oportunidad",
         "ordenes": "Orden de compra",
+        "administradas": "Red administrada",
         "contratos": "Contrato",
         "proyectos": "Kit o proyecto",
         "instalaciones": "Instalación"
