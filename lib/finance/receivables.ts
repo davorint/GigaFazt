@@ -21,6 +21,8 @@ export type Receivable = {
   /** From Clientes ("" = not a client: `payer` says who). */
   clientId: string
   payer: string
+  /** A managed network's fee or job (Redes administradas, 2026-12-05; "" = none). */
+  managedSiteId: string
   category: ChargeCategory
   concept: string
   /** MXN with IVA. */
@@ -37,7 +39,7 @@ export type Receivable = {
 }
 
 export function newReceivable(p: Partial<Receivable> = {}): Receivable {
-  return { id: newId(), clientId: "", payer: "", category: "proyecto", concept: "", amount: 0, issueDate: "", dueDate: "", payments: [], cfdi: emptyCfdi(), cancelled: false, notes: "", by: "", createdAt: new Date().toISOString(), updatedAt: "", ...p }
+  return { id: newId(), clientId: "", payer: "", managedSiteId: "", category: "proyecto", concept: "", amount: 0, issueDate: "", dueDate: "", payments: [], cfdi: emptyCfdi(), cancelled: false, notes: "", by: "", createdAt: new Date().toISOString(), updatedAt: "", ...p }
 }
 
 /**
@@ -73,6 +75,7 @@ export function decodeReceivable(v: unknown): Receivable | null {
     id: idOf(v.id) || newId(),
     clientId: idOf(v.clientId),
     payer: str(v.payer, 200),
+    managedSiteId: idOf(v.managedSiteId),
     category: pick(CHARGE_CATEGORIES, v.category, "otro"),
     concept: str(v.concept, 300),
     amount: money(v.amount),

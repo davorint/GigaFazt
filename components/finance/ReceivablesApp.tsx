@@ -20,6 +20,8 @@ import { localToday } from "@/lib/clients/from-lead"
 import { readState } from "@/lib/sync/state"
 import { AgingTiles, CfdiEditor, DANGER, PaymentsEditor, STATUS_TONE, Tile } from "./FinParts"
 import { adjustmentsStore } from "@/lib/adjustments/store"
+import { managedStore } from "@/lib/managed/store"
+import { managedLabel, type ManagedSite } from "@/lib/managed/model"
 
 type T = ReturnType<typeof useTranslations>
 const SHOWS = ["abiertas", "vencidas", "pagadas", "todas"] as const
@@ -32,6 +34,8 @@ export function ReceivablesApp() {
   const clients = useSyncExternalStore(subscribeClients, clientsSnapshot, clientsServerSnapshot)
   const payments = useSyncExternalStore(paymentsStore.subscribe, paymentsStore.snapshot, paymentsStore.serverSnapshot)
   const adjustments = useSyncExternalStore(adjustmentsStore.subscribe, adjustmentsStore.snapshot, adjustmentsStore.serverSnapshot)
+  // Redes administradas (2026-12-05): only roles that sync them get any (Cobranza doesn't: no menu then).
+  const managed = useSyncExternalStore(managedStore.subscribe, managedStore.snapshot, managedStore.serverSnapshot).list
   const [show, setShow] = useState<Show>("abiertas")
   const [q, setQ] = useState("")
   const [openId, setOpenId] = useOpenParam("c")
@@ -106,7 +110,7 @@ export function ReceivablesApp() {
         <ul className="grid gap-2">
           {shown.map((x) => (
             <li key={x.id}>
-              <ReceivableRow t={t} x={x} who={nameOf(x)} status={st(x)} today={today} open={openId === x.id} onToggle={() => setOpenId(openId === x.id ? null : x.id)} />
+              <ReceivableRow t={t} x={x} who={nameOf(x)} status={st(x)} today={today} open={openId === x.id} onToggle={() => setOpenId(openId === x.id ? null : x.id)} managed={managed} />
             </li>
           ))}
         </ul>
@@ -133,7 +137,7 @@ export function ReceivablesApp() {
   )
 }
 
-function ReceivableRow({ t, x, who, status, today, open, onToggle }: { t: T; x: Receivable; who: string; status: FinStatus; today: string; open: boolean; onToggle: () => void }) {
+function ReceivableRow({ t, x, who, status, today, open, onToggle, managed }: { t: T; x: Receivable; who: string; status: FinStatus; today: string; open: boolean; onToggle: () => void; managed: ManagedSite[] }) {
   const up = (p: Partial<Receivable>) => receivablesStore.save({ ...x, ...p, updatedAt: new Date().toISOString() })
   return (
     <div className="rounded-xl border border-white/10">
@@ -154,6 +158,9 @@ function ReceivableRow({ t, x, who, status, today, open, onToggle }: { t: T; x: 
             {!x.clientId && <TextField label={t("cobrar.payer")} value={x.payer} onChange={(payer) => up({ payer: payer.slice(0, 200) })} />}
             <TextField label={t("concept")} value={x.concept} onChange={(concept) => up({ concept: concept.slice(0, 300) })} />
             <PickField label={t("category")} value={x.category} onChange={(category) => up({ category })} options={CHARGE_CATEGORIES.map((c) => ({ value: c, label: t(`cobrar.categories.${c}`) }))} />
+            {(managed.length > 0 || x.managedSiteId) && (
+              <PickField label={t("cobrar.managed")} value={x.managedSiteId} onChange={(managedSiteId) => up({ managedSiteId })} options={[{ value: "", label: t("cobrar.noManaged") }, ...managed.map((s) => ({ value: s.id, label: managedLabel(s) })), ...(x.managedSiteId && !managed.some((s) => s.id === x.managedSiteId) ? [{ value: x.managedSiteId, label: x.managedSiteId }] : [])]} />
+            )}
             <NumberField label={t("amount")} unit="MXN" optional max={1e9} precision={2} value={x.amount || null} onChange={(v) => up({ amount: v ?? 0 })} hint={t("ivaHint")} />
             <DateField label={t("issueDate")} value={x.issueDate} onChange={(issueDate) => up({ issueDate })} />
             <DateField label={t("dueDate")} value={x.dueDate} onChange={(dueDate) => up({ dueDate })} />

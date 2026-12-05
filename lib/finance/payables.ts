@@ -26,6 +26,8 @@ export type Payable = {
   category: PayCategory
   concept: string
   siteId: string
+  /** A managed network's carrier bill (Redes administradas, 2026-12-05; "" = none). */
+  managedSiteId: string
   /** MXN with IVA. */
   amount: number
   issueDate: string
@@ -42,7 +44,7 @@ export type Payable = {
 }
 
 export function newPayable(p: Partial<Payable> = {}): Payable {
-  return { id: newId(), providerId: "", payee: "", category: "otro", concept: "", siteId: "", amount: 0, issueDate: "", dueDate: "", payments: [], cfdi: emptyCfdi(), cancelled: false, recurKey: "", notes: "", by: "", createdAt: new Date().toISOString(), updatedAt: "", ...p }
+  return { id: newId(), providerId: "", payee: "", category: "otro", concept: "", siteId: "", managedSiteId: "", amount: 0, issueDate: "", dueDate: "", payments: [], cfdi: emptyCfdi(), cancelled: false, recurKey: "", notes: "", by: "", createdAt: new Date().toISOString(), updatedAt: "", ...p }
 }
 
 /** yyyy-mm-dd plus whole days. */
@@ -103,6 +105,7 @@ export function decodePayable(v: unknown): Payable | null {
     category: pick(PAY_CATEGORIES, v.category, "otro"),
     concept: str(v.concept, 300),
     siteId: idOf(v.siteId),
+    managedSiteId: idOf(v.managedSiteId),
     amount: money(v.amount),
     issueDate: day(v.issueDate),
     dueDate: day(v.dueDate),

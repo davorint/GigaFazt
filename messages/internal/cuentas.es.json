@@ -116,6 +116,8 @@
       "noProvider": "Otro (escribe el nombre)",
       "site": "Despliegue",
       "noSite": "Ninguno",
+      "managed": "Red administrada",
+      "noManaged": "Ninguna",
       "categories": {
         "enlace": "Enlace (carrier)",
         "renta": "Renta",
@@ -153,6 +155,8 @@
       "clientSearch": "Buscar cliente",
       "clientHint": "Nombre, teléfono, usuario PPPoE o departamento.",
       "noClient": "No es cliente (escribe quién paga)",
+      "managed": "Red administrada",
+      "noManaged": "Ninguna",
       "serviceTitle": "Mensualidades pendientes",
       "serviceHint": "Calculadas por Cobranza con sus reglas (prepago, vence el día 1, se corta el día 11; en la antigüedad cuentan como vencidas desde el día 11). Se cobran y registran en Clientes → Cobranza.",
       "serviceNone": "Nadie debe mensualidades.",

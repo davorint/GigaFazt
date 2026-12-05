@@ -15,6 +15,8 @@ import { providerName } from "@/lib/providers/model"
 import { providersServerSnapshot, providersSnapshot, subscribeProviders } from "@/lib/providers/store"
 import { siteLabel } from "@/lib/sites/model"
 import { sitesServerSnapshot, sitesSnapshot, subscribeSites } from "@/lib/sites/store"
+import { managedStore } from "@/lib/managed/store"
+import { managedLabel, type ManagedSite } from "@/lib/managed/model"
 import { mxn } from "@/lib/materials/catalog"
 import { localToday } from "@/lib/clients/from-lead"
 import { readState } from "@/lib/sync/state"
@@ -34,6 +36,7 @@ export function PayablesApp() {
   const t = useTranslations("cuentas")
   const store = useSyncExternalStore(payablesStore.subscribe, payablesStore.snapshot, payablesStore.serverSnapshot)
   const sites = useSyncExternalStore(subscribeSites, sitesSnapshot, sitesServerSnapshot)
+  const managed = useSyncExternalStore(managedStore.subscribe, managedStore.snapshot, managedStore.serverSnapshot).list
   const providers = useSyncExternalStore(subscribeProviders, providersSnapshot, providersServerSnapshot).list
   const [show, setShow] = useState<Show>("abiertas")
   const [cat, setCat] = useState<PayCategory | "">("")
@@ -127,7 +130,7 @@ export function PayablesApp() {
       <ul className="grid gap-2">
         {shown.map((x) => (
           <li key={x.id}>
-            <PayableRow t={t} x={x} status={st(x)} today={today} open={openId === x.id} onToggle={() => setOpenId(openId === x.id ? null : x.id)} providers={providers} sites={sites.list} />
+            <PayableRow t={t} x={x} status={st(x)} today={today} open={openId === x.id} onToggle={() => setOpenId(openId === x.id ? null : x.id)} providers={providers} sites={sites.list} managed={managed} />
           </li>
         ))}
       </ul>
@@ -135,7 +138,7 @@ export function PayablesApp() {
   )
 }
 
-function PayableRow({ t, x, status, today, open, onToggle, providers, sites }: { t: T; x: Payable; status: FinStatus; today: string; open: boolean; onToggle: () => void; providers: ReturnType<typeof providersSnapshot>["list"]; sites: ReturnType<typeof sitesSnapshot>["list"] }) {
+function PayableRow({ t, x, status, today, open, onToggle, providers, sites, managed }: { t: T; x: Payable; status: FinStatus; today: string; open: boolean; onToggle: () => void; providers: ReturnType<typeof providersSnapshot>["list"]; sites: ReturnType<typeof sitesSnapshot>["list"]; managed: ManagedSite[] }) {
   const up = (p: Partial<Payable>) => payablesStore.save({ ...x, ...p, updatedAt: new Date().toISOString() })
   const named = providers.find((p) => p.id === x.providerId)
   const who = named ? providerName(named) : x.payee
@@ -160,6 +163,9 @@ function PayableRow({ t, x, status, today, open, onToggle, providers, sites }: {
             <PickField label={t("category")} value={x.category} onChange={(category) => up({ category })} options={PAY_CATEGORIES.map((c) => ({ value: c, label: t(`pagar.categories.${c}`) }))} />
             <NumberField label={t("amount")} unit="MXN" optional max={1e9} precision={2} value={x.amount || null} onChange={(v) => up({ amount: v ?? 0 })} hint={t("ivaHint")} />
             <PickField label={t("pagar.site")} value={x.siteId} onChange={(siteId) => up({ siteId })} options={[{ value: "", label: t("pagar.noSite") }, ...sites.map((s) => ({ value: s.id, label: siteLabel(s) }))]} />
+            {(managed.length > 0 || x.managedSiteId) && (
+              <PickField label={t("pagar.managed")} value={x.managedSiteId} onChange={(managedSiteId) => up({ managedSiteId })} options={[{ value: "", label: t("pagar.noManaged") }, ...managed.map((s) => ({ value: s.id, label: managedLabel(s) })), ...(x.managedSiteId && !managed.some((s) => s.id === x.managedSiteId) ? [{ value: x.managedSiteId, label: x.managedSiteId }] : [])]} />
+            )}
             <DateField label={t("issueDate")} value={x.issueDate} onChange={(issueDate) => up({ issueDate })} />
             <DateField label={t("dueDate")} value={x.dueDate} onChange={(dueDate) => up({ dueDate })} />
           </div>
