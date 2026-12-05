@@ -6,7 +6,7 @@ import { decodeManagedSite, managedLabel } from "@/lib/managed/model"
 import { edgeRouterOf } from "@/lib/managed/router-server"
 import { accessScript } from "@/lib/managed/access"
 import { agentScript, isOnline } from "@/lib/wispdavor/routers"
-import { createRouter } from "@/lib/wispdavor/routers-server"
+import { createRouter, queueAction } from "@/lib/wispdavor/routers-server"
 import { addPeer } from "@/lib/wispdavor/tunnel-server"
 
 const ID = /^[\w-]{6,64}$/
@@ -38,10 +38,17 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const denied = (await requireInterno(request)) ?? (await requireArea(request, "managed"))
   if (denied) return denied
-  if (!(await canChangeRouters(request))) return json({ error: "admin-only" }, 403)
   if (!hasDatabase()) return json({ error: "no-database" }, 503)
   const b = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (!b || typeof b.sitio !== "string" || !ID.test(b.sitio)) return json({ error: "bad-input" }, 400)
+  // "Buscar equipos" (admins and Oficina): the next report lists what the router sees on the LAN.
+  if (b.action === "discover") {
+    const e = await edgeRouterOf(b.sitio)
+    if (!e) return json({ error: "no-router" }, 404)
+    await queueAction(e.router.id, { kind: "discover", user: "lan", arg1: "", arg2: "", arg3: "", arg4: "" }, { by: await editorOf(request) })
+    return json({ ok: true })
+  }
+  if (!(await canChangeRouters(request))) return json({ error: "admin-only" }, 403)
   const row = (await getPool().query(`select data from managed_sites where id = $1 and deleted_at is null`, [b.sitio])).rows[0] as { data: unknown } | undefined
   const site = row ? decodeManagedSite(row.data) : null
   if (!site) return json({ error: "not-found" }, 404)

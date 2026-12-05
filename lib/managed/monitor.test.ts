@@ -69,3 +69,20 @@ describe("carriers of a managed site", () => {
     expect(carrierName(two, "10.9.9.1")).toBe("10.9.9.1")
   })
 })
+
+describe("uptime from the packed history", () => {
+  it("counts answered reports over 1, 7 and 30 days, hourly rows weighted by their 12 reports", async () => {
+    const { uptimeOf } = await import("./monitor")
+    const now = Date.parse("2026-12-05T12:00:00Z")
+    const at = (h: number) => new Date(now - h * 3600000).toISOString()
+    const rows = [
+      { bucket: at(1), data: { d1: [0.8, 0], d2: [null, 1] } },
+      { bucket: at(2), data: { d1: [null, 1], d2: [null, 1] } },
+      { bucket: at(48), data: { d1: [0.9, 0] } },
+    ]
+    const hourly = [{ hour: at(24 * 20), data: { d1: [50, 1.2] } }]
+    const u = uptimeOf(rows, hourly, now)
+    expect(u.d1).toEqual({ d1: 0.5, d7: 2 / 3, d30: (2 + 6) / (3 + 12) })
+    expect(u.d2).toEqual({ d1: 0, d7: 0, d30: 0 })
+  })
+})

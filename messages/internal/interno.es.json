@@ -228,6 +228,10 @@
           "name": "Ventas",
           "desc": "Los edificios que queremos conectar (su etapa avanza sola) y las oportunidades con empresas, con seguimientos."
         },
+        "redes-administradas": {
+          "name": "Redes administradas",
+          "desc": "Las redes de clientes que administramos: internet, routers, switches y Wi-Fi de cada sitio, sus accesos (solo administradores), cómo entrar por la VPN, su estado en vivo y los cambios que hicimos."
+        },
         "ordenes": {
           "name": "Órdenes de compra",
           "desc": "Lo que pedimos a proveedores (materiales y herramientas): al recibir suma existencias, herramientas y crea la cuenta por pagar."

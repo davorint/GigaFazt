@@ -145,3 +145,12 @@ describe("Guías (owner, 2026-11-21)", () => {
     expect(matchInternal("/Interno/Guias/UTP")).toEqual({ rewriteTo: "/es/interno/guias/utp", open: false })
   })
 })
+
+describe("Redes administradas address", () => {
+  it("is an admin page with short aliases", async () => {
+    const { matchInternal } = await import("./internal-pages")
+    expect(matchInternal("/interno/admin/redes-administradas")).not.toBeNull()
+    expect(matchInternal("/interno/admin/redes")?.rewriteTo).toMatch(/\/interno\/admin\/redes-administradas$/)
+    expect(matchInternal("/interno/admin/administradas")?.rewriteTo).toMatch(/\/interno\/admin\/redes-administradas$/)
+  })
+})

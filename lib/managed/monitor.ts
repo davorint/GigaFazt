@@ -95,3 +95,33 @@ export function alertText(siteName: string, wentDown: Device[], cameUp: Device[]
   if (cameUp.length) parts.push(`🟢 de vuelta: ${list(cameUp)}`)
   return parts.length ? `${siteName}: ${parts.join(" · ")}` : null
 }
+
+export type Uptime = { d1: number | null; d7: number | null; d30: number | null }
+type Packed = Record<string, unknown>
+
+/**
+ * Each device's share of answered reports over the last 1, 7 and 30 days, from the 5-minute rows (14 days: { id:
+ * [rtt, loss] }, answered = loss < 1) and the hourly rows ({ id: [up %, rtt] }, each worth the 12 reports it rolled up).
+ */
+export function uptimeOf(rows: { bucket: string; data: Packed }[], hourly: { hour: string; data: Packed }[], now = Date.now()): Record<string, Uptime> {
+  const acc = new Map<string, { d1: [number, number]; d7: [number, number]; d30: [number, number] }>()
+  const add = (id: string, age: number, up: number, n: number) => {
+    const a = acc.get(id) ?? { d1: [0, 0], d7: [0, 0], d30: [0, 0] }
+    for (const [k, days] of [["d1", 1], ["d7", 7], ["d30", 30]] as const)
+      if (age <= days * 86400000) {
+        a[k][0] += up
+        a[k][1] += n
+      }
+    acc.set(id, a)
+  }
+  for (const r of rows) {
+    const age = now - Date.parse(r.bucket)
+    for (const [id, v] of Object.entries(r.data)) if (Array.isArray(v) && typeof v[1] === "number") add(id, age, v[1] < 1 ? 1 : 0, 1)
+  }
+  for (const h of hourly) {
+    const age = now - Date.parse(h.hour)
+    for (const [id, v] of Object.entries(h.data)) if (Array.isArray(v) && typeof v[0] === "number") add(id, age, (v[0] / 100) * 12, 12)
+  }
+  const share = ([up, n]: [number, number]) => (n ? up / n : null)
+  return Object.fromEntries([...acc].map(([id, a]) => [id, { d1: share(a.d1), d7: share(a.d7), d30: share(a.d30) }]))
+}

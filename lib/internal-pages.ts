@@ -29,11 +29,11 @@ export const MIKROTIK_PAGES = ["guia", "scripts"] as const
 /** The AsterNOS pages (/interno/equipos-telecom/asternos/<page>, owner 2026-11-20). */
 export const ASTERNOS_PAGES = ["guia", "scripts", "simulador"] as const
 /** The admin area's pages (/interno/admin/<page>). */
-export const ADMIN_PAGES = ["tablero", "tablero2", "notas", "despliegues", "clientes", "reportes_clientes", "proveedores", "agenda", "numeros", "usuarios", "actividad", "cuentas-por-pagar", "cuentas-por-cobrar", "contabilidad", "ventas", "ordenes", "legal"] as const
+export const ADMIN_PAGES = ["tablero", "tablero2", "notas", "despliegues", "clientes", "reportes_clientes", "proveedores", "agenda", "numeros", "usuarios", "actividad", "cuentas-por-pagar", "cuentas-por-cobrar", "contabilidad", "ventas", "ordenes", "redes-administradas", "legal"] as const
 /** The legal pages (/interno/admin/legal/<page>, owner 2026-11-21; building agreements are part of contratos). */
 export const LEGAL_PAGES = ["contratos"] as const
 /** Other spellings of an admin page. */
-const ADMIN_ALIASES: Record<string, (typeof ADMIN_PAGES)[number]> = { notes: "notas", "post-it": "notas", postits: "notas", deployments: "despliegues", "reportes-clientes": "reportes_clientes", reportes: "reportes_clientes", reports: "reportes_clientes", calendario: "agenda", citas: "agenda", "números": "numeros", negocio: "numeros", numbers: "numeros", "por-pagar": "cuentas-por-pagar", "por-cobrar": "cuentas-por-cobrar", "cuentas-pagar": "cuentas-por-pagar", "cuentas-cobrar": "cuentas-por-cobrar", pagar: "cuentas-por-pagar", cobrar: "cuentas-por-cobrar" }
+const ADMIN_ALIASES: Record<string, (typeof ADMIN_PAGES)[number]> = { redes: "redes-administradas", administradas: "redes-administradas", "redes_administradas": "redes-administradas", notes: "notas", "post-it": "notas", postits: "notas", deployments: "despliegues", "reportes-clientes": "reportes_clientes", reportes: "reportes_clientes", reports: "reportes_clientes", calendario: "agenda", citas: "agenda", "números": "numeros", negocio: "numeros", numbers: "numeros", "por-pagar": "cuentas-por-pagar", "por-cobrar": "cuentas-por-cobrar", "cuentas-pagar": "cuentas-por-pagar", "cuentas-cobrar": "cuentas-por-cobrar", pagar: "cuentas-por-pagar", cobrar: "cuentas-por-cobrar" }
 /** The sign-in page: the only internal page served without the password. */
 export const LOGIN_PAGE = "entrar"
 export const LOGIN_PATH = `/${INTERNAL_ROOT}/${LOGIN_PAGE}`

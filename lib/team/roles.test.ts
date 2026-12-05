@@ -104,3 +104,11 @@ describe("redes administradas' server routes", () => {
     expect(areaAllowed({ admin: false, role: "tecnico" }, "managed")).toBe(false)
   })
 })
+
+describe("the Redes administradas page", () => {
+  it("opens for Oficina and admins only", () => {
+    expect(pageAllowed({ admin: false, role: "oficina" }, "/interno/admin/redes-administradas")).toBe(true)
+    expect(pageAllowed({ admin: false, role: "cobranza" }, "/interno/admin/redes-administradas")).toBe(false)
+    expect(pageAllowed({ admin: false, role: "tecnico" }, "/interno/admin/redes-administradas")).toBe(false)
+  })
+})
