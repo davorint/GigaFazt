@@ -54,7 +54,7 @@ export function RatingsSection() {
                     </span>
                   </span>
                   {r.comment && <span className="text-zinc-300">{r.comment}</span>}
-                  <span className="font-mono text-xs text-zinc-500">{r.createdAt.slice(0, 10)}</span>
+                  <span className="font-mono text-xs text-zinc-400">{r.createdAt.slice(0, 10)}</span>
                 </li>
               ))}
             </ul>

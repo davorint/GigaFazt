@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react"
+import { useCallback, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react"
 import { useTranslations } from "next-intl"
 import { NumberField } from "@/components/mikrotik/NumberField"
 import { TextField } from "@/components/mikrotik/TextField"
@@ -454,8 +454,9 @@ function IncidentForm({ sites, clients, initial, onCancel, onSaved }: { sites: S
 function CreditForm({ i, hit, onDone }: { i: Incident; hit: Client[]; onDone: (n: number) => void }) {
   const t = useTranslations("wispdavor.incidentes")
   const id = useId()
-  const all = adjustmentsStore.list()
-  const done = credited(all, i.id)
+  // Followed live (and waited for): a credit made meanwhile, here or on another phone, is never made twice.
+  const adj = useSyncExternalStore(adjustmentsStore.subscribe, adjustmentsStore.snapshot, adjustmentsStore.serverSnapshot)
+  const done = credited(adj.list, i.id)
   const left = hit.filter((c) => !done.has(c.id))
   const [picked, setPicked] = useState<string[]>(() => left.map((c) => c.id))
   const [mode, setMode] = useState<"days" | "amount">("days")
@@ -468,6 +469,7 @@ function CreditForm({ i, hit, onDone }: { i: Incident; hit: Client[]; onDone: (n
   const chosen = left.filter((c) => picked.includes(c.id))
   const total = chosen.reduce((s, c) => s + creditFor(c, month, by), 0)
   const save = async () => {
+    if (!adj.loaded) return
     if (!chosen.length) return setError(t("needPicked"))
     if (!value || value <= 0) return setError(mode === "days" ? t("needDays") : t("needAmount"))
     if (!reason.trim()) return setError(t("needReason"))
@@ -487,7 +489,9 @@ function CreditForm({ i, hit, onDone }: { i: Incident; hit: Client[]; onDone: (n
   return (
     <div role="group" aria-label={t("credit")} className="grid gap-3 rounded-xl border border-white/15 p-3">
       <p className="text-sm text-zinc-300">{t("creditLead", { month: monthLong(month), left: left.length, done: done.size })}</p>
-      {left.length ? (
+      {!adj.loaded ? (
+        <p className="text-sm text-zinc-400">{t("loading")}</p>
+      ) : left.length ? (
         <>
           <fieldset className="grid gap-1">
             <legend className="mb-1 font-mono text-xs text-zinc-300">{t("creditWho", { n: chosen.length })}</legend>

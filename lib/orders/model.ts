@@ -110,6 +110,8 @@ export function receiveOrder(o: PurchaseOrder, d: ReceiveInput, today: string, b
       }
       const serials = l.serials.map(normSerial).filter(Boolean)
       if (it.serialized && (serials.length !== l.qty || new Set(serials).size !== serials.length)) errors.push(`serials:${l.id}`)
+      // A serial already on record is a unit we have (or a client has): a new purchase can't be it.
+      if (it.serialized && serials.some((x) => d.units.some((u) => normSerial(u.serial) === x))) errors.push(`serialExists:${l.id}`)
       const m = newMove({ kind: "compra", date: today, itemId: it.id, qty: it.serialized ? serials.length : l.qty, to: o.place || BODEGA, serials: it.serialized ? serials : [], batch: o.id, notes: orderLabel(o), by })
       moves.push(m)
       if (it.serialized) for (const u of applyToUnits([...d.units, ...units], m)) units.push(u)

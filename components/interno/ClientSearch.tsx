@@ -48,7 +48,7 @@ export function ClientSearch({ copy }: { copy: SearchCopy }) {
         spellCheck={false}
         placeholder={copy.label}
         aria-describedby={`${id}-h`}
-        aria-controls={`${id}-r`}
+        aria-controls={q.trim() ? `${id}-r` : undefined}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Escape") setQ("")
@@ -57,7 +57,7 @@ export function ClientSearch({ copy }: { copy: SearchCopy }) {
             document.getElementById(`${id}-r`)?.querySelector("a")?.focus()
           }
         }}
-        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 text-base text-foreground outline-none placeholder:text-zinc-500 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 text-base text-foreground outline-none placeholder:text-zinc-400 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
       />
       <p id={`${id}-h`} className="sr-only">
         {copy.hint}

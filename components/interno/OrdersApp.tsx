@@ -61,6 +61,7 @@ export function OrdersApp() {
   const refs = useRefs()
   const [filter, setFilter] = useState<Filter>("abiertas")
   const [adding, setAdding] = useState(false)
+  const [msg, setMsg] = useState("")
   if (!store.loaded || !refs.loaded) return <p className="mt-6 text-sm text-zinc-400">{t("loading")}</p>
   const shown = store.list
     .filter((o) => (filter === "abiertas" ? o.stage === "solicitada" || o.stage === "pedida" : filter === "recibidas" ? o.stage === "recibida" : filter === "canceladas" ? o.stage === "cancelada" : true))
@@ -68,8 +69,13 @@ export function OrdersApp() {
   return (
     <div className="mt-6 grid gap-5">
       <div className="max-w-xs">
-        <Select label={t("filter")} value={filter} onChange={(v) => setFilter(v as Filter)} options={(["abiertas", "recibidas", "canceladas", "todas"] as Filter[]).map((f) => ({ value: f, label: t(`filters.${f}`) }))} />
+        <Select label={t("filter")} value={filter} onChange={(v) => (setFilter(v as Filter), setMsg(""))} options={(["abiertas", "recibidas", "canceladas", "todas"] as Filter[]).map((f) => ({ value: f, label: t(`filters.${f}`) }))} />
       </div>
+      {msg && (
+        <p role="status" className="text-sm text-emerald-300">
+          {msg}
+        </p>
+      )}
       {adding ? (
         <OrderForm initial={null} onDone={() => setAdding(false)} />
       ) : (
@@ -81,7 +87,15 @@ export function OrdersApp() {
         <ul className="grid gap-3">
           {shown.map((o) => (
             <li key={o.id}>
-              <OrderCard o={o} paid={isPaid(o, refs.payables)} />
+              <OrderCard
+                o={o}
+                paid={isPaid(o, refs.payables)}
+                onReceived={(label) => {
+                  // The order leaves "Por recibir": show where it went and what was recorded.
+                  setFilter("recibidas")
+                  setMsg(t("receivedMsg", { label }))
+                }}
+              />
             </li>
           ))}
         </ul>
@@ -92,7 +106,7 @@ export function OrdersApp() {
   )
 }
 
-function OrderCard({ o, paid }: { o: PurchaseOrder; paid: boolean }) {
+function OrderCard({ o, paid, onReceived }: { o: PurchaseOrder; paid: boolean; onReceived: (label: string) => void }) {
   const t = useTranslations("ordenes")
   const refs = useRefs()
   const [mode, setMode] = useState<"" | "edit" | "receive">("")
@@ -102,7 +116,7 @@ function OrderCard({ o, paid }: { o: PurchaseOrder; paid: boolean }) {
     return p === BODEGA ? t("bodega") : s ? siteLabel(s) : "—"
   }
   const stage = paid ? "pagada" : o.stage
-  const tone = stage === "pagada" ? "text-emerald-300" : stage === "recibida" ? "text-sky-200" : stage === "cancelada" ? "text-zinc-500" : "text-amber-200"
+  const tone = stage === "pagada" ? "text-emerald-300" : stage === "recibida" ? "text-sky-200" : stage === "cancelada" ? "text-zinc-400" : "text-amber-200"
   return (
     <article aria-labelledby={`oc-${o.id}`} className="grid gap-2 rounded-xl border border-white/10 p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -122,7 +136,7 @@ function OrderCard({ o, paid }: { o: PurchaseOrder; paid: boolean }) {
       {mode === "edit" ? (
         <OrderForm initial={o} onDone={() => setMode("")} />
       ) : mode === "receive" ? (
-        <ReceiveForm o={o} placeName={placeName} onDone={() => setMode("")} />
+        <ReceiveForm o={o} placeName={placeName} onDone={(received) => (setMode(""), received && onReceived(orderLabel(o)))} />
       ) : (
         <div className="flex flex-wrap gap-2">
           {(o.stage === "solicitada" || o.stage === "pedida") && (
@@ -154,7 +168,7 @@ function OrderCard({ o, paid }: { o: PurchaseOrder; paid: boolean }) {
   )
 }
 
-function ReceiveForm({ o, placeName, onDone }: { o: PurchaseOrder; placeName: (p: string) => string; onDone: () => void }) {
+function ReceiveForm({ o, placeName, onDone }: { o: PurchaseOrder; placeName: (p: string) => string; onDone: (received: boolean) => void }) {
   const t = useTranslations("ordenes")
   const id = useId()
   const refs = useRefs()
@@ -174,7 +188,7 @@ function ReceiveForm({ o, placeName, onDone }: { o: PurchaseOrder; placeName: (p
     if (r.toolBuys.length) toolBuysStore.save(...r.toolBuys)
     payablesStore.save(r.payable)
     ordersStore.save(r.order)
-    onDone()
+    onDone(true)
   }
   return (
     <div role="group" aria-label={t("receive")} className="grid gap-3 rounded-xl border border-white/15 p-3">
@@ -198,7 +212,7 @@ function ReceiveForm({ o, placeName, onDone }: { o: PurchaseOrder; placeName: (p
         <button type="button" className={PRIMARY} onClick={receive}>
           {t("confirmReceive")}
         </button>
-        <button type="button" className={BTN} onClick={onDone}>
+        <button type="button" className={BTN} onClick={() => onDone(false)}>
           {t("cancel")}
         </button>
       </div>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState, useSyncExternalStore } from "react"
+import { useEffect, useId, useState, useSyncExternalStore } from "react"
 import { useTranslations } from "next-intl"
 import { useRouter, useSearchParams } from "next/navigation"
 import { NumberField } from "@/components/mikrotik/NumberField"
@@ -126,7 +126,7 @@ function Buildings({ focus }: { focus: string }) {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-zinc-500">{t("none")}</p>
+              <p className="text-sm text-zinc-400">{t("none")}</p>
             )}
           </section>
         )
@@ -142,6 +142,10 @@ function ProspectCard({ p, stage, today, focus }: { p: Prospect; stage: Building
   const router = useRouter()
   const [mode, setMode] = useState<"" | "edit" | "link" | "lost">(focus ? "edit" : "")
   const { survey, site } = linksOf(p, surveys, sites)
+  // Opened from Hoy (?p=): brought into view.
+  useEffect(() => {
+    if (focus) document.getElementById(`p-${p.id}`)?.scrollIntoView({ block: "start" })
+  }, [focus, p.id])
   const due = !!p.followUp && p.followUp <= today && stage !== "activo" && stage !== "perdido"
   const start = () => {
     const s = newSurvey()
@@ -348,7 +352,7 @@ function Businesses({ focus }: { focus: string }) {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-zinc-500">{t("none")}</p>
+              <p className="text-sm text-zinc-400">{t("none")}</p>
             )}
           </section>
         )
@@ -360,6 +364,9 @@ function Businesses({ focus }: { focus: string }) {
 function OpportunityCard({ o, today, focus }: { o: Opportunity; today: string; focus: boolean }) {
   const t = useTranslations("ventas")
   const [mode, setMode] = useState<"" | "edit" | "lost">(focus ? "edit" : "")
+  useEffect(() => {
+    if (focus) document.getElementById(`o-${o.id}`)?.scrollIntoView({ block: "start" })
+  }, [focus, o.id])
   const open = o.stage !== "ganado" && o.stage !== "perdido"
   const due = open && !!o.followUp && o.followUp <= today
   const move = (stage: OppStage) => (stage === "perdido" ? setMode("lost") : opportunitiesStore.save({ ...o, stage, lostReason: "" }))

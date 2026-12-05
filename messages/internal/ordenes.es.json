@@ -42,6 +42,7 @@
     "confirmReceive": "Registrar la recepción",
     "receivedAt": "recibida el {date}",
     "toBill": "Ver la cuenta por pagar",
+    "receivedMsg": "{label} recibida: se sumaron las existencias y las herramientas, y se creó su cuenta por pagar.",
     "cancelOrder": "Cancelar orden",
     "confirmCancel": "¿Cancelar esta orden? No se registra nada.",
     "errors": {
@@ -50,7 +51,8 @@
       "price": "Falta el precio de alguna línea: edítala antes de recibir.",
       "item": "Un material de la orden ya no existe en Materiales.",
       "tool": "Una herramienta de la orden ya no existe en Compras de herramientas.",
-      "serials": "Escribe un número de serie distinto por cada pieza de las ONT (u otros equipos con serie)."
+      "serials": "Escribe un número de serie distinto por cada pieza de las ONT (u otros equipos con serie).",
+      "serialExists": "Alguno de esos números de serie ya está registrado (en existencias o con un cliente): revísalo."
     }
   }
 }

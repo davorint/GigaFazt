@@ -53,6 +53,9 @@ describe("órdenes de compra", () => {
     const res = receiveOrder(bad, input, "2026-12-05", "Ana")
     expect(res.ok ? [] : res.errors.map((e) => e.split(":")[0])).toEqual(["serials", "price", "tool"])
     expect(receiveOrder({ ...o, stage: "recibida" }, input, "2026-12-05", "Ana").ok).toBe(false)
+    // A serial already on record (an ONT at a client) is never pulled back by a purchase.
+    const known = receiveOrder(o, { ...input, units: [{ id: "u1", itemId: ont.id, serial: "HWTC1", state: "cliente", place: "", clientId: "c", notes: "", updatedAt: "" }] }, "2026-12-05", "Ana")
+    expect(known.ok ? [] : known.errors.map((e) => e.split(":")[0])).toEqual(["serialExists"])
   })
   it("decode keeps sane values", () => {
     const d = decodeOrder({ id: "abc123", stage: "robada", place: "s:../x", lines: [{ kind: "x", qty: -3, unitPrice: -1, serials: [5, "A"] }] })!

@@ -44,5 +44,7 @@ describe("estado de resultados", () => {
       ["Torre B", 400, 496, 200, 296],
       ["", 0, 0, 800, -800],
     ])
+    // Nothing without a building: no empty "General" row.
+    expect(pnlSites("2026-11", sites, clients, payments, adj, receivables, payables.slice(0, 2)).some((r) => r.id === "")).toBe(false)
   })
 })

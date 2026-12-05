@@ -2,6 +2,7 @@
 import { getPool } from "@/lib/db/client"
 import { clientLabel, type Client } from "@/lib/clients/model"
 import { sendText } from "@/lib/reports/notify"
+import { SITE_URL } from "@/lib/site"
 import { LOW_STARS, type RatingRow } from "./model"
 
 export async function hasRated(clientId: string, kind = "instalacion"): Promise<boolean> {
@@ -13,7 +14,7 @@ export async function saveRating(c: Client, stars: number, comment: string, kind
   const r = await getPool().query(`insert into ratings (client_id, kind, stars, comment) values ($1, $2, $3, $4) on conflict (client_id, kind) do nothing returning id`, [c.id, kind, stars, comment])
   if (!r.rowCount) return "already"
   if (stars <= LOW_STARS) {
-    const text = [`⭐ Calificación baja de la instalación: ${stars} de 5`, `Cliente: ${clientLabel(c)}`, comment ? `«${comment}»` : "", "Llámale para saber qué pasó: /interno/admin/clientes?c=" + c.id].filter(Boolean).join("\n")
+    const text = [`⭐ Calificación baja de la instalación: ${stars} de 5`, `Cliente: ${clientLabel(c)}`, comment ? `«${comment}»` : "", `Llámale para saber qué pasó: ${SITE_URL}/es/interno/admin/clientes?c=${encodeURIComponent(c.id)}`].filter(Boolean).join("\n")
     await sendText("calificacion", text, { clientId: c.id, stars }).catch(() => undefined)
   }
   return "saved"

@@ -66,6 +66,6 @@ export function pnlSites(month: string, sites: Site[], clients: Client[], paymen
   for (const b of payables) row(b.siteId).expenses += paidIn([b], month)
   return [...rows.values()]
     .map((r) => ({ ...r, billed: r2(r.billed), collected: r2(r.collected), expenses: r2(r.expenses), profit: r2(r.collected - r.expenses) }))
-    .filter((r) => r.id === "" || r.billed || r.collected || r.expenses)
+    .filter((r) => r.billed || r.collected || r.expenses)
     .sort((a, b) => (a.id === "" ? 1 : b.id === "" ? -1 : a.profit - b.profit))
 }
