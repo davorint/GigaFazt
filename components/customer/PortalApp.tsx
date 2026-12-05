@@ -263,7 +263,7 @@ export function PortalApp({ pay }: { pay: ReactNode }) {
   }, [])
   const money = (n: number) => n.toLocaleString(locale === "en" ? "en-US" : "es-MX", { style: "currency", currency: "MXN" })
   // The sign never wraps away from its amount (word joiner).
-  const signedMoney = (n: number) => `${n > 0 ? "+" : "−"}⁠${money(Math.abs(n))}`
+  const signedMoney = (n: number) => `${n > 0 ? "+" : "−"}\u2060${money(Math.abs(n))}`
   const monthLabel = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString(locale === "en" ? "en-US" : "es-MX", { month: "long", year: "numeric" })
   const day = (d: string) => (d ? new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(locale === "en" ? "en-US" : "es-MX", { day: "numeric", month: "long", year: "numeric" }) : "—")
   const month = (m: string) => (m ? new Date(`${m}-15T12:00:00`).toLocaleDateString(locale === "en" ? "en-US" : "es-MX", { month: "long", year: "numeric" }) : "—")

@@ -30,7 +30,8 @@ export async function GET(request: NextRequest) {
   const device = (q.get("equipo") ?? "").slice(0, 80)
   const role = roleOf(q.get("rol"))
   try {
-    const routers = (await listRouters()).map((r) => ({ id: r.id, name: r.name, lastSeenAt: r.lastSeenAt }))
+    // served = tied to a deployment with clients: only tested as a building router (read-only checks).
+    const routers = (await listRouters()).map((r) => ({ id: r.id, name: r.name, lastSeenAt: r.lastSeenAt, served: !!r.siteId }))
     if (!device) return json({ ok: true, routers })
     const routerId = device === "olt" ? null : device
     if (routerId && !routers.some((r) => r.id === routerId)) return json({ error: "not-found" }, 404)
@@ -57,7 +58,12 @@ export async function POST(request: NextRequest) {
   // A check the device's role doesn't have (a write check on a router serving clients) is refused.
   if (!checksFor(role).some((c) => c.id === check.id)) return json({ error: "not-for-role" }, 400)
   const routerId = role === "olt" ? null : device
-  if (routerId && !(await listRouters()).some((r) => r.id === routerId)) return json({ error: "not-found" }, 404)
+  if (routerId) {
+    const router = (await listRouters()).find((r) => r.id === routerId)
+    if (!router) return json({ error: "not-found" }, 404)
+    // A router serving a deployment is never tested as a lab router or the CHR (their checks change things).
+    if (router.siteId && role !== "edificio") return json({ error: "served-router" }, 400)
+  }
   const by = await editorOf(request)
   try {
     if (b.action === "run") {

@@ -83,3 +83,19 @@ describe("adjustments in the balance", () => {
     expect(ledger(c, ps, today, [adj({ from: "2026-12", amount: 96 })]).owed).toBe(400)
   })
 })
+
+describe("adjustments: the next amount to pay", () => {
+  it("a paid-up client with a standing discount is asked for the discounted month, less what's already ahead", () => {
+    const c = client()
+    const paid = [pay("2026-10-02", 496), pay("2026-11-02", 496), pay("2026-12-02", 446)]
+    const disc = [adj({ kind: "descuento", amount: 50, from: "2026-12", to: "sin-fin", reason: "Vecino" })]
+    expect(ledger(c, paid, "2026-12-15", disc).nextCharge).toBe(446)
+    expect(ledger(c, [...paid, pay("2026-12-14", 100)], "2026-12-15", disc).nextCharge).toBe(346)
+    // An outage credit already given for next month lowers it too.
+    expect(ledger(c, paid, "2026-12-15", [...disc, adj({ amount: 50, from: "2027-01" })]).nextCharge).toBe(396)
+  })
+  it("with a month not yet due, that month's rest", () => {
+    const c = client({ billingFrom: "2026-12" })
+    expect(ledger(c, [], "2026-11-30", []).nextCharge).toBe(496)
+  })
+})

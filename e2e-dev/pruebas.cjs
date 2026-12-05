@@ -35,6 +35,9 @@ const admin = fs.readFileSync(path.join(SP, "cookie.txt"), "utf8")
     console.log("stored:", (await db.query(`select count(*)::int n from equipment_tests where router_id = $1 and check_id = 'flood-ping' and verdict = 'pasa'`, [routerId])).rows[0].n)
     console.log("write check on a client router:", await save({ action: "save", equipo: routerId, rol: "edificio", prueba: "cli-pieces", veredicto: "pasa" }))
     console.log("bad verdict:", await save({ action: "save", equipo: routerId, rol: "homelab", prueba: "flood-ping", veredicto: "ok" }))
+    // A router serving a deployment: only as a building router.
+    await db.query(`insert into routers (id, site_id, name, key_hash) values ('wdtest-pr-served', 'wdtest-pr-site', 'Prueba Pruebas edificio', 'x')`)
+    console.log("served as lab:", await save({ action: "save", equipo: "wdtest-pr-served", rol: "homelab", prueba: "flood-ping", veredicto: "pasa" }), "as building:", await save({ action: "save", equipo: "wdtest-pr-served", rol: "edificio", prueba: "health-names", veredicto: "pasa" }))
     console.log("office api:", (await fetch(B + `/api/interno/pruebas`, { headers: { cookie: `gf_interno=${office}` } })).status)
     // The page, for the admin and for the office account.
     const b = await chromium.launch()
@@ -43,6 +46,7 @@ const admin = fs.readFileSync(path.join(SP, "cookie.txt"), "utf8")
     await ctx.addInitScript((id) => {
       try {
         localStorage.setItem("pruebas.equipo", id)
+        localStorage.setItem("pruebas.rol." + id, "homelab")
       } catch {}
     }, routerId)
     const p = await ctx.newPage()
@@ -57,10 +61,17 @@ const admin = fs.readFileSync(path.join(SP, "cookie.txt"), "utf8")
     await o.goto(B + "/interno/equipos-telecom/pruebas")
     await o.waitForTimeout(3000)
     console.log("office page shows checks:", await o.locator("article").count())
+    // A remembered router that was removed: back to choosing one (not stuck loading).
+    const gone = await ctx.newPage()
+    await gone.addInitScript(() => localStorage.setItem("pruebas.equipo", "wdtest-pr-gone"))
+    await gone.goto(B + "/interno/equipos-telecom/pruebas")
+    await gone.getByLabel("Equipo").waitFor({ timeout: 20000 })
+    console.log("removed router: device", JSON.stringify(await gone.getByLabel("Equipo").inputValue()))
     await b.close()
   } finally {
     await db.query(`delete from equipment_tests where router_id = 'wdtest-pr-router'`).catch(() => {})
-    await db.query(`delete from routers where id = 'wdtest-pr-router'`).catch(() => {})
+    await db.query(`delete from equipment_tests where router_id = 'wdtest-pr-served'`).catch(() => {})
+    await db.query(`delete from routers where id in ('wdtest-pr-router', 'wdtest-pr-served')`).catch(() => {})
     console.log("cleanup:", (await db.query(`delete from team_members where id = $1`, [officeId])).rowCount)
     await db.end()
   }

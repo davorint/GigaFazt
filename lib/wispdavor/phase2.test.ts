@@ -12,8 +12,8 @@ const SETTINGS = { ...DEFAULT_CFDI, expeditionPlace: "62000", serie: "GF", produ
 
 describe("WispDavor phase 2: online payment rules", () => {
   it("charge the debt, else a month ahead; OXXO only between 10 and 10,000", () => {
-    expect(amountToCharge({ owed: 792, monthly: 396 })).toBe(792)
-    expect(amountToCharge({ owed: 0, monthly: 396 })).toBe(396)
+    expect(amountToCharge({ owed: 792, nextCharge: 396 })).toBe(792)
+    expect(amountToCharge({ owed: 0, nextCharge: 396 })).toBe(396)
     expect(methodsFor(396)).toEqual(["card", "oxxo", "spei"])
     expect(methodsFor(12000)).toEqual(["card", "spei"])
     expect(methodsFor(0)).toEqual([])
@@ -155,9 +155,9 @@ describe("WispDavor phase 2: Stripe flow (mocked)", () => {
 describe("Online amounts and Stripe's 10 MXN minimum (2026-11-21 review)", () => {
   it("a leftover under 10 MXN goes with the next month; nothing under 10 is offered", async () => {
     const { amountToCharge, methodsFor } = await import("./online")
-    expect(amountToCharge({ owed: 3.5, monthly: 396 })).toBe(399.5)
-    expect(amountToCharge({ owed: 396, monthly: 396 })).toBe(396)
-    expect(amountToCharge({ owed: 0, monthly: 396 })).toBe(396)
+    expect(amountToCharge({ owed: 3.5, nextCharge: 396 })).toBe(399.5)
+    expect(amountToCharge({ owed: 396, nextCharge: 396 })).toBe(396)
+    expect(amountToCharge({ owed: 0, nextCharge: 396 })).toBe(396)
     expect(methodsFor(9.99)).toEqual([])
     expect(methodsFor(10)).toEqual(["card", "oxxo", "spei"])
     expect(methodsFor(10000.01)).toEqual(["card", "spei"])

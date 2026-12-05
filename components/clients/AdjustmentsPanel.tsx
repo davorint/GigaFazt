@@ -41,7 +41,7 @@ export function AdjustmentsPanel({ c, all, monthly }: { c: Client; all: Adjustme
           {mine.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="text-zinc-100">
-                {t("line", { months: months(a), kind: t(`kinds.${a.kind}`), days: a.days ? t("daysShort", { days: a.days }) : "", amount: `${a.kind === "cargo" ? "+" : "−"}⁠${mxn(a.amount)}` })}
+                {t("line", { months: months(a), kind: t(`kinds.${a.kind}`), days: a.days ? t("daysShort", { days: a.days }) : "", amount: `${a.kind === "cargo" ? "+" : "−"}\u2060${mxn(a.amount)}` })}
                 {a.reason && <span className="text-zinc-300"> · {a.reason}</span>}
                 {a.by && <span className="text-xs text-zinc-400"> · {t("by", { by: a.by })}</span>}
                 {a.note && <span className="block text-xs text-zinc-400">{a.note}</span>}

@@ -181,6 +181,12 @@ export type Ledger = {
   nextDue: string
   /** Months of the ledger not charged because of a manual hold. */
   paused: string[]
+  /**
+   * What the next month to pay costs after its adjustments (Ajustes) and what's already paid toward it: the rest of a
+   * month not yet due, else the first charged month after the covered ones less the credit. Amounts asked for "next
+   * month" (portal, auto-pay, notices) use it, not `monthly` (the services' price, which ignores a standing discount).
+   */
+  nextCharge: number
 }
 
 /**
@@ -256,7 +262,16 @@ function computeLedger(c: Client, all: Payment[], today: string, adj: Adjustment
     for (let i = 0; i < 24 && chargeFor(c, m) <= 0; i++) m = addMonths(m, 1)
     if (chargeFor(c, m) > 0) nextDue = monthDue(c, m)
   }
-  return { monthly, start, months, paidTotal, owed, lateMonths, status, coveredUntil, credit: Math.max(0, left), lastPayment: payments.at(-1) ?? null, nextDue, paused: pausedMonths(c, months.map((x) => x.month)) }
+  const credit = Math.max(0, left)
+  const notDue = unpaid.find((m) => m.due > today)
+  let nextCharge = notDue ? notDue.charge - notDue.paid : 0
+  if (!notDue) {
+    let m = coveredUntil && coveredUntil >= current ? addMonths(coveredUntil, 1) : addMonths(current, 1)
+    for (let i = 0; i < 24 && monthCharge(c, m, mine) <= 0; i++) m = addMonths(m, 1)
+    nextCharge = Math.max(0, monthCharge(c, m, mine) - credit)
+  }
+  nextCharge = Math.round(nextCharge * 100) / 100
+  return { monthly, start, months, paidTotal, owed, lateMonths, status, coveredUntil, credit, lastPayment: payments.at(-1) ?? null, nextDue, paused: pausedMonths(c, months.map((x) => x.month)), nextCharge }
 }
 
 export type CollectionStats = { expected: number; collected: number; late: number; lateAmount: number; soon: number; payments: number }

@@ -13,7 +13,7 @@ export const SELECT =
   "h-11 w-full rounded-md border border-input bg-white/[0.03] px-2.5 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm [color-scheme:dark]"
 export const headers = () => ({ "content-type": "application/json", "x-interno-nombre": encodeURIComponent(readState().name) })
 
-type RouterRow = { id: string; name: string; lastSeenAt: string }
+type RouterRow = { id: string; name: string; lastSeenAt: string; served: boolean }
 type View = { routers: RouterRow[]; results?: Result[]; evidence?: Record<string, Evidence> }
 
 const DEVICE_KEY = "pruebas.equipo"
@@ -25,11 +25,15 @@ const read = (k: string) => {
     return ""
   }
 }
-/** A device's remembered role: the OLT is "olt"; a router what it was said to be (else the lab router). */
-const roleOf = (device: string): Role => {
+/**
+ * A device's role: the OLT is "olt"; a router serving a deployment always "edificio" (read-only checks); another router
+ * what it was said to be, else "edificio" too (nothing changes on a router until someone says it's a test one).
+ */
+const roleOf = (device: string, served = false): Role => {
   if (device === "olt") return "olt"
+  if (served) return "edificio"
   const r = read(roleKey(device))
-  return (ROUTER_ROLES as string[]).includes(r) ? (r as Role) : "homelab"
+  return (ROUTER_ROLES as string[]).includes(r) ? (r as Role) : "edificio"
 }
 const write = (k: string, v: string) => {
   try {
@@ -46,7 +50,7 @@ const write = (k: string, v: string) => {
 export function PruebasApp() {
   const t = useTranslations("pruebas")
   const [device, setDevice] = useState(() => (typeof window === "undefined" ? "" : read(DEVICE_KEY)))
-  const [role, setRole] = useState<Role>(() => (typeof window === "undefined" ? "homelab" : roleOf(read(DEVICE_KEY))))
+  const [role, setRole] = useState<Role>(() => (typeof window === "undefined" ? "edificio" : roleOf(read(DEVICE_KEY))))
   const [view, setView] = useState<View | null>(null)
   const [error, setError] = useState("")
   const seq = useRef(0)
@@ -56,6 +60,12 @@ export function PruebasApp() {
     const q = dev ? `?equipo=${encodeURIComponent(dev)}&rol=${rol}` : ""
     const r = await fetch(`/api/interno/pruebas${q}`, { cache: "no-store" }).catch(() => null)
     if (mine !== seq.current) return
+    if (r?.status === 404 && dev) {
+      // The remembered router was removed: back to choosing one.
+      write(DEVICE_KEY, "")
+      setDevice("")
+      return
+    }
     if (!r?.ok) {
       setError(r?.status === 403 ? "forbidden" : "error")
       return
@@ -69,9 +79,12 @@ export function PruebasApp() {
     void load(device, role)
   }, [device, role, load])
 
+  const served = !!view?.routers.find((r) => r.id === device)?.served
+  // A router found to serve a deployment once the list arrives: its role becomes "edificio".
+  if (served && role !== "edificio") setRole("edificio")
   const pickDevice = (v: string) => {
     write(DEVICE_KEY, v)
-    const r = roleOf(v)
+    const r = roleOf(v, !!view?.routers.find((x) => x.id === v)?.served)
     setDevice(v)
     setRole(r)
   }
@@ -81,7 +94,19 @@ export function PruebasApp() {
   }
 
   if (error === "forbidden") return <p className="mt-6 text-sm text-zinc-300">{t("noAccess")}</p>
-  if (!view) return <p className="mt-6 text-sm text-zinc-400">…</p>
+  if (!view)
+    return error ? (
+      <div className="mt-6 grid gap-3">
+        <p role="alert" className="text-sm text-red-200">
+          {t("loadError")}
+        </p>
+        <button type="button" className={BTN} onClick={() => void load(device, role)}>
+          {t("retry")}
+        </button>
+      </div>
+    ) : (
+      <p className="mt-6 text-sm text-zinc-400">…</p>
+    )
   const checks = device ? checksFor(role) : []
   const latest = new Map<string, Result>()
   for (const r of view.results ?? []) if (!latest.has(r.checkId) && r.role === role) latest.set(r.checkId, r)
@@ -92,7 +117,7 @@ export function PruebasApp() {
     <div className="mt-6 grid gap-6">
       {error && (
         <p role="alert" className="text-sm text-red-200">
-          {t("error")}
+          {t("loadError")}
         </p>
       )}
       <div className="grid gap-4 rounded-xl border border-white/15 p-4 sm:grid-cols-2">
@@ -108,7 +133,8 @@ export function PruebasApp() {
             <option value="olt">{t("olt")}</option>
           </select>
         </label>
-        {device && device !== "olt" && (
+        {device && device !== "olt" && served && <p className="self-end text-sm text-zinc-300">{t("servedOnly")}</p>}
+        {device && device !== "olt" && !served && (
           <label className="grid gap-1.5 text-xs text-zinc-300">
             <span className="font-mono">{t("role")}</span>
             <select className={SELECT} value={role} onChange={(e) => pickRole(e.target.value as Role)}>

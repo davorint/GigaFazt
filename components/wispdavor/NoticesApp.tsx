@@ -91,7 +91,7 @@ export function NoticesApp() {
     if (template === "corte") return [first, mxn(l.owed), dayLabel(cutDate), link(c)]
     // The next payment day; a past one (already late) reads as the next valid date to pay.
     const due = l.nextDue && l.nextDue >= today ? l.nextDue : payBy(today)
-    return [first, mxn(l.owed > 0 ? l.owed : l.monthly), dayLabel(due), link(c)]
+    return [first, mxn(l.owed > 0 ? l.owed : l.nextCharge), dayLabel(due), link(c)]
   }
   // A cut-off notice only to who owes something (never "you owe $0.00") and has no payment promise still standing (they
   // aren't cut: Cortes and the automatic notice skip them too).

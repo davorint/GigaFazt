@@ -26,8 +26,8 @@ export const ONLINE_MIN = 10
  * What to charge online: the debt, else a month ahead; 0 = nothing to charge. A leftover under ONLINE_MIN (a partial
  * payment's remainder) can't be charged on its own, so it goes with the next month.
  */
-export function amountToCharge(l: Pick<Ledger, "owed" | "monthly">): number {
-  const x = l.owed > 0.005 ? (l.owed < ONLINE_MIN ? l.owed + l.monthly : l.owed) : l.monthly
+export function amountToCharge(l: Pick<Ledger, "owed" | "nextCharge">): number {
+  const x = l.owed > 0.005 ? (l.owed < ONLINE_MIN ? l.owed + l.nextCharge : l.owed) : l.nextCharge
   return Math.round(Math.max(0, x) * 100) / 100
 }
 

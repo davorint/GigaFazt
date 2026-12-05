@@ -28,7 +28,7 @@ async function serverValues(template: (typeof MANUAL)[number], c: Client, sent: 
   if (template === "bienvenida") return [first, own(1), portal]
   const l = ledger(c, await loadPayments(c.id), todayInMexico(), await loadAdjustments([c.id]))
   if (template === "corte") return l.owed > 0.005 ? [first, mxn(l.owed), own(2), portal] : "nothing-owed"
-  return [first, mxn(l.owed > 0.005 ? l.owed : l.monthly), own(2), portal]
+  return [first, mxn(l.owed > 0.005 ? l.owed : l.nextCharge), own(2), portal]
 }
 
 /**

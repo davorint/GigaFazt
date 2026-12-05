@@ -90,7 +90,7 @@ const hasUnpriced = (c: Client) => c.services.some((s) => s.status !== "cancelad
 
 /** Records a payment for one client: amount (what it owes, or a month), date, method, reference. */
 export function PaymentForm({ t, client, l, onDone }: { t: T; client: Client; l: Ledger; onDone: (msg: string) => void }) {
-  const [amount, setAmount] = useState<number | null>(l.owed > 0 ? Math.round(l.owed * 100) / 100 : l.monthly || null)
+  const [amount, setAmount] = useState<number | null>(l.owed > 0 ? Math.round(l.owed * 100) / 100 : l.nextCharge || null)
   const [date, setDate] = useState(localToday())
   const [method, setMethod] = useState<PaymentMethod>(PAYMENT_METHODS.includes(client.payMethod as PaymentMethod) ? (client.payMethod as PaymentMethod) : "efectivo")
   const [reference, setReference] = useState("")

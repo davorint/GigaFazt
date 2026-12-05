@@ -8,6 +8,9 @@
     "olt": "OLT Huawei MA5608T",
     "noRouters": "Todavía no hay routers registrados. Agrega uno en WispDavor → Routers y pega su script.",
     "role": "¿Qué es este router?",
+    "servedOnly": "Este router está en un despliegue con clientes: solo se le hacen pruebas que leen.",
+    "loadError": "No se pudieron cargar las pruebas. Revisa la conexión e inténtalo de nuevo.",
+    "retry": "Reintentar",
     "roles": {
       "homelab": "Router de pruebas (casa)",
       "chr": "Servidor Vultr (CHR)",
