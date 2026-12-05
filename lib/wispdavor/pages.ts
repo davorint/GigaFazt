@@ -8,3 +8,10 @@
  */
 export const WISPDAVOR_PAGES = ["alta", "cortes", "portal", "avisos", "mapa", "pagos", "facturas", "routers", "trafico", "hotspot", "monitoreo", "incidentes", "cobranza", "envivo", "red", "capacidad", "tunel", "contrato"] as const
 export type WispPage = (typeof WISPDAVOR_PAGES)[number]
+
+/** The hub's groups by task (owner, 2026-12-05): each page in exactly one, in this order. */
+export const WISPDAVOR_GROUPS: { key: "clientes" | "cobro" | "red"; pages: WispPage[] }[] = [
+  { key: "clientes", pages: ["alta", "portal", "contrato", "avisos", "mapa"] },
+  { key: "cobro", pages: ["cobranza", "cortes", "pagos", "facturas"] },
+  { key: "red", pages: ["monitoreo", "incidentes", "routers", "envivo", "trafico", "capacidad", "red", "tunel", "hotspot"] },
+]

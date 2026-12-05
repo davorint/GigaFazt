@@ -4,7 +4,7 @@ import { newPayment } from "../payments/model"
 import { bySite, cutCommands, cutLists, markServices } from "./cortes"
 import { mapSites, toneOf } from "./mapa"
 import { TEMPLATES, TEMPLATE_IDS, cleanParam, fill, waNumber } from "./whatsapp"
-import { WISPDAVOR_PAGES } from "./pages"
+import { WISPDAVOR_GROUPS, WISPDAVOR_PAGES } from "./pages"
 import { matchInternal } from "../internal-pages"
 
 vi.mock("server-only", () => ({}))
@@ -72,6 +72,8 @@ describe("WispDavor map and pages", () => {
     expect(own).toMatchObject({ lat: 19.5, lng: -99.2 })
   })
   it("subfolders: any capitalization of a WispDavor page", () => {
+    // Each page in exactly one hub group.
+    expect(WISPDAVOR_GROUPS.flatMap((g) => g.pages).sort()).toEqual([...WISPDAVOR_PAGES].sort())
     expect(WISPDAVOR_PAGES).toEqual(["alta", "cortes", "portal", "avisos", "mapa", "pagos", "facturas", "routers", "trafico", "hotspot", "monitoreo", "incidentes", "cobranza", "envivo", "red", "capacidad", "tunel", "contrato"])
     expect(matchInternal("/Interno/Software/WispDavor/Cortes")).toEqual({ rewriteTo: "/es/interno/software/wispdavor/cortes", open: false })
   })

@@ -34,6 +34,7 @@
     },
     "modules": {
       "title": "Módulos",
+      "groups": { "clientes": "Clientes", "cobro": "Cobro", "red": "Red y routers" },
       "cortes": {
         "name": "Cortes y reconexiones",
         "desc": "Quién se corta (atrasados sin promesa vigente) y quién se reconecta (ya pagaron), por despliegue, con los comandos del MikroTik."
