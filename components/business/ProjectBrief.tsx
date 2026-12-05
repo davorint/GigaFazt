@@ -234,6 +234,8 @@ export default function ProjectBrief({
               rel="noopener noreferrer"
               onClick={() => {
                 track("whatsapp_clicked", { context: context ?? "business_brief", brief: true, needs: a.needs, space: a.space })
+                // The brief is kept for the team's follow-up (owner, 2026-12-05); WhatsApp opens either way.
+                void fetch("/api/oportunidades", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ company: a.company.trim(), needs: a.needs, summary: message() }) }).catch(() => {})
                 brief.setOpen(false)
               }}
               className="inline-flex min-h-11 items-center gap-2 rounded-[4px] bg-white px-5 text-sm font-medium text-black hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-[#a78bfa] focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090c] focus-visible:outline-none"

@@ -917,7 +917,7 @@
       },
       "companyLabel": "Company name (optional)",
       "preview": "Message that will be sent",
-      "privacy": "WhatsApp opens with this message for you to send. We don't store your answers.",
+      "privacy": "WhatsApp opens with this message for you to send. We keep your answers (no contact details) to follow up on your project.",
       "message": {
         "intro": "Hi, I'd like a quote for a project for my company.",
         "needs": "I need",

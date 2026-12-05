@@ -6,8 +6,9 @@ import type { InternetTier } from "./business"
 /**
  * /empresas project brief (owner, 2026-11-08): every "Cotizar proyecto" opens
  * a short 4-step brief that ends in WhatsApp with a structured summary, so the
- * first message already says what, where, how big and when. Nothing is sent
- * to or stored by us (the visitor sends the WhatsApp message themselves).
+ * first message already says what, where, how big and when. The visitor sends
+ * the WhatsApp message themselves; since 2026-12-05 the answers (no contact
+ * details) are also kept as a business opportunity (app/api/oportunidades).
  *
  * Provider-less store, like lib/selection: buttons anywhere on the page call
  * `brief.open(preset)`, the page-level BriefHost lazy-loads the dialog.

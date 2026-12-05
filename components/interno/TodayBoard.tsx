@@ -22,6 +22,8 @@ import { subscribeSync, syncServerSnapshot, syncSnapshot } from "@/lib/sync/engi
 import { subscribeTools, toolsServerSnapshot, toolsSnapshot } from "@/lib/tools/store"
 import { DownloadFiles } from "./DownloadFiles"
 import { useAccess } from "@/lib/team/me-client"
+import { buildingStage, dueFollowUps } from "@/lib/pipeline/model"
+import { opportunitiesStore, prospectsStore } from "@/lib/pipeline/store"
 import { kindAllowed } from "@/lib/team/roles"
 import type { SyncKind } from "@/lib/sync/protocol"
 import { adjustmentsStore } from "@/lib/adjustments/store"
@@ -102,6 +104,9 @@ export function TodayBoard() {
   const d = useData()
   const sync = useSyncExternalStore(subscribeSync, syncSnapshot, syncServerSnapshot)
   const access = useAccess()
+  // Ventas follow-ups due today or before (owner, 2026-12-05).
+  const prospects = useSyncExternalStore(prospectsStore.subscribe, prospectsStore.snapshot, prospectsStore.serverSnapshot).list
+  const opps = useSyncExternalStore(opportunitiesStore.subscribe, opportunitiesStore.snapshot, opportunitiesStore.serverSnapshot).list
   const [q, setQ] = useState("")
   // The search follows the typing a beat behind, and "Hoy" is worked out only when the records change: with a thousand
   // clients each keystroke used to recompute every balance (review 2026-12-01).
@@ -117,6 +122,8 @@ export function TodayBoard() {
   const hits = useMemo(() => searchAll({ clients, sites, tools, providers, items, surveys, reports, notes, units }, query), [clients, sites, tools, providers, items, surveys, reports, notes, units, query])
   if (!loaded || !summary) return null
   const s = summary
+  const sales = dueFollowUps(prospects, opps, today, (p) => buildingStage(p, surveys, sites, clients))
+  const salesCount = sales.prospects.length + sales.opps.length
   const list = (xs: { key: string; text: string; href?: string }[], more: number) => (
     <ul className="grid gap-1">
       {xs.map((x) => (
@@ -136,7 +143,7 @@ export function TodayBoard() {
   // What this role sees (técnico: no payments, owner 2026-12-01; no accounts or contracts either): the rest isn't shown,
   // not even as "En orden".
   const can = (k: SyncKind) => !!access && kindAllowed(access, k)
-  const shown = { reports: true, payments: can("payments"), tools: can("tools"), stock: can("stock"), notes: true, bills: can("porpagar"), charges: can("porcobrar"), complements: can("porcobrar") || can("porpagar"), agreements: can("contratos"), contracts: can("contratos") }
+  const shown = { reports: true, payments: can("payments"), tools: can("tools"), stock: can("stock"), notes: true, bills: can("porpagar"), charges: can("porcobrar"), complements: can("porcobrar") || can("porpagar"), agreements: can("contratos"), contracts: can("contratos"), sales: can("prospectos") || can("oportunidades") }
   const cards = (
     [
       ["reports", t("reports.title"), s.reports.open],
@@ -149,6 +156,7 @@ export function TodayBoard() {
       ["complements", t("complements.title"), s.complements.length],
       ["agreements", t("agreements.title"), s.agreements.length],
       ["contracts", t("contracts.title"), s.contracts.length],
+      ["sales", t("sales.title"), salesCount],
     ] as const
   ).filter(([k]) => shown[k])
   const quiet = cards.filter(([, , n]) => !n).map(([, label]) => label)
@@ -256,6 +264,17 @@ export function TodayBoard() {
               {list(
                 s.contracts.slice(0, 4).map((c) => ({ key: c.id, text: t(c.ended ? "contracts.ended" : "contracts.soon", { label: c.label, date: c.end }), href: `${A}/legal/contratos?k=${c.id}` })),
                 s.contracts.length - 4
+              )}
+            </Card>
+            <Card title={t("sales.title")} href={`${A}/ventas`} open={t("open")} count={shown.sales ? salesCount : 0} tone={salesCount ? "amber" : "ok"}>
+              {list(
+                [
+                  ...sales.prospects.map((p) => ({ key: `p-${p.id}`, date: p.followUp, text: t("sales.building", { name: p.name, date: p.followUp }), href: `${A}/ventas?p=${p.id}` })),
+                  ...sales.opps.map((o) => ({ key: `o-${o.id}`, date: o.followUp, text: t("sales.business", { name: o.company || "—", date: o.followUp }), href: `${A}/ventas?o=${o.id}` })),
+                ]
+                  .sort((a, b) => a.date.localeCompare(b.date))
+                  .slice(0, 4),
+                salesCount - 4
               )}
             </Card>
             <Card title={t("notes.title")} href={`${A}/notas`} open={t("open")} count={s.pinned.length} tone={s.pinned.length ? "amber" : "ok"}>

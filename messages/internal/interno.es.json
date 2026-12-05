@@ -224,6 +224,10 @@
           "name": "Cuentas por pagar",
           "desc": "Lo que debemos a proveedores, carriers, el edificio y servicios: vencimientos, pagos parciales, antigüedad y facturas (CFDI)."
         },
+        "ventas": {
+          "name": "Ventas",
+          "desc": "Los edificios que queremos conectar (su etapa avanza sola) y las oportunidades con empresas, con seguimientos."
+        },
         "contabilidad": {
           "name": "Contabilidad",
           "desc": "El Excel del mes para el contador: facturas emitidas y gastos pagados, con UUID, PUE/PPD y complementos."
@@ -341,6 +345,11 @@
         "title": "Contratos por renovar",
         "soon": "{label} · termina el {date}",
         "ended": "{label} · terminó el {date}"
+      },
+      "sales": {
+        "title": "Seguimientos de ventas",
+        "building": "Edificio {name} · seguimiento {date}",
+        "business": "Empresa {name} · seguimiento {date}"
       }
     },
     "session": {

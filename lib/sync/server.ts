@@ -38,6 +38,7 @@ import { decodeContract } from "../contracts/model"
 import { getPool } from "../db/client"
 import { MAX_RECORDS, type Change, type Outcome, type Remote, type SyncKind, type SyncResponse } from "./protocol"
 import { decodeAdjustment } from "../adjustments/model"
+import { decodeOpportunity, decodeProspect } from "../pipeline/model"
 
 const ID = /^[\w-]{6,64}$/
 
@@ -262,6 +263,28 @@ export const SPECS: Record<SyncKind, KindSpec> = {
       if (!a) return null
       const d = { ...a, id }
       return { data: d, cols: { client_id: d.clientId, kind: d.kind, from_month: d.from } }
+    },
+  },
+  prospectos: {
+    table: "prospects",
+    versions: "prospect_versions",
+    fk: "prospect_id",
+    read: (id, data) => {
+      const p = decodeProspect(data)
+      if (!p) return null
+      const d = { ...p, id }
+      return { data: d, cols: { name: d.name.slice(0, 200), follow_up: d.followUp } }
+    },
+  },
+  oportunidades: {
+    table: "opportunities",
+    versions: "opportunity_versions",
+    fk: "opportunity_id",
+    read: (id, data) => {
+      const o = decodeOpportunity(data)
+      if (!o) return null
+      const d = { ...o, id }
+      return { data: d, cols: { company: d.company.slice(0, 200), stage: d.stage, follow_up: d.followUp } }
     },
   },
   instalaciones: {

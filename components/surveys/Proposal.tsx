@@ -1,6 +1,7 @@
 "use client"
 
-import { useSyncExternalStore } from "react"
+import { useEffect, useSyncExternalStore } from "react"
+import { prospectsStore } from "@/lib/pipeline/store"
 import { useTranslations } from "next-intl"
 import { useSearchParams } from "next/navigation"
 import { subscribeSurveys, surveysServerSnapshot, surveysSnapshot } from "@/lib/survey/store"
@@ -54,6 +55,7 @@ export function Proposal() {
   return (
     <div className="mt-6 grid gap-4">
       <div className="flex flex-wrap gap-2 print:hidden">
+        <PrintMarks surveyId={s.id} />
         <button type="button" onClick={() => window.print()} className="h-10 rounded-full bg-white px-4 text-sm font-medium text-zinc-950 hover:bg-zinc-200 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
           {t("print")}
         </button>
@@ -120,4 +122,20 @@ export function Proposal() {
       </article>
     </div>
   )
+}
+
+/**
+ * Printing the proposal moves the building's Ventas stage to "propuesta" (owner, 2026-12-05: stages move by themselves):
+ * the prospect linked to this survey gets the date, once. Ctrl+P counts too (beforeprint).
+ */
+function PrintMarks({ surveyId }: { surveyId: string }) {
+  useEffect(() => {
+    const mark = () => {
+      const p = prospectsStore.list().find((x) => x.surveyId === surveyId && !x.proposalAt)
+      if (p) prospectsStore.save({ ...p, proposalAt: new Date().toISOString() })
+    }
+    window.addEventListener("beforeprint", mark)
+    return () => window.removeEventListener("beforeprint", mark)
+  }, [surveyId])
+  return null
 }

@@ -68,6 +68,8 @@
         "porpagar": "Cuentas por pagar",
         "porcobrar": "Cuentas por cobrar",
         "ajustes": "Ajustes",
+        "prospectos": "Edificios en venta",
+        "oportunidades": "Oportunidades",
         "contratos": "Contratos",
         "proyectos": "Nuevos proyectos",
         "instalaciones": "Instalaciones"
@@ -104,6 +106,8 @@
         "porpagar": "Cuenta por pagar",
         "porcobrar": "Cuenta por cobrar",
         "ajustes": "Ajuste",
+        "prospectos": "Edificio en venta",
+        "oportunidades": "Oportunidad",
         "contratos": "Contrato",
         "proyectos": "Kit o proyecto",
         "instalaciones": "Instalación"

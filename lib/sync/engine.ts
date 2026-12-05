@@ -49,6 +49,8 @@ import { kindAllowed } from "../team/roles"
 import { rememberedAccess } from "../team/access-cache"
 import { decodeAdjustment, type Adjustment } from "../adjustments/model"
 import { adjustmentsStore } from "../adjustments/store"
+import { decodeOpportunity, decodeProspect, type Opportunity, type Prospect } from "../pipeline/model"
+import { opportunitiesStore, prospectsStore } from "../pipeline/store"
 
 type Adapter = {
   /** The local record to send, or undefined when it's gone. */
@@ -153,6 +155,16 @@ const ADAPTERS: Record<SyncKind, Adapter> = {
     get: (id) => adjustmentsStore.list().find((x) => x.id === id),
     ids: () => adjustmentsStore.list().map((x) => x.id),
     apply: (u, d) => adjustmentsStore.applyRemote(u.map(decodeAdjustment).filter((x): x is Adjustment => x !== null), d),
+  },
+  prospectos: {
+    get: (id) => prospectsStore.list().find((x) => x.id === id),
+    ids: () => prospectsStore.list().map((x) => x.id),
+    apply: (u, d) => prospectsStore.applyRemote(u.map(decodeProspect).filter((x): x is Prospect => x !== null), d),
+  },
+  oportunidades: {
+    get: (id) => opportunitiesStore.list().find((x) => x.id === id),
+    ids: () => opportunitiesStore.list().map((x) => x.id),
+    apply: (u, d) => opportunitiesStore.applyRemote(u.map(decodeOpportunity).filter((x): x is Opportunity => x !== null), d),
   },
   instalaciones: {
     get: (id) => installsStore.list().find((x) => x.id === id),
@@ -503,4 +515,4 @@ export const clearKept = () => setStatus({ kept: [] })
 export const setSaverMode = (on: boolean) => setStatus({ saver: on })
 
 /** The local ids of every kind (for "Subir lo de este navegador"). */
-export const localIds = (): Record<SyncKind, string[]> => ({ surveys: ADAPTERS.surveys.ids(), materials: ADAPTERS.materials.ids(), providers: ADAPTERS.providers.ids(), clients: ADAPTERS.clients.ids(), sites: ADAPTERS.sites.ids(), tools: ADAPTERS.tools.ids(), stock: ADAPTERS.stock.ids(), units: ADAPTERS.units.ids(), reports: ADAPTERS.reports.ids(), payments: ADAPTERS.payments.ids(), notes: ADAPTERS.notes.ids(), rolls: ADAPTERS.rolls.ids(), toolbuys: ADAPTERS.toolbuys.ids(), agenda: ADAPTERS.agenda.ids(), porpagar: ADAPTERS.porpagar.ids(), porcobrar: ADAPTERS.porcobrar.ids(), contratos: ADAPTERS.contratos.ids(), proyectos: ADAPTERS.proyectos.ids(), instalaciones: ADAPTERS.instalaciones.ids(), ajustes: ADAPTERS.ajustes.ids() })
+export const localIds = (): Record<SyncKind, string[]> => ({ surveys: ADAPTERS.surveys.ids(), materials: ADAPTERS.materials.ids(), providers: ADAPTERS.providers.ids(), clients: ADAPTERS.clients.ids(), sites: ADAPTERS.sites.ids(), tools: ADAPTERS.tools.ids(), stock: ADAPTERS.stock.ids(), units: ADAPTERS.units.ids(), reports: ADAPTERS.reports.ids(), payments: ADAPTERS.payments.ids(), notes: ADAPTERS.notes.ids(), rolls: ADAPTERS.rolls.ids(), toolbuys: ADAPTERS.toolbuys.ids(), agenda: ADAPTERS.agenda.ids(), porpagar: ADAPTERS.porpagar.ids(), porcobrar: ADAPTERS.porcobrar.ids(), contratos: ADAPTERS.contratos.ids(), proyectos: ADAPTERS.proyectos.ids(), instalaciones: ADAPTERS.instalaciones.ids(), ajustes: ADAPTERS.ajustes.ids(), prospectos: ADAPTERS.prospectos.ids(), oportunidades: ADAPTERS.oportunidades.ids() })

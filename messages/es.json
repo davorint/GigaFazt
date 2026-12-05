@@ -917,7 +917,7 @@
       },
       "companyLabel": "Nombre de tu empresa (opcional)",
       "preview": "Mensaje que se enviará",
-      "privacy": "Se abre WhatsApp con este mensaje para que tú lo envíes. No guardamos tus respuestas.",
+      "privacy": "Se abre WhatsApp con este mensaje para que tú lo envíes. Guardamos tus respuestas (sin datos de contacto) para darle seguimiento a tu proyecto.",
       "message": {
         "intro": "Hola, quiero cotizar un proyecto para mi empresa.",
         "needs": "Necesito",

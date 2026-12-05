@@ -1045,3 +1045,34 @@ export const adjustments = pgTable(
   (t) => [index("adjustments_rev_idx").on(t.rev), index("adjustments_client_idx").on(t.clientId)]
 )
 export const adjustmentVersions = versions("adjustment_versions", "adjustment_id")
+
+// ── Ventas (2026-12-05) ─────────────────────────────────────────────────────
+
+/** Buildings we're after (synced kind "prospectos"; lib/pipeline/model.ts): their stage follows the survey and deployment. */
+export const prospects = pgTable(
+  "prospects",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull().default(""),
+    followUp: text("follow_up").notNull().default(""),
+    data: jsonb("data").notNull(),
+    ...shared(),
+  },
+  (t) => [index("prospects_rev_idx").on(t.rev)]
+)
+export const prospectVersions = versions("prospect_versions", "prospect_id")
+
+/** Business opportunities (synced kind "oportunidades"): team-typed or /empresas briefs (source "web"). */
+export const opportunities = pgTable(
+  "opportunities",
+  {
+    id: text("id").primaryKey(),
+    company: text("company").notNull().default(""),
+    stage: text("stage").notNull().default("nuevo"),
+    followUp: text("follow_up").notNull().default(""),
+    data: jsonb("data").notNull(),
+    ...shared(),
+  },
+  (t) => [index("opportunities_rev_idx").on(t.rev)]
+)
+export const opportunityVersions = versions("opportunity_versions", "opportunity_id")
