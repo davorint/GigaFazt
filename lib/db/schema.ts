@@ -1092,3 +1092,19 @@ export const opportunities = pgTable(
   (t) => [index("opportunities_rev_idx").on(t.rev)]
 )
 export const opportunityVersions = versions("opportunity_versions", "opportunity_id")
+
+// ── Órdenes de compra (2026-12-05) ──────────────────────────────────────────
+
+/** Purchase orders for materials and tools (synced kind "ordenes"; lib/orders/model.ts). */
+export const purchaseOrders = pgTable(
+  "purchase_orders",
+  {
+    id: text("id").primaryKey(),
+    stage: text("stage").notNull().default("solicitada"),
+    supplierId: text("supplier_id").notNull().default(""),
+    data: jsonb("data").notNull(),
+    ...shared(),
+  },
+  (t) => [index("purchase_orders_rev_idx").on(t.rev)]
+)
+export const purchaseOrderVersions = versions("purchase_order_versions", "purchase_order_id")

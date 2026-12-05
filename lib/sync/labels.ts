@@ -20,6 +20,7 @@ import { decodeTool, toolLabel } from "../tools/model"
 import type { SyncKind } from "./protocol"
 import { decodeAdjustment } from "../adjustments/model"
 import { decodeOpportunity, decodeProspect } from "../pipeline/model"
+import { decodeOrder, orderLabel, orderTotal } from "../orders/model"
 
 export function recordLabel(kind: SyncKind, data: unknown): string {
   switch (kind) {
@@ -90,6 +91,10 @@ export function recordLabel(kind: SyncKind, data: unknown): string {
     case "oportunidades": {
       const o = decodeOpportunity(data)
       return o ? `${o.company || "—"} · ${o.stage}${o.monthly ? ` · $${o.monthly}/mes` : ""}${o.oneTime ? ` · $${o.oneTime}` : ""}` : "—"
+    }
+    case "ordenes": {
+      const o = decodeOrder(data)
+      return o ? `${orderLabel(o)} · ${o.stage} · ${o.lines.length} líneas · $${orderTotal(o)}` : "—"
     }
     case "instalaciones": {
       const j = decodeInstallation(data)

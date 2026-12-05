@@ -228,6 +228,10 @@
           "name": "Ventas",
           "desc": "Los edificios que queremos conectar (su etapa avanza sola) y las oportunidades con empresas, con seguimientos."
         },
+        "ordenes": {
+          "name": "Órdenes de compra",
+          "desc": "Lo que pedimos a proveedores (materiales y herramientas): al recibir suma existencias, herramientas y crea la cuenta por pagar."
+        },
         "contabilidad": {
           "name": "Contabilidad",
           "desc": "El Excel del mes para el contador: facturas emitidas y gastos pagados, con UUID, PUE/PPD y complementos."
