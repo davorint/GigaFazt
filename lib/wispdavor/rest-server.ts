@@ -8,7 +8,6 @@
  * fingerprint matches the one saved, checked on the TLS connection before anything (the password) is sent.
  */
 import "server-only"
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto"
 import { request } from "node:https"
 import { connect, type TLSSocket } from "node:tls"
 import { decodeClient } from "../clients/model"
@@ -21,38 +20,13 @@ import { EXPORT_SCRIPT, PROTOCOLS, bool, isReadOp, normalizeFingerprint, num, op
 import { saveConfig, type SavedConfig } from "./backups-server"
 import { collectReply, encodeSentence, readSentences } from "./ros-api"
 import { loadAdjustments } from "@/lib/adjustments/server"
+import { credKeySet, open, seal } from "@/lib/crypto/seal-server"
 
 const TIMEOUT_MS = 8000
 
-// ── Credentials ─────────────────────────────────────────────────────────────
+// ── Credentials: lib/crypto/seal-server.ts (shared with Redes administradas) ──────────────────────────────
 
-const key = () => {
-  const k = (process.env.ROUTER_CRED_KEY ?? "").trim()
-  return k ? createHash("sha256").update(k).digest() : null
-}
-export const credKeySet = () => key() !== null
-
-function seal(plain: string): string {
-  const k = key()
-  if (!k) throw new Error("no-key")
-  const iv = randomBytes(12)
-  const c = createCipheriv("aes-256-gcm", k, iv)
-  const ct = Buffer.concat([c.update(plain, "utf8"), c.final()])
-  return `v1:${iv.toString("base64")}:${c.getAuthTag().toString("base64")}:${ct.toString("base64")}`
-}
-
-function open(sealed: string): string {
-  const k = key()
-  const [v, iv, tag, ct] = sealed.split(":")
-  if (!k || v !== "v1" || !iv || !tag || !ct) return ""
-  try {
-    const d = createDecipheriv("aes-256-gcm", k, Buffer.from(iv, "base64"))
-    d.setAuthTag(Buffer.from(tag, "base64"))
-    return Buffer.concat([d.update(Buffer.from(ct, "base64")), d.final()]).toString("utf8")
-  } catch {
-    return ""
-  }
-}
+export { credKeySet }
 
 // ── Settings ────────────────────────────────────────────────────────────────
 
