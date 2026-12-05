@@ -40,6 +40,7 @@ import {
 import { reportsStore } from "@/lib/reports/store"
 import { AlertsBox } from "./AlertsBox"
 import { FieldSummary } from "@/components/tecnico/FieldSummary"
+import { mxDay, mxStamp } from "@/lib/mx-time"
 
 type T = ReturnType<typeof useTranslations>
 const SMALL = "inline-flex min-h-9 w-fit items-center rounded-full border border-white/15 px-3 text-xs text-zinc-100 hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -208,7 +209,7 @@ function ReportList({ t, list, clients, sites }: { t: T; list: Report[]; clients
               .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
               .map((r) => {
                 const c = clientOf(r.clientId)
-                return [reportCode(r), r.createdAt.slice(0, 16).replace("T", " "), t(`statuses.${r.status}`), t(`priorities.${r.priority}`), t(`categories.${r.category}`), c ? clientLine(c) : "", r.name, r.phone, r.address, siteName(r.siteId), r.description, r.assignee, r.visitDate, r.cause ? t(`causes.${r.cause}`) : "", r.resolution, r.resolvedAt.slice(0, 10), r.source === "web" ? t("csv.web") : t("csv.staff")]
+                return [reportCode(r), mxStamp(r.createdAt), t(`statuses.${r.status}`), t(`priorities.${r.priority}`), t(`categories.${r.category}`), c ? clientLine(c) : "", r.name, r.phone, r.address, siteName(r.siteId), r.description, r.assignee, r.visitDate, r.cause ? t(`causes.${r.cause}`) : "", r.resolution, mxDay(r.resolvedAt), r.source === "web" ? t("csv.web") : t("csv.staff")]
               })
           )
         }}
@@ -445,7 +446,7 @@ function ReportEditor({ t, r, all, clients, sites }: { t: T; r: Report; all: Rep
           </h3>
           {history.slice(0, 20).map((x) => (
             <NavLink key={x.id} href={`?r=${x.id}`} className="text-sm text-zinc-300 underline underline-offset-4">
-              {reportCode(x)} · {x.createdAt.slice(0, 10)} · {t(`categories.${x.category}`)} · {label(x.status)}
+              {reportCode(x)} · {mxDay(x.createdAt)} · {t(`categories.${x.category}`)} · {label(x.status)}
               {x.cause ? ` · ${t(`causes.${x.cause}`)}` : ""}
             </NavLink>
           ))}

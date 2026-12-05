@@ -228,6 +228,12 @@ function IncidentCard({ i, now, siteName, routerName, sites, clients, canEdit, a
     if (r?.ok) onChange()
     else setMsg(t("saveError"))
   }
+  // A recorded outage still open ends with one tap (detected ones end when the router sees service back).
+  const endNow = async () => {
+    const r = await fetch("/api/interno/incidentes", { method: "POST", headers: headers(), body: JSON.stringify({ action: "update", id: i.id, endedAt: new Date().toISOString() }) }).catch(() => null)
+    if (r?.ok) onChange()
+    else setMsg(t("saveError"))
+  }
   return (
     <article aria-labelledby={`inc-${i.id}`} className={`grid gap-2 rounded-2xl border p-4 ${open ? "border-red-400/50" : isPlanned ? "border-amber-300/40" : "border-white/10"}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -285,6 +291,11 @@ function IncidentCard({ i, now, siteName, routerName, sites, clients, canEdit, a
           {admin && i.cause !== "sin-falla" && !isPlanned && (
             <button type="button" className={BTN} onClick={() => (setMsg(""), setCrediting(true))}>
               {t("credit")}
+            </button>
+          )}
+          {canEdit && i.kind === "manual" && open && (
+            <button type="button" className={BTN} onClick={() => void endNow()}>
+              {t("endNow")}
             </button>
           )}
           {canEdit && i.kind === "manual" && i.creditedCount === 0 && (

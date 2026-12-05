@@ -1,6 +1,6 @@
 {
   "ordenes": {
-    "meta": "Órdenes de compra · Uso interno",
+    "meta": "Órdenes de compra · GigaFazt interno",
     "kicker": "Uso interno · Administración",
     "title": "Órdenes de compra",
     "lead": "Lo que pedimos a proveedores, de materiales y herramientas: solicitada, pedida y recibida. Al recibirla se suman las existencias (con número de serie en las ONT), las herramientas pasan a Herramientas y se crea la cuenta por pagar; queda pagada cuando esa cuenta se paga.",

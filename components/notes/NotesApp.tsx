@@ -14,6 +14,7 @@ import { notesStore } from "@/lib/notes/store"
 import { ExportButton } from "@/components/interno/ExportButton"
 import { toCsv } from "@/lib/csv"
 import { readState } from "@/lib/sync/state"
+import { mxStamp } from "@/lib/mx-time"
 
 type T = ReturnType<typeof useTranslations>
 
@@ -318,7 +319,7 @@ export function NotesApp() {
             build={() =>
               toCsv(
                 [t("new.title"), t("csv.text"), t("color"), t("pinned"), t("csv.state"), t("csv.by"), t("csv.created"), t("csv.done")],
-                [...open, ...done].map((n) => [n.title, n.body, t(`colors.${n.color}`), n.pinned, n.doneAt ? t("csv.isDone") : t("csv.isOpen"), n.by, n.createdAt.slice(0, 16).replace("T", " "), n.doneAt.slice(0, 16).replace("T", " ")])
+                [...open, ...done].map((n) => [n.title, n.body, t(`colors.${n.color}`), n.pinned, n.doneAt ? t("csv.isDone") : t("csv.isOpen"), n.by, mxStamp(n.createdAt), mxStamp(n.doneAt)])
               )
             }
           />

@@ -7,6 +7,7 @@ import { MAX_FILES, decodeFiles, type Contract, type ContractFile } from "@/lib/
 import { contractsStore } from "@/lib/contracts/store"
 import { readState } from "@/lib/sync/state"
 import { DANGER, SMALL } from "@/components/finance/FinParts"
+import { mxDay } from "@/lib/mx-time"
 
 /** Longest side of a photo after shrinking it (enough to read a signed page). */
 const MAX_SIDE = 2400
@@ -110,7 +111,7 @@ export function ContractFiles({ c }: { c: Contract }) {
           <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-2">
             <span className="grid min-w-0 gap-0.5">
               <span className="truncate text-sm text-zinc-100">{f.name}</span>
-              <span className="font-mono text-xs text-zinc-400">{t("meta", { size: sizeLabel(f.size), date: f.at.slice(0, 10), by: f.by || "none" })}</span>
+              <span className="font-mono text-xs text-zinc-400">{t("meta", { size: sizeLabel(f.size), date: mxDay(f.at), by: f.by || "none" })}</span>
             </span>
             <span className="flex flex-wrap gap-2">
               <a href={`/api/interno/archivos/${f.id}`} target="_blank" rel="noopener noreferrer" className={SMALL}>

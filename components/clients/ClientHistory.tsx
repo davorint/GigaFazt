@@ -18,6 +18,7 @@ import { receivablesStore } from "@/lib/finance/store"
 import { balanceOf, isOpenDoc } from "@/lib/finance/common"
 import { mxn } from "@/lib/materials/catalog"
 import { dayLabel } from "@/components/agenda/AgendaApp"
+import { mxDay } from "@/lib/mx-time"
 
 const SMALL = "inline-flex min-h-9 w-fit items-center rounded-full border border-white/15 px-3 text-xs text-zinc-100 hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 const ROW = "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-lg border border-white/10 px-3 py-2 text-sm hover:bg-white/[0.03]"
@@ -103,7 +104,7 @@ export function ClientHistory({ c }: { c: Client }) {
               {reportCode(r)} · {tr(`categories.${r.category}`)}
             </span>
             <span className="font-mono text-xs text-zinc-400">
-              {r.createdAt.slice(0, 10)} · {tr(`statuses.${r.status}`)}
+              {mxDay(r.createdAt)} · {tr(`statuses.${r.status}`)}
             </span>
           </a>
         ))}

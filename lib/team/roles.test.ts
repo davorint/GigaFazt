@@ -68,3 +68,21 @@ describe("ajustes: only admins change them (owner, 2026-12-02)", () => {
     expect(kindAllowed({ admin: false, role: "tecnico" }, "ajustes")).toBe(false)
   })
 })
+
+describe("ventas and órdenes de compra (2026-12-05): Oficina and admins only", () => {
+  it("Cobranza and técnico neither read nor change them; their pages are closed to them", () => {
+    for (const kind of ["prospectos", "oportunidades", "ordenes"] as const) {
+      expect(kindWritable({ admin: false, role: "oficina" }, kind)).toBe(true)
+      expect(kindAllowed({ admin: false, role: "cobranza" }, kind)).toBe(false)
+      expect(kindAllowed({ admin: false, role: "tecnico" }, kind)).toBe(false)
+    }
+    for (const page of ["/interno/admin/ventas", "/interno/admin/ordenes", "/interno/admin/contabilidad"]) {
+      expect(pageAllowed({ admin: false, role: "oficina" }, page)).toBe(true)
+      expect(pageAllowed({ admin: false, role: "cobranza" }, page)).toBe(false)
+      expect(pageAllowed({ admin: false, role: "tecnico" }, page)).toBe(false)
+    }
+    // Incidentes: Cobranza reads it (to answer a client), técnico doesn't.
+    expect(pageAllowed({ admin: false, role: "cobranza" }, "/interno/software/wispdavor/incidentes")).toBe(true)
+    expect(pageAllowed({ admin: false, role: "tecnico" }, "/interno/software/wispdavor/incidentes")).toBe(false)
+  })
+})

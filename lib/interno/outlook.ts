@@ -12,7 +12,8 @@ import { addMonths, monthCharge, ledger, type Payment } from "../payments/model"
 import type { Report } from "../reports/model"
 import { churnRate, type MonthNumbers } from "./numbers"
 import type { Adjustment } from "@/lib/adjustments/model"
-import { adjustmentsOf } from "@/lib/adjustments/model"
+import { adjustmentsOf } from "@/lib/adjustments/model"
+import { mxDay } from "../mx-time"
 
 export const FORECAST_MONTHS = 3
 const CHURN_MONTHS = 3
@@ -62,8 +63,8 @@ export function weekFigures(clients: Client[], payments: Payment[], reports: Rep
     payments: paid.length,
     newServices: services.filter((s) => at(s.start)).length,
     cancelled: services.filter((s) => s.status === "cancelado" && at(s.cancelledAt)).length,
-    reportsOpened: reports.filter((r) => at(r.createdAt.slice(0, 10))).length,
-    reportsResolved: reports.filter((r) => r.status === "resuelto" && at(r.resolvedAt.slice(0, 10))).length,
+    reportsOpened: reports.filter((r) => at(mxDay(r.createdAt))).length,
+    reportsResolved: reports.filter((r) => r.status === "resuelto" && at(mxDay(r.resolvedAt))).length,
   }
 }
 

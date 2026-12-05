@@ -17,7 +17,8 @@ import { siteCost, siteLabel, linksCost, siteProfit, unpricedLinks, type Site } 
 import { clientStatus, lightDrop, monthlyTotal, type CancelReason } from "../clients/model"
 import { lightStatus } from "../clients/optics"
 import type { Adjustment } from "@/lib/adjustments/model"
-import { adjustmentsOf } from "@/lib/adjustments/model"
+import { adjustmentsOf } from "@/lib/adjustments/model"
+import { mxMonth } from "../mx-time"
 
 export type MonthNumbers = {
   month: string
@@ -55,7 +56,7 @@ export function monthNumbers(clients: Client[], payments: Payment[], reports: Re
     const services = clients.flatMap((c) => c.services)
     const activeClients = clients.filter((c) => activeAt(c, month)).length
     const lost = clients.filter((c) => activeAt(c, addMonths(month, -1)) && !activeAt(c, month)).length
-    const resolved = reports.filter((r) => r.status === "resuelto" && r.resolvedAt.slice(0, 7) === month)
+    const resolved = reports.filter((r) => r.status === "resuelto" && mxMonth(r.resolvedAt) === month)
     const hours = resolved.map(hoursToSolve).filter((h): h is number => h !== null)
     return {
       month,
@@ -67,7 +68,7 @@ export function monthNumbers(clients: Client[], payments: Payment[], reports: Re
       lost,
       activeClients,
       arpu: activeClients ? expected / activeClients : null,
-      reportsOpened: reports.filter((r) => r.createdAt.slice(0, 7) === month).length,
+      reportsOpened: reports.filter((r) => mxMonth(r.createdAt) === month).length,
       reportsResolved: resolved.length,
       avgHours: hours.length ? hours.reduce((a, b) => a + b, 0) / hours.length : null,
     }

@@ -16,6 +16,7 @@ import { BODEGA, applyToUnits, newMove, normSerial, type Move, type Unit } from 
 import { newId } from "../survey/id"
 import { buyIntoTools, type ToolBuy } from "../toolbuys/model"
 import type { Tool } from "../tools/model"
+import { mxDay } from "../mx-time"
 
 export const ORDER_STAGES = ["solicitada", "pedida", "recibida", "cancelada"] as const
 export type OrderStage = (typeof ORDER_STAGES)[number]
@@ -74,7 +75,7 @@ const r2 = (x: number) => Math.round(x * 100) / 100
 export const lineTotal = (l: OrderLine) => (l.unitPrice === null ? null : r2(l.unitPrice * l.qty))
 export const orderTotal = (o: PurchaseOrder) => r2(o.lines.reduce((a, l) => a + (lineTotal(l) ?? 0), 0))
 /** "OC-20261205-AB12": the day it was made and a piece of its id. */
-export const orderLabel = (o: Pick<PurchaseOrder, "id" | "createdAt">) => `OC-${o.createdAt.slice(0, 10).replace(/-/g, "")}-${o.id.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase()}`
+export const orderLabel = (o: Pick<PurchaseOrder, "id" | "createdAt">) => `OC-${mxDay(o.createdAt).replace(/-/g, "")}-${o.id.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase()}`
 
 /** Paid: received, with its bill and nothing left on it. */
 export function isPaid(o: PurchaseOrder, payables: Payable[]): boolean {

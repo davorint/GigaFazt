@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { ratingStats, type RatingRow } from "@/lib/ratings/model"
+import { mxDay } from "@/lib/mx-time"
 
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n)
 
@@ -54,7 +55,7 @@ export function RatingsSection() {
                     </span>
                   </span>
                   {r.comment && <span className="text-zinc-300">{r.comment}</span>}
-                  <span className="font-mono text-xs text-zinc-400">{r.createdAt.slice(0, 10)}</span>
+                  <span className="font-mono text-xs text-zinc-400">{mxDay(r.createdAt)}</span>
                 </li>
               ))}
             </ul>

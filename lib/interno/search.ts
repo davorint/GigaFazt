@@ -13,6 +13,7 @@ import { siteLabel, type Site } from "../sites/model"
 import type { Unit } from "../stock/model"
 import type { Survey } from "../survey/model"
 import { toolLabel, type Tool } from "../tools/model"
+import { mxDay } from "../mx-time"
 
 export const SEARCH_KINDS = ["clients", "sites", "reports", "tools", "providers", "materials", "units", "surveys", "notes"] as const
 export type SearchKind = (typeof SEARCH_KINDS)[number]
@@ -80,7 +81,7 @@ export function searchAll(d: SearchData, q: string, limitPerKind = 8): Hit[] {
     "reports",
     d.reports,
     (r) => [reportCode(r), r.name, r.phone, r.address, r.description, r.assignee].join(" "),
-    (r) => ({ id: r.id, label: [reportCode(r), r.name].filter(Boolean).join(" · "), detail: [r.phone, r.createdAt.slice(0, 10)].filter(Boolean).join(" · "), href: `${A}/reportes_clientes?r=${r.id}` })
+    (r) => ({ id: r.id, label: [reportCode(r), r.name].filter(Boolean).join(" · "), detail: [r.phone, mxDay(r.createdAt)].filter(Boolean).join(" · "), href: `${A}/reportes_clientes?r=${r.id}` })
   )
   add(
     "tools",

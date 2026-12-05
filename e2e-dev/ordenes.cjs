@@ -44,6 +44,7 @@ const PROV = "wdtest-ord-prov", ONT = "wdtest-ord-ont", BUY = "wdtest-ord-buy"
     const l2 = form.getByRole("group", { name: "Qué se pide 2" })
     await l2.getByLabel("Herramienta (de Compras de herramientas)").selectOption({ label: "Fusionadora Ordenes · Signal Fire AI-9" })
     await l2.getByRole("textbox", { name: "Precio por pieza (con IVA)", exact: true }).fill("12000")
+    if (process.env.SHOT) await form.screenshot({ path: process.env.SHOT })
     await form.getByRole("button", { name: "Guardar" }).click()
     const card = p.locator("article", { hasText: "Proveedor Ordenes Prueba" })
     await card.waitFor({ timeout: 15000 })

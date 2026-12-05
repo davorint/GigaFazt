@@ -1,6 +1,6 @@
 {
   "contabilidad": {
-    "meta": "Contabilidad · Uso interno",
+    "meta": "Contabilidad · GigaFazt interno",
     "kicker": "Uso interno · Administración",
     "title": "Contabilidad",
     "lead": "El archivo del mes para tu contador: las facturas emitidas (las del portal y Cobranza en Facturama, y las de Cuentas por cobrar con folio fiscal) y los gastos pagados (Cuentas por pagar, con su UUID, PUE o PPD y complemento). Elige el mes y descárgalo en Excel.",

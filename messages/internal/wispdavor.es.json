@@ -1002,6 +1002,7 @@
       "add": "Registrar un incidente",
       "edit": "Editar",
       "remove": "Quitar",
+      "endNow": "Terminar ahora",
       "confirmRemove": "¿Quitar este incidente? Solo se pueden quitar los registrados a mano que no se han acreditado.",
       "save": "Guardar",
       "cancel": "Cancelar",

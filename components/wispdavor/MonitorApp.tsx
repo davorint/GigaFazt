@@ -64,7 +64,7 @@ export function MonitorApp() {
               {t("openTitle")}
             </h2>
             {!open.length && <p className="text-sm text-emerald-300">{t("noOpen")}</p>}
-            <Link prefetch={false} href="/interno/software/wispdavor/incidentes" className="w-fit text-sm text-zinc-200 underline decoration-white/30 underline-offset-4 hover:decoration-white">
+            <Link prefetch={false} href="/interno/software/wispdavor/incidentes" className="inline-flex min-h-11 w-fit items-center text-sm text-zinc-200 underline decoration-white/30 underline-offset-4 hover:decoration-white">
               {t("toIncidents")}
             </Link>
             <ul className="grid gap-2">
