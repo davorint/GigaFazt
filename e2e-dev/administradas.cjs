@@ -70,6 +70,14 @@ const site = (over = {}) => {
   const back = (await db.query(`select up from managed_device_state where site_id = $1 and device_id = 'router'`, [SITE])).rows[0]
   console.log("router back:", back?.up, "states:", JSON.stringify(await states()))
 
+  // Discovery: a report after "discover" carries ARP, leases and neighbors.
+  await post("p;192.168.1.20;2;2;0.8
+p;192.168.1.30;2;2;0.5
+a;24:5a:4c:00:00:09;192.168.1.40;bridge
+n;24:5A:4C:00:00:09;192.168.1.40;ether3;AP-Piso2;UniFi
+a;02:11:22:33:44:55;192.168.1.100;bridge")
+  const seen = (await db.query(`select mac, identity, neighbor from managed_seen where site_id = $1 order by mac`, [SITE])).rows.map((r) => `${r.mac}:${r.identity}:${r.neighbor}`)
+  console.log("seen:", JSON.stringify(seen))
   fs.writeFileSync(path.join(SP, "wd-adm.json"), JSON.stringify({ rid, other: other.router.id }))
   if (process.env.ADM_KEEP) return db.end()
 

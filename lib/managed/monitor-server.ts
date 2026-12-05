@@ -13,6 +13,7 @@ import type { Report } from "../wispdavor/routers"
 import type { Router } from "../wispdavor/routers-server"
 import { queueAction } from "../wispdavor/routers-server"
 import { decodeManagedSite, managedLabel, monitorTargets, type ManagedSite } from "./model"
+import { recordSeen } from "./discovery-server"
 import { alertText, carrierName, gatewayStep, step, type DeviceState, type GatewayState } from "./monitor"
 
 const LINK = "/interno/admin/redes-administradas"
@@ -82,6 +83,9 @@ export async function recordManaged(r: Router, bucket: Date, report: Report): Pr
       [site.id, `${GW}${s.ip}`, s.ip, s.up, s.misses, ping?.rtt ?? null, ping ? 1 - ping.received / ping.sent : 1]
     )
   }
+
+  // What the router saw on the LAN (only in a report after a "discover").
+  if (report.seen.length) await recordSeen(site.id, report.seen)
 
   if (!site.alerts) return
   const byId = new Map(site.devices.map((d) => [d.id, d]))
