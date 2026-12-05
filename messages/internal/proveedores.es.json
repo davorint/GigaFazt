@@ -126,6 +126,13 @@
     "software": "Software",
     "guias": "Guías",
     "menu": "Menú",
+    "search": {
+      "label": "Buscar cliente",
+      "hint": "Nombre, departamento, teléfono, correo, usuario PPPoE o RFC. La tecla / lleva aquí; flecha abajo baja a los resultados.",
+      "none": "Ningún cliente coincide.",
+      "loading": "Cargando los clientes de este teléfono…",
+      "more": "Se muestran los primeros {n}: escribe más para afinar."
+    },
     "tecnico": "Técnico",
     "actividad": "Actividad",
     "tablero": "Tablero",

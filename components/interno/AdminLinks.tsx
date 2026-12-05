@@ -1,4 +1,5 @@
 import copy from "@/messages/internal/proveedores.es.json"
+import { ClientSearch } from "./ClientSearch"
 import { NewReportsBadge } from "./NewReportsBadge"
 
 /** The internal menu (owner, 2026-11-18: one menu on every internal page; 2026-11-20: one list, one color). */
@@ -65,6 +66,7 @@ export function AdminLinks({ current }: { current: Key }) {
   )
   return (
     <>
+      <ClientSearch copy={copy.links.search} />
       <details className="group mt-4 rounded-xl border border-white/10 sm:hidden">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm text-zinc-200 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
           <span>
