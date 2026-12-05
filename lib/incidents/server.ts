@@ -102,17 +102,19 @@ export type PortalIncident = { since: string; until: string; maintenance: boolea
 export async function clientIncident(c: Pick<Client, "id" | "siteId" | "towerId">): Promise<PortalIncident | null> {
   const rows = (
     await getPool().query(
-      `select * from outages
+      `select *, started_at <= now() as begun from outages
         where (site_id = $1 or client_ids ? $2) and cause <> 'sin-falla'
           and started_at < now() + interval '3 days' and (ended_at is null or ended_at > now())
         order by started_at limit 20`,
       [c.siteId || "-", c.id]
     )
   ).rows as Record<string, unknown>[]
+  // "Started" by the database's clock (the one that stamped a detected outage; the app's may be a moment behind).
+  const begun = new Set(rows.filter((r) => r.begun === true).map((r) => String(r.id)))
   const now = new Date().toISOString()
   const mine = rows.map(toIncident).filter((i) => hits(i, c))
-  const open = mine.find((i) => i.startedAt <= now && !planned(i, now))
+  const open = mine.find((i) => begun.has(i.id))
   if (open) return { since: open.startedAt, until: open.endedAt, maintenance: open.cause === "mantenimiento", upcoming: false }
-  const next = mine.find((i) => planned(i, now))
+  const next = mine.find((i) => !begun.has(i.id) && planned(i, now))
   return next ? { since: next.startedAt, until: next.endedAt, maintenance: true, upcoming: true } : null
 }
