@@ -86,6 +86,35 @@
         "otro": "Otro"
       }
     },
+    "pnl": {
+      "title": "Estado de resultados",
+      "hint": "Lo facturado (mensualidades después de sus ajustes y Cuentas por cobrar emitidas) junto a lo cobrado (pagos de clientes y de Cuentas por cobrar) y los gastos pagados en Cuentas por pagar. La utilidad es lo cobrado menos lo pagado; montos como se capturaron, con IVA. Toca un mes para abrirlo.",
+      "cols": {
+        "month": "Mes",
+        "billed": "Facturado",
+        "collected": "Cobrado",
+        "expenses": "Gastos pagados",
+        "profit": "Utilidad",
+        "margin": "Margen"
+      },
+      "monthTitle": "Detalle de {month}",
+      "byCategory": "Gastos por categoría",
+      "bySite": "Por despliegue (cobrado − gastos)",
+      "general": "General (sin despliegue)",
+      "siteLine": "Facturado {billed} · cobrado {collected} · gastos {expenses}",
+      "noExpenses": "No hay gastos pagados este mes en Cuentas por pagar.",
+      "categories": {
+        "enlace": "Enlace (carrier)",
+        "renta": "Renta",
+        "luz": "Luz",
+        "materiales": "Materiales",
+        "herramientas": "Herramientas",
+        "servicios": "Servicios",
+        "impuestos": "Impuestos",
+        "nomina": "Nómina",
+        "otro": "Otro"
+      }
+    },
     "outlook": {
       "title": "Tendencia y pronóstico",
       "tag": "ESTIMACIÓN",

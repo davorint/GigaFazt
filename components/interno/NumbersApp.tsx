@@ -20,6 +20,7 @@ import { clientLabel } from "@/lib/clients/model"
 import { mxn } from "@/lib/materials/catalog"
 import { localToday } from "@/lib/clients/from-lead"
 import { adjustmentsStore } from "@/lib/adjustments/store"
+import { PnlSection } from "./PnlSection"
 
 const MONTHS = 12
 const TH = "px-3 py-2 text-left font-mono text-[0.7rem] font-normal uppercase tracking-wide text-zinc-400"
@@ -114,6 +115,8 @@ export function NumbersApp() {
       </section>
 
       <Outlook rows={rows} clients={clients.list} adjustments={adjustments.list} />
+
+      <PnlSection months={months} clients={clients.list} payments={payments.list} adjustments={adjustments.list} receivables={receivables.list} payables={payables.list} sites={sites.list} />
 
       <section aria-label={t("monthly")} className="grid gap-2">
         <h2 className="text-base font-medium text-foreground">{t("monthly")}</h2>
